@@ -439,7 +439,6 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
 #idx-backup[hidden]{display:none}
 #ql-share-box{margin-top:8px;--ql-accent:var(--accent);--ql-accent-fg:var(--paper);--ql-bg:var(--panel);--ql-fg:var(--ink);--ql-muted:var(--muted);--ql-radius:10px;--ql-font:inherit;--ql-title-font:inherit}
 #idx-page[hidden]{display:none}
-#idx-mode{margin:6px 12px 0;display:flex}#idx-mode[hidden]{display:none}#idx-mode button{flex:1}
 .idx-list li.card{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px 12px;margin:4px 2px}
 .idx-list li.card h4{margin:0 0 6px;font-size:14px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .idx-list li.card .btn{display:inline-block;width:auto;border:1px solid var(--line);padding:3px 10px;font-size:13px;text-align:center}
@@ -545,6 +544,7 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
   <button type="button" id="hifz-open" class="btn ico" aria-label="الحفظ" title="الحفظ: التلقين والترديد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500a3 3 0 0 0-5.600-1.500A3.200 3.200 0 0 0 4 8.500a3.500 3.500 0 0 0-.500 5.500A3.400 3.400 0 0 0 7 18.500a3 3 0 0 0 5-1.500z"/><path d="M12 5.500a3 3 0 0 1 5.600-1.500A3.200 3.200 0 0 1 20 8.500a3.500 3.500 0 0 1 .500 5.500 3.400 3.400 0 0 1-3.500 4.500 3 3 0 0 1-5-1.500z"/><path d="M8.500 9.500a2.500 2.500 0 0 0 3.500 2M15.500 9.500a2.500 2.500 0 0 1-3.500 2M7.500 14.500a2.500 2.500 0 0 1 2-1.500M16.500 14.500a2.500 2.500 0 0 0-2-1.500"/></svg></button>
   <button type="button" id="ts-go" class="btn ico" aria-pressed="false" aria-label="تسميع" title="التسميع: اقرأ والتطبيق يتابعك ويُظهر ما قرأت"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7"/></svg></button>
   <button type="button" id="idx-open" class="btn ico" aria-label="الفهرس" title="الفهرس"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h11"/><circle cx="19.500" cy="6" r=".6"/><circle cx="19.500" cy="12" r=".6"/><circle cx="19.500" cy="18" r=".6"/></svg></button>
+  <button type="button" id="me-open" class="btn ico" aria-label="مساحتي: أهدافي ونشاطي وعلاماتي وتعليقاتي" title="مساحتي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></button>
 </header>
 
 <main id="stage"><div id="spread"></div></main>
@@ -598,8 +598,6 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
   </div>
   <div class="sh-body" id="set-mine" hidden>
     <div class="opt"><h3><label for="set-author">اسمي في التعليقات التي أنشرها</label></h3><input id="set-author" type="text" dir="auto" maxlength="60" autocomplete="name" placeholder="اكتب اسمك" style="flex:0 1 220px;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit"></div>
-    <div class="opt"><h3><label for="set-space">«مساحتي»: جمع أهدافي وعلاماتي وتعليقاتي ونشاطي في نافذة الفهرس (تجربة)</label></h3><input id="set-space" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
-    <p class="note">أوقف هذا الخيار ليعود الفهرس كما كان.</p>
     <fieldset class="mine"><legend>المزامنة عبر Google Drive</legend>
       <p class="note" id="dr-status" role="status"></p>
       <div class="acts"><button type="button" class="btn main" id="dr-link">ربط Google Drive</button><button type="button" class="btn main" id="dr-sync" hidden>مزامنة الآن</button><button type="button" class="btn" id="dr-unlink" hidden>إلغاء الربط</button></div>
@@ -725,9 +723,8 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
     <form id="idx-page" class="pagejump"><label for="idx-num">صفحة</label><input id="idx-num" type="text" inputmode="numeric" pattern="[0-9٠-٩۰-۹]*" autocomplete="off" class="num" dir="ltr" min="1" max="604"><button type="submit" class="btn">انتقال</button></form>
     <button class="sh-close" id="idx-close" type="button" aria-label="إغلاق الفهرس">×</button>
   </div>
-  <div class="seg" id="idx-mode" hidden><button type="button" data-m="idx">الفهرس</button><button type="button" data-m="me">مساحتي</button></div>
   <div class="tabs" id="idx-tabs" role="tablist">
-    <button type="button" role="tab" data-v="home" data-g="me">نظرة عامة</button><button type="button" role="tab" data-v="goals" data-g="me">أهدافي</button><button type="button" role="tab" data-v="surah" data-g="idx">السور</button><button type="button" role="tab" data-v="juz" data-g="idx">الأجزاء</button><button type="button" role="tab" data-v="hizb" data-g="idx">الأحزاب</button><button type="button" role="tab" data-v="marks" data-g="me">علاماتي</button><button type="button" role="tab" data-v="notes" data-g="me">تعليقاتي</button><button type="button" role="tab" data-v="act" data-g="me">نشاطي</button>
+    <button type="button" role="tab" data-v="surah">السور</button><button type="button" role="tab" data-v="juz">الأجزاء</button><button type="button" role="tab" data-v="hizb">الأحزاب</button>
   </div>
   <ol class="sh-body idx-list" id="idx-list"></ol>
   <div id="idx-backup" hidden><button type="button" class="btn" id="bk-save">حفظ نسخة احتياطية</button><button type="button" class="btn" id="bk-load">استرجاع من ملف</button><input type="file" id="bk-file" accept="application/json,.json" hidden><span class="note" id="bk-note">علاماتك وتعليقاتك محفوظة على هذا الجهاز فقط.</span></div>
@@ -812,12 +809,12 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
     <p class="note" style="margin:10px 0 0">التقييم الآلي قد يخطئ، ولا يغني عن معلّم متقن. يُفحص كل مقطع بعد الوقف على آخر الآية، ولا يُفحص المد ولا الشدة ولا الغنة في هذه النسخة.</p></div>
 </section>
 
-<section id="activity" class="modal" role="dialog" aria-label="نشاطي" aria-hidden="true">
+<section id="activity" class="modal" role="dialog" aria-label="مساحتي" aria-hidden="true">
   <div class="sh-top">
-    <div class="sh-title"><p class="big plain">نشاطي</p><p class="sub" id="ac-sub"></p></div>
+    <div class="sh-title"><p class="big plain">مساحتي</p><p class="sub" id="ac-sub"></p></div>
     <button class="sh-close" id="ac-close" type="button" aria-label="إغلاق">×</button>
   </div>
-  <div class="tabs" id="ac-tabs" role="tablist"><button type="button" role="tab" data-v="stats">الإحصائيات</button><button type="button" role="tab" data-v="khatma">الختمة</button><button type="button" role="tab" data-v="hifz">الحفظ</button><button type="button" role="tab" data-v="log">الجلسات</button></div>
+  <div class="tabs" id="ac-tabs" role="tablist"><button type="button" role="tab" data-v="home">نظرة عامة</button><button type="button" role="tab" data-v="goals">أهدافي</button><button type="button" role="tab" data-v="log">الجلسات</button><button type="button" role="tab" data-v="khatma">الختمة</button><button type="button" role="tab" data-v="hifz">الحفظ</button><button type="button" role="tab" data-v="stats">الإحصائيات</button><button type="button" role="tab" data-v="marks">علاماتي</button><button type="button" role="tab" data-v="notes">تعليقاتي</button></div>
   <div class="sh-body" id="ac-body"></div>
 </section>
 
@@ -2434,8 +2431,8 @@ async function recitationCard(p) {
 let idxTab = "surah", noteTag = "";
 /* «مساحتي» (a trial, switched from the settings): the index window gathers what is the reader's own — where to carry on,
    goals, marks, notes, activity — beside the index proper (surahs, juz, hizb). */
-let spaceOn = store.get("space", "1") === "1", idxMode = "idx";
 const ME_TABS = ["home", "goals", "marks", "notes"];
+const mePaint = () => { if ($("#activity").classList.contains("open")) paintActivity(); }, meGo = (tab) => { acTab = tab; paintActivity(); };
 const dayStart = (per) => { const d = new Date(); d.setHours(0, 0, 0, 0); if (per === "week") d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); return d.getTime(); };   // the week begins on Saturday
 const goalsOf = () => (Array.isArray(rawAct.goals) ? rawAct.goals : (rawAct.goals = []));
 function goalState(gl) {   // how far a goal has come in its day or week
@@ -2445,7 +2442,7 @@ function goalState(gl) {   // how far a goal has come in its day or week
   return { done: have >= gl.n, have, want: gl.n };
 }
 const goalTitle = (gl) => (gl.kind === "task" ? gl.title : `${gl.kind === "hifz" ? "تسميع من الحفظ" : "تلاوة بالنظر"}: ${ar(gl.n)} ${gl.n >= 3 && gl.n <= 10 ? "آيات" : "آية"}`) ;
-const goalTouch = () => { rawAct.gt = Date.now(); saveMine(); paintIndex(); };
+const goalTouch = () => { rawAct.gt = Date.now(); saveMine(); mePaint(); };
 function goalRow(gl, withDel) {
   const st = goalState(gl), row = acEl("div", "goal"), per = gl.per === "week" ? "أسبوعي" : "يومي", left = acEl("div");
   left.append(acEl("b", "", goalTitle(gl)), acEl("small", "", ` · ${per}`));
@@ -2475,18 +2472,18 @@ function spaceRows(tab) {
       out.push(card("", go));
     }
     // 2) goals
-    const h = acEl("h4", "", "أهدافي"), all = acEl("button", "btn", goals.length ? "إدارة الأهداف" : "أضف هدفًا"); all.type = "button"; all.addEventListener("click", () => { idxTab = "goals"; paintIndex(); }); h.append(all);
+    const h = acEl("h4", "", "أهدافي"), all = acEl("button", "btn", goals.length ? "إدارة الأهداف" : "أضف هدفًا"); all.type = "button"; all.addEventListener("click", () => meGo("goals")); h.append(all);
     out.push(card(h, ...(goals.length ? goals.map((gl) => goalRow(gl, false)) : [acEl("small", "", "لا أهداف بعد. ضع وردًا يوميًّا أو مقدار حفظ أو مهمة تتابعها.")])));
     // 3) activity in brief
     const sum = (from) => { let n = 0, d = 0, c = 0; Object.values(rawAct.s).forEach((x) => { if (x && !x.del && x.r && x.t >= from) { c += 1; d += x.d || 0; x.r.forEach(([a, b]) => { n += b - a + 1; }); } }); return c ? `${ar(n)} آية · ${acDur(d)} · ${ar(c)} جلسة` : "لا جلسات"; };
-    const ha = acEl("h4", "", "نشاطي"), more = acEl("button", "btn", "التفاصيل"); more.type = "button"; more.addEventListener("click", () => openActivity()); ha.append(more);
+    const ha = acEl("h4", "", "نشاطي"), more = acEl("button", "btn", "التفاصيل"); more.type = "button"; more.addEventListener("click", () => meGo("log")); ha.append(more);
     const l1 = acEl("div", "line"), l2 = acEl("div", "line"); l1.append(acEl("span", "", "اليوم"), acEl("small", "", sum(dayStart("day")))); l2.append(acEl("span", "", "هذا الأسبوع"), acEl("small", "", sum(dayStart("week"))));
     out.push(card(ha, l1, l2));
     // 4) marks and notes in brief
-    const hm = acEl("h4", "", "علاماتي"), mm = acEl("button", "btn", "الكل"); mm.type = "button"; mm.addEventListener("click", () => { idxTab = "marks"; paintIndex(); }); hm.append(mm);
+    const hm = acEl("h4", "", "علاماتي"), mm = acEl("button", "btn", "الكل"); mm.type = "button"; mm.addEventListener("click", () => meGo("marks")); hm.append(mm);
     const ml = KINDS.filter(([k]) => marks[k]).map(([k, letter, name]) => { const m = marks[k], a = m.key.split(":"), l = acEl("div", "line"), b = acEl("button", "btn", "اذهب"); b.type = "button"; b.addEventListener("click", () => jump(m.page, m.key)); const t = acEl("span", "", `علامة ${name} (${letter}): ${surahName(a[0])} ${ar(a[1])} `); t.append(acEl("small", "", `ص ${ar(m.page)}`)); l.append(t, b); return l; });
     out.push(card(hm, ...(ml.length ? ml : [acEl("small", "", "لا علامات بعد. المس رقم آية ثم اختر علامة.")])));
-    const hn = acEl("h4", "", `تعليقاتي (${ar(Object.keys(notes).length)})`), nn = acEl("button", "btn", "الكل"); nn.type = "button"; nn.addEventListener("click", () => { idxTab = "notes"; paintIndex(); }); hn.append(nn);
+    const hn = acEl("h4", "", `تعليقاتي (${ar(Object.keys(notes).length)})`), nn = acEl("button", "btn", "الكل"); nn.type = "button"; nn.addEventListener("click", () => meGo("notes")); hn.append(nn);
     const nl = sortedNotes().slice(0, 2).map((k) => { const v = notes[k], l = acEl("div", "line"), b = acEl("button", "btn", "افتح"); b.type = "button"; b.addEventListener("click", () => openNote(k)); const t = acEl("span", "", noteWhere(k) + ": "); t.append(acEl("small", "", v.t.length > 60 ? v.t.slice(0, 60) + "…" : v.t)); l.append(t, b); return l; });
     out.push(card(hn, ...(nl.length ? nl : [acEl("small", "", "لا تعليقات بعد.")])));
   } else {   // goals
@@ -2511,14 +2508,9 @@ async function jump(page, ayah) {
   cur = page; close(); await render();
   if (ayah) spread.querySelectorAll(`g.ayah-fragment[data-ayah-key="${ayah}"], g.ayah-mark[data-ayah-key="${ayah}"]`).forEach((n) => n.classList.add("sel"));
 }
-function paintIndex() {
-  const meMode = spaceOn && idxMode === "me";
-  if (spaceOn) { if (meMode && !ME_TABS.includes(idxTab)) idxTab = "home"; if (!meMode && ME_TABS.includes(idxTab)) idxTab = "surah"; } else if (idxTab === "home" || idxTab === "goals") idxTab = "surah";
-  $("#idx-mode").hidden = !spaceOn; $("#idx-title").textContent = meMode ? "مساحتي" : "الفهرس"; $("#idx-page").hidden = meMode;
-  document.querySelectorAll("#idx-mode button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === idxMode));
-  document.querySelectorAll("#idx-tabs button").forEach((b) => { b.hidden = spaceOn ? b.dataset.g !== idxMode : b.dataset.v === "home" || b.dataset.v === "goals"; });
-  if (meMode && !spaceDb) getJSON("data/search.json").then((r) => { spaceDb = r; if (indexBox.classList.contains("open") && idxTab === "home") paintIndex(); }).catch(() => {});
-  document.querySelectorAll("#idx-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === idxTab));
+function paintIndex(into, tab) {   // into, tab: one of my own lists (marks, notes, the overview, goals) drawn inside the «مساحتي» window
+  const T = tab || (ME_TABS.includes(idxTab) ? (idxTab = "surah") : idxTab);
+  if (!into) document.querySelectorAll("#idx-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === idxTab));
   const here = pageMeta(cur), row = (n, title, sub, page, isHere, fn) => {
     const li = document.createElement("li"), b = document.createElement("button"), a = document.createElement("span"), t = document.createElement("span"), g = document.createElement("span");
     b.type = "button"; a.className = "n"; t.className = "t"; g.className = "pg";
@@ -2530,35 +2522,35 @@ function paintIndex() {
   };
   const at = (k) => { const [s, a] = k.split(":"); return `${surahName(s)} · الآية ${ar(a)}`; };
   let rows;
-  $("#idx-backup").hidden = idxTab !== "marks" && idxTab !== "notes";
-  if (idxTab === "home" || idxTab === "goals") { const list = $("#idx-list"); list.replaceChildren(...spaceRows(idxTab)); list.scrollTop = 0; return; }
+  $("#idx-backup").hidden = true;
+  if (T === "home" || T === "goals") { into.replaceChildren(...spaceRows(T)); return; }
   const none = (t) => { const li = document.createElement("li"); li.className = "empty"; li.textContent = t; return [li]; };
-  if (idxTab === "marks") {
+  if (T === "marks") {
     rows = KINDS.filter(([k]) => marks[k]).map(([k, letter, name]) => { const m = marks[k], li = row(letter, "علامة " + name, at(m.key) + " · " + fmtDate(m.t), m.page, false, () => jump(m.page, m.key)); li.querySelector(".n").className = "n bm bm-" + k; li.querySelector(".n").style.cssText = "position:static;transform:none;justify-self:center"; return li; });
     if (!rows.length) rows = none("لا علامات بعد. المس رقم آية في المصحف، ثم اختر علامة الحفظ أو القراءة أو المراجعة.");
-  } else if (idxTab === "notes") {
+  } else if (T === "notes") {
     const tagsNow = allTags(); if (noteTag && !tagsNow.some(([t]) => t === noteTag)) noteTag = "";
     rows = sortedNotes().filter((k) => !noteTag || (notes[k].tags || []).includes(noteTag)).map((k) => { const v = notes[k], li = row(LEVELS[k.split(":")[0]], (v.title ? v.title + " — " : "") + noteWhere(k), fmtDate(v.u) + (v.t ? " · " + (v.t.length > 80 ? v.t.slice(0, 80) + "…" : v.t) : "") + (v.tags && v.tags.length ? " · " + v.tags.map((t) => "#" + t).join(" ") : ""), v.page, false, () => openNote(k)); const b = li.querySelector("button"); b.classList.add("ncol"); b.style.setProperty("--nhl", noteColor(v)); return li; });
     if (!rows.length) rows = none("لا تعليقات بعد. افتح نافذة أي كلمة أو آية أو صفحة أو سورة، ثم اكتب في تبويب «تعليقاتي».");
     if (tagsNow.length) {   // the tags, to browse by; and the colour of the chosen one
-      const head = acEl("li", "card"), chips = acEl("div", "chips"), chip = (t, label) => { const b = acEl("button", "btn", label); b.type = "button"; b.setAttribute("aria-pressed", String(noteTag === t)); if (t && tagCols()[t]) b.style.borderInlineStart = "5px solid " + tagCols()[t]; b.addEventListener("click", () => { noteTag = t; paintIndex(); }); return b; };
+      const head = acEl("li", "card"), chips = acEl("div", "chips"), chip = (t, label) => { const b = acEl("button", "btn", label); b.type = "button"; b.setAttribute("aria-pressed", String(noteTag === t)); if (t && tagCols()[t]) b.style.borderInlineStart = "5px solid " + tagCols()[t]; b.addEventListener("click", () => { noteTag = t; mePaint(); }); return b; };
       chips.append(chip("", `الكل (${ar(Object.keys(notes).length)})`), ...tagsNow.map(([t, c]) => chip(t, `#${t} (${ar(c)})`))); head.append(acEl("h4", "", "تصفّح بحسب الوسم"), chips);
-      if (noteTag) { const line = acEl("div", "gform"), cp = colPick(tagCols()[noteTag], "بلا لون", "لون الوسم " + noteTag); cp.sel.addEventListener("change", () => { if (cp.sel.value) tagCols()[noteTag] = cp.sel.value; else delete tagCols()[noteTag]; rawAct.tgt = Date.now(); saveMine(); paintIndex(); }); line.append(acEl("small", "", `لون الوسم «${noteTag}»:`), cp.el); head.append(line); }
+      if (noteTag) { const line = acEl("div", "gform"), cp = colPick(tagCols()[noteTag], "بلا لون", "لون الوسم " + noteTag); cp.sel.addEventListener("change", () => { if (cp.sel.value) tagCols()[noteTag] = cp.sel.value; else delete tagCols()[noteTag]; rawAct.tgt = Date.now(); saveMine(); mePaint(); }); line.append(acEl("small", "", `لون الوسم «${noteTag}»:`), cp.el); head.append(line); }
       rows.unshift(head);
     }
     rows.forEach((li) => { const n = li.querySelector(".n"); if (n) n.style.fontSize = "12px"; });
   } else
-  if (idxTab === "surah") rows = Object.entries(meta.surahs).map(([n, s]) => row(n, "سورة " + s.name, `${s.place} · ${ar(s.ayahs)} آية`, s.page, here.surahs.includes(+n), () => jump(s.page)));
-  else rows = meta[idxTab].map((d) => row(d.n, (idxTab === "juz" ? "الجزء " : "الحزب ") + ar(d.n), "يبدأ من " + at(d.ayah), d.page, here[idxTab] === d.n, () => jump(d.page, d.ayah)));
-  const list = $("#idx-list");
+  if (T === "surah") rows = Object.entries(meta.surahs).map(([n, s]) => row(n, "سورة " + s.name, `${s.place} · ${ar(s.ayahs)} آية`, s.page, here.surahs.includes(+n), () => jump(s.page)));
+  else rows = meta[T].map((d) => row(d.n, (T === "juz" ? "الجزء " : "الحزب ") + ar(d.n), "يبدأ من " + at(d.ayah), d.page, here[T] === d.n, () => jump(d.page, d.ayah)));
+  const list = into || $("#idx-list");
   list.replaceChildren(...rows);
   const on = list.querySelector(".here");
   if (on) on.scrollIntoView({ block: "center" }); else list.scrollTop = 0;
 }
-$("#idx-open").addEventListener("click", () => { idxMode = "idx";   /* the index button shows the index; «مساحتي» is one press away */ ctx = null; show(sheet, false); show(settings, false); applySelection(); show(indexBox, true); $("#idx-num").value = cur; paintIndex(); });
+$("#me-open").addEventListener("click", () => openActivity());
+$("#idx-open").addEventListener("click", () => { ctx = null; show(sheet, false); show(settings, false); applySelection(); show(indexBox, true); $("#idx-num").value = cur; paintIndex(); });
 $("#idx-close").addEventListener("click", close);
-$("#idx-mode").addEventListener("click", (e) => { const b = e.target.closest("button[data-m]"); if (!b) return; idxMode = b.dataset.m; paintIndex(); });
-$("#idx-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; if (b.dataset.v === "act") return openActivity(); idxTab = b.dataset.v; paintIndex(); });
+$("#idx-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; idxTab = b.dataset.v; paintIndex(); });
 $("#idx-page").addEventListener("submit", (e) => { e.preventDefault(); const n = Math.round(num($("#idx-num").value)); if (n >= meta.first && n <= meta.last) jump(n); });
 
 /* ---------- my bookmarks (one place each for memorising, reading and revising) and my notes ----------
@@ -3549,7 +3541,8 @@ function appTour(tries) {
   const finger = matchMedia("(pointer:coarse)").matches;
   tour("apptour", [
     [".art", finger ? "هذا المصحف كما طُبع. اضغط مطوّلًا على آية أو كلمة لتفتح تفسيرها ومحتواها، واسحب لتقليب الصفحات." : "هذا المصحف كما طُبع. انقر آية أو كلمة لتفتح تفسيرها ومحتواها."],
-    ["#idx-open", "مساحتي والفهرس: أكمل من حيث توقفت، وأهدافك وعلاماتك وتعليقاتك ونشاطك، وفهرس السور والأجزاء والأحزاب."],
+    ["#idx-open", "الفهرس: السور والأجزاء والأحزاب."],
+    ["#me-open", "مساحتي: أكمل من حيث توقفت، وأهدافك ونشاطك وعلاماتك وتعليقاتك."],
     ["#ts-go", "التسميع: اقرأ بصوتك والتطبيق يتابعك ويُظهر ما قرأت."],
     ["#hifz-open", "تلقين الحفظ بالتكرار المتقاطع: يكرّر القارئ المقطع ويصله بما قبله وأنت تردّد."],
     ["#set-open", "الإعدادات: المحتوى، طريقة عرض المصحف، التلوين، العمل دون اتصال، وبياناتك."],
@@ -3617,7 +3610,7 @@ function actCard(lv) {
   })();
   return el;
 }
-let acTab = "stats", acPeriod = "week", acKind = "all", acShow = { done: true, part: true, none: false };
+let acTab = "home", acPeriod = "week", acKind = "all", acShow = { done: true, part: true, none: false };
 const acEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const acDur = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? `${ar(h)} س ${ar(m)} د` : m ? `${ar(m)} د` : `${ar(sec)} ث`; };
 const acDay = (ms) => { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
@@ -3628,7 +3621,8 @@ async function paintActivity() {
   const body = $("#ac-body"), rows = await getJSON("data/search.json"), all = acSessions(), name = (g) => `${meta.surahs[rows[g][0]].name} ${ar(rows[g][1])}`;
   const span = (r) => { const a = r[0][0], b = r[r.length - 1][1]; return rows[a][0] === rows[b][0] ? `${meta.surahs[rows[a][0]].name} ${ar(rows[a][1])}` + (b > a ? `–${ar(rows[b][1])}` : "") : `${name(a)} – ${name(b)}`; };
   $("#ac-sub").textContent = all.length ? `${ar(all.length)} جلسة` : "";
-  body.replaceChildren();
+  body.replaceChildren(); spaceDb = rows;
+  if (ME_TABS.includes(acTab)) { const ol = acEl("ol", "idx-list"); ol.style.padding = "0"; body.append(ol); paintIndex(ol, acTab); return; }
   {   // carry on from where the last session stopped (else from the reading mark)
     const last = rawAct.kh && rawAct.kh.last >= 0 ? rawAct.kh.last : -1, g = last >= 0 ? Math.min(rows.length - 1, last + 1) : -1, rd = marks.read;
     if (g >= 0 || rd) {
@@ -3846,7 +3840,7 @@ if (GOOGLE_CLIENT_ID && driveLinked()) setTimeout(() => syncNow(false), 1500);
 /* The settings tab for all of this: sync, backup, export, and the dated list of every bookmark and note. */
 function paintMine() {
   const linked = driveLinked(), at = +store.get("drive-at", "0");
-  $("#set-author").value = author; $("#set-space").checked = spaceOn; $("#dr-link").hidden = linked; $("#dr-sync").hidden = !linked; $("#dr-unlink").hidden = !linked; recBkPaint();
+  $("#set-author").value = author; $("#dr-link").hidden = linked; $("#dr-sync").hidden = !linked; $("#dr-unlink").hidden = !linked; recBkPaint();
   $("#dr-link").disabled = !GOOGLE_CLIENT_ID;
   setSync(syncMsg && (syncing || syncBad || linked) ? syncMsg : !GOOGLE_CLIENT_ID ? "المزامنة غير مفعّلة بعد: ينقص التطبيقَ معرّفُ Google الخاص به." : linked ? (at ? "آخر مزامنة: " + fmtDate(at) : "مربوط.") : "غير مربوط. بياناتك على هذا الجهاز فقط.", syncBad);
   const list = $("#mine-list"), mk = (badge, cls, title, sub, text, onOpen, onShare, onCopy) => {
@@ -3870,7 +3864,6 @@ $("#dr-link").addEventListener("click", () => syncNow(true));
 $("#dr-sync").addEventListener("click", () => syncNow(true));
 $("#dr-unlink").addEventListener("click", driveUnlink);
 $("#set-author").addEventListener("change", (e) => { author = e.target.value.trim(); store.set("author", author); toast(author ? "حُفظ اسمك: " + author : "أُزيل الاسم من التعليقات."); });
-$("#set-space").addEventListener("change", (e) => { spaceOn = e.target.checked; store.set("space", spaceOn ? "1" : "0"); toast(spaceOn ? "فُعّلت «مساحتي» في نافذة الفهرس." : "عاد الفهرس كما كان."); });
 $("#set-recbk").addEventListener("change", async (e) => { recBk = e.target.checked; store.set("recbk", recBk ? "1" : "0"); store.set("recbk-sig", ""); $("#rec-status").textContent = ""; await recBkPaint(); if (recBk && driveLinked() && gToken) syncNow(false); });
 // Sharing recitations with Quran Lab is the SDK's own switch and sheet: the app only gives it a place in the settings.
 $("#ql-share-go").addEventListener("click", async () => {
