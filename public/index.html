@@ -295,6 +295,11 @@ body[data-tpi="3"]{--tpo:52%}
   body.bare>.pager{display:flex;visibility:hidden;pointer-events:none}
   body.fit .foot{height:var(--pgh,54px)}
   body.ts-on>.pager{position:static}   /* the recitation bar sits at the foot: the page turner goes back in line above it */
+  /* the slider goes on a line of its own, well clear of the phone's own strip at the very bottom, which lies across the
+     middle of the screen and takes any finger that comes near it */
+  body>.pager{flex-wrap:wrap;row-gap:4px;padding-top:6px;column-gap:8px}
+  body>.pager input{order:-1;flex:1 0 100%;height:26px;margin:0;touch-action:none}
+  body>.pager output{flex:1;text-align:center}
 }
 
 #veil{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.38)}
