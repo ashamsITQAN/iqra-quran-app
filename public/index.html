@@ -37,6 +37,10 @@
 *{box-sizing:border-box}
 @supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px !important}}
 html,body{height:100%;margin:0;overflow:hidden;max-width:100%}
+/* Safari on an iPhone counts 100% from the screen, so the foot of the app hides behind the browser's own bottom bar and
+   no finger reaches the page turner. The small viewport height is what is left under it, and it does not change as the
+   browser's bar comes and goes, so nothing on the page moves either. */
+@supports (height:100svh){html,body{height:100svh}}
 body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;display:flex;flex-direction:column;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -284,6 +288,14 @@ body[data-tpi="3"]{--tpo:52%}
 .pager input{flex:1;min-width:0;accent-color:var(--accent)}
 .pager output{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;min-width:5.5em;text-align:center}
 @media (pointer:coarse){.pager{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}}   /* the phone's own bottom strip sits over the very edge */
+/* A phone held upright: the bar floats over the strip at the foot of the page where its number is printed, and the page
+   is laid out for the whole screen. So putting the bar away or bringing it back never moves a line of the writing. */
+@media (pointer:coarse) and (max-width:700px) and (orientation:portrait){
+  body>.pager{position:fixed;left:0;right:0;bottom:0;z-index:3}
+  body.bare>.pager{display:flex;visibility:hidden;pointer-events:none}
+  body.fit .foot{height:var(--pgh,54px)}
+  body.ts-on>.pager{position:static}   /* the recitation bar sits at the foot: the page turner goes back in line above it */
+}
 
 #veil{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.38)}
 #veil[hidden]{display:none}
@@ -944,7 +956,16 @@ function measure() {
   if (h - FURN >= 460) one = Math.min(one, h - FURN);
   return { cols: 1, artH: one };
 }
-const furn = () => (matchMedia("(max-width:700px) and (orientation:portrait)").matches ? 28 + 30 : FURN);   // the height of a page's head and foot
+// The height of a page's head and foot. On an upright phone the foot is as tall as the floating page-turning bar,
+// which lies over it: printed page number underneath, bar on top, and nothing moves when the bar comes and goes.
+const thePager = () => document.querySelector(".pager");
+const pagerOver = () => { const q = thePager(); return !!(q && q.getClientRects().length && getComputedStyle(q).position === "fixed"); };
+function footH() {
+  const h = pagerOver() ? Math.round(thePager().getBoundingClientRect().height) : 30;
+  document.documentElement.style.setProperty("--pgh", h + "px");
+  return h;
+}
+const furn = () => (matchMedia("(max-width:700px) and (orientation:portrait)").matches ? 28 + footH() : FURN);
 function firstOfSpread(n) { return cols === 2 && n % 2 === 0 ? n - 1 : n; }
 
 async function render() {
@@ -4104,7 +4125,7 @@ document.body.classList.toggle("bare", bare);
 function setBare(on) {
   bare = on; store.set("bare", on ? "1" : "0"); document.body.classList.toggle("bare", bare);
   if (on && store.get("baresaid", "0") !== "1") { store.set("baresaid", "1"); toast("أُخفي شريط التنقل. المس الصفحة لمسة سريعة ليعود."); }
-  window.dispatchEvent(new Event("resize"));
+  if (!pagerOver()) window.dispatchEvent(new Event("resize"));   // where the bar stands in line, the page is laid out afresh for the room it leaves
 }
 const still = matchMedia("(prefers-reduced-motion:reduce)");
 const slide = (x, ms) => new Promise((done) => {
