@@ -3766,7 +3766,7 @@ async function folTake() {   // one sitting: the microphone until the reader end
       qlSession = ses; FOL.seen = 0; FOL.cut = 0;
       const tk = FOL.take = { startPos: FOL.pos, context, away: false, fin: null };
       if (mic) { mic.queue.splice(0).forEach((b) => ses.push(b)); mic.sink = ses; }
-      for await (const chunk of ses.chunks) { last = chunk.decoded; folHeard(last); if (!said && FOL.pos != null) { said = true; tsSay("أتابعك. تظهر الكلمات كلما قرأتها."); } folCut(); }
+      for await (const chunk of ses.chunks) { last = chunk.decoded; if (navigator.webdriver) (window.__iqraHeard = window.__iqraHeard || {})[FOL.take ? FOL.take.n || (FOL.take.n = Object.keys(window.__iqraHeard).length + 1) : 0] = { text: last.text, pos: FOL.now, away: !!FOL.away, back: !!(FOL.take && FOL.take.back), start: FOL.take && FOL.take.startPos, fin: !!(FOL.take && FOL.take.fin) }; folHeard(last); if (!said && FOL.pos != null) { said = true; tsSay("أتابعك. تظهر الكلمات كلما قرأتها."); } folCut(); }
       if (mic) mic.sink = null;
       if (tsDev && !tk.fin) { tk.endPos = FOL.pos; tk.judge = tsFb && tk.startPos != null; tk.fin = ses.finish(); }
       if (!tk.fin) break;   // the take ended by itself: its time limit, or the page was hidden
