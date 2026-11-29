@@ -454,6 +454,14 @@ body.ts-on .art svg g.word.fb path{fill:var(--gharib)}body.ts-on .art svg g.word
 .ac-kind{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
 .ac-filter{display:flex;gap:12px;flex-wrap:wrap;font-size:13.5px;margin:0 0 8px}.ac-filter input{accent-color:var(--accent)}
 body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
+/* Recitation colours only what the engine gives for review (Ahmad, Nov 2026): the colours of reading mode (gharib, similar
+   phrases, readings, subjects, notes) step aside, and what has been read is not tinted, so no colour reads as right or wrong.
+   The word reached keeps a thin dotted frame: where the reader is, not a verdict. */
+body.ts-on .art svg g.word:is(.gh,.mt,.qr) path{fill:var(--ink)}
+body.ts-on .art svg :is(.mtu,.qru,.tpbar){display:none}
+body.ts-on .art svg :is(g.word.tpA,g.word.tpB,g.ayah-mark.tpA,g.ayah-mark.tpB,g.ayah-fragment.noted g.word,g.ayah-mark.noted,g.word.notedw) .hit,body.ts-on .art svg .banner.noted{fill:transparent}
+body.ts-on .art svg g.ayah-fragment.rda g.word .hit,body.ts-on .art svg g.ayah-mark.rda .hit,body.ts-on .art svg g.word.rdnow .hit{fill:transparent}
+body.ts-on .art svg g.word.rdnow .hit{stroke:var(--muted);stroke-width:1.2px;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}
 @media (max-width:480px){header .btn{padding-inline:8px}}
 .zoomer{display:flex;align-items:center;gap:8px;flex:1;min-width:220px;max-width:360px}
 .zoomer input{flex:1;min-width:0;accent-color:var(--accent)}
@@ -3347,20 +3355,44 @@ function folTrack(H, fresh, tail, limit) {
   // (the text looked at goes back no further than the start of the ayah before the one being read: words of earlier
   //  ayat that sound like these are not where the reading is)
   const { U, n } = FOL, a = Math.max(0, FOL.pos - 26, folFloor()), T = tail || H.slice(-Math.min(28, Math.max(10, FOL.pos - a + fresh + 4))), b = Math.min(n, FOL.pos + 52), m = b - a, N = T.length;
-  let prev = new Float32Array(m + 1), row = new Float32Array(m + 1);
+  const cost = (x, y) => (x === y ? 0 : x > 30 && y > 30 && Math.abs(x - y) === 3 ? 0.4 : 1);   // a short vowel for its long one is a near match
+  const D = [new Float32Array(m + 1)];
   for (let i = 1; i <= N; i++) {
-    row[0] = i; const x = T[i - 1];
-    for (let j = 1; j <= m; j++) {
-      const y = U[a + j - 1], sub = x === y ? 0 : (x > 30 && y > 30 && Math.abs(x - y) === 3 ? 0.4 : 1);   // a short vowel for its long one is a near match
-      row[j] = Math.min(prev[j - 1] + sub, prev[j] + 1, row[j - 1] + 1);
-    }
-    [prev, row] = [row, prev];
+    const prev = D[i - 1], row = new Float32Array(m + 1); row[0] = i; const x = T[i - 1];
+    for (let j = 1; j <= m; j++) row[j] = Math.min(prev[j - 1] + cost(x, U[a + j - 1]), prev[j] + 1, row[j - 1] + 1);
+    D.push(row);
   }
-  let bj = 0, bc = Infinity; const want = FOL.pos + fresh - a;
-  for (let j = 1; j <= m; j++) if (prev[j] < bc - 1e-6 || (Math.abs(prev[j] - bc) < 1e-6 && Math.abs(j - want) < Math.abs(bj - want))) { bc = prev[j]; bj = j; }
+  const last = D[N]; let bj = 0, bc = Infinity; const want = FOL.pos + fresh - a;
+  for (let j = 1; j <= m; j++) if (last[j] < bc - 1e-6 || (Math.abs(last[j] - bc) < 1e-6 && Math.abs(j - want) < Math.abs(bj - want))) { bc = last[j]; bj = j; }
   if (bc / N > (limit || 0.42)) return false;
+  // Where in the text the newest sounds begin: walk the best alignment back to the row before them. Text passed over
+  // between the place reached before and that point was not heard (a skip), and is never shown as read.
+  let i = N, j = bj; const r0 = Math.max(0, N - Math.min(fresh, N));
+  while (i > r0) {
+    if (j > 0 && Math.abs(D[i - 1][j - 1] + cost(T[i - 1], U[a + j - 1]) - D[i][j]) < 1e-4) { i--; j--; }
+    else if (Math.abs(D[i - 1][j] + 1 - D[i][j]) < 1e-4) i--;
+    else if (j > 0) j--; else i--;
+  }
+  FOL.heardFrom = a + j;
   FOL.pos = a + bj;
   return true;
+}
+// Is unit u in the next one or two ayat after the one being read, in the same surah?
+function folAhead(u) { const { ug, rows, n } = FOL, g0 = ug[Math.min(n - 1, FOL.pos)], g = ug[u]; return g > g0 && g <= g0 + 2 && rows[g][0] === rows[g0][0]; }
+// Whole words of the text in units [p, q): the words passed over with nothing heard in them.
+function folWordsIn(p, q) {
+  const { ug, uw, rows } = FOL, out = [];
+  for (let u = p; u < q; u++) { const first = u === 0 || ug[u - 1] !== ug[u] || uw[u - 1] !== uw[u]; if (!first || u < p) continue; let e = u; while (e + 1 < FOL.n && ug[e + 1] === ug[u] && uw[e + 1] === uw[u]) e++; if (e < q) out.push([ug[u], uw[u] + 1]); }
+  return out;
+}
+// Words passed over: they stay unshown, the stretch shown starts again after them, and the reader is told which they were.
+function folSkipped(p0) {
+  const q = FOL.heardFrom; if (q == null || q <= p0) return;
+  const ws = folWordsIn(p0, q); if (!ws.length) return;
+  FOL.from = q; (FOL.skips = FOL.skips || []).push([p0, q]);
+  const { rows } = FOL, byG = new Map(); ws.forEach(([g, w]) => { (byG.get(g) || byG.set(g, []).get(g)).push(w); });
+  const parts = [...byG].map(([g, w]) => (w.length >= rows[g][3].length ? `الآية ${ar(rows[g][1])}` : `${ar(w.length)} من كلمات الآية ${ar(rows[g][1])}`));
+  tsSay(`لم أسمع ${parts.join(" و")}. ارجع إليها إن شئت، أو تابع.`); FOL.notes = (FOL.notes || 0) + 1;
 }
 // Between two surahs the reader says the basmala, which is not in the run of ayat (only al-Fatiha begins with it as an ayah).
 // At the start of a surah the newly heard units are therefore laid against the basmala first:
@@ -3433,6 +3465,9 @@ function folHeard(d) {   // one chunk of the take: the settled units so far
       // only when the reader has gone on with it long enough for it to be clear
       if (hit && hit.pos < FOL.pos + 70 && (hit.pos > folFloor() || (hit.pos > FOL.pos - 500 && (since.length >= 40 || d.isFinal)))) { FOL.pos = hit.pos; FOL.from = hit.from; folAway(null); FOL.bad = 0; }
       else if (hit && hit.pos > FOL.pos - 500 && hit.pos < FOL.pos + 70) return;
+      // A skip ahead: the reading clearly goes on at an ayah one or two after the one being read, in the same surah. The
+      // nearest place forward is taken; the ayat passed over stay unshown and the reader is told which.
+      else if (hit && hit.from > FOL.pos && (since.length >= 30 || d.isFinal) && folAhead(hit.from)) { const p0 = FOL.pos; FOL.heardFrom = hit.from; FOL.pos = hit.pos; FOL.from = hit.from; FOL.away = null; $("#ts-bar").classList.remove("away"); $("#ts-jump").hidden = true; FOL.bad = 0; folSkipped(p0); FOL.from = hit.from; }
       else { if (hit && FOL.ug[hit.pos - 1] !== 0 && (!FOL.away.hit || FOL.ug[FOL.away.hit.pos - 1] !== FOL.ug[hit.pos - 1])) folAway(hit); return; }
     }
     folReveal(); return;
@@ -3456,7 +3491,8 @@ function folHeard(d) {   // one chunk of the take: the settled units so far
     const sk = FOL.edge && FOL.edge.said && FOL.edge.take === FOL.take ? FOL.edge.skip : 0;
     let tail = null;
     if (sk > H.length - 28) { tail = H.slice(sk); if (tail.length < 5) return; }   // only what came after the basmala is followed
-    if (folTrack(H, tail ? Math.min(fresh, tail.length) : fresh, tail)) { FOL.bad = 0; FOL.walked = (FOL.walked || 0) + fresh; folReveal(); return; }
+    const p0 = FOL.pos;
+    if (folTrack(H, tail ? Math.min(fresh, tail.length) : fresh, tail)) { FOL.bad = 0; FOL.walked = (FOL.walked || 0) + fresh; folSkipped(p0); folReveal(); return; }
   }
   if ((FOL.bad += 1) >= 4) {
     if ((FOL.walked || 0) < 24) { FOL.pos = null; FOL.cut = Math.max(0, H.length - 14); return; }   // hardly begun: find the place afresh
