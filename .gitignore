@@ -24,3 +24,4 @@ surah-site/
 public/data/surah-site.json
 public/content/surah-*/
 public/tikrar/
+__pycache__/
