@@ -521,6 +521,10 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #set-sub{flex-wrap:wrap;gap:1px;background:var(--line)}#settings #set-sub{padding-top:0;margin-top:0;border-top:1px solid var(--line)}#set-sub button{flex:1 0 auto;border:0}   /* six kinds: they wrap to a second row on a phone, with thin lines between */
 #off-tip{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 10px;background:var(--paper)}
 #off-tip[hidden]{display:none}
+#set-offline .ac-list{margin:6px 0 12px}   /* the offline list inside settings speaks the panel's type, not the naskh of the activity lists */
+#set-offline .ac-list strong{font-family:inherit;font-size:14px;font-weight:600}
+#set-offline .ac-list small{font-size:12px}
+#set-offline .ac-list .btn{padding:6px 12px;font-size:13px}
 #off-tip .ic{font-size:18px;line-height:1.4;flex:none}
 #off-tip p{margin:0 0 6px;font-size:13.5px}
 #off-tip .acts{display:flex;gap:6px;flex-wrap:wrap}
@@ -4079,6 +4083,7 @@ function paintSettings() {
   $("#set-topics").checked = showTopics; $("#set-ayat").checked = showAyat; press("seg-wmark", wmark);
   $("#wmark-help").textContent = { "": "لا تُميَّز كلمات.", gharib: "كلمات الغريب بالأحمر.", mut: "العبارات المتشابهة بالأزرق؛ ولمسها يعرض مواضعها الأخرى.", qir: "كلمات الخلاف بين القراءات بالبنفسجي؛ ولمسها يعرض أوجه الخلاف." }[wmark];
   document.querySelectorAll("#set-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === setSec));
+  { const t = $("#set-tabs"), b = t.querySelector(`button[data-v="${setSec}"]`); if (b && t.scrollWidth > t.clientWidth) { const tr = t.getBoundingClientRect(), br = b.getBoundingClientRect(); if (br.left < tr.left || br.right > tr.right) t.scrollLeft += br.left < tr.left ? br.left - tr.left - 12 : br.right - tr.right + 12; } }   // on a phone the tab bar scrolls: keep the chosen tab in view
   ["mushaf", "look", "recite", "content", "mine"].forEach((k) => { $("#set-" + k).hidden = setSec !== k; });
   if (setSec === "mine") { paintMine(); return; }
   const box = $("#set-projects"); box.replaceChildren();
