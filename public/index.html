@@ -425,6 +425,7 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
 .zoomer button{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;font-size:22px;line-height:1;color:var(--ink);background:var(--panel);flex:none}
 .zoomer output{min-width:3.2em;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:6px 0}
+#opt-ruku[hidden]{display:none}
 .opt.col{flex-direction:column;align-items:stretch}
 .opt h3{margin:0;font-size:14px;font-weight:600}
 .opt h3 p{margin:3px 0 0;font-size:12.5px;font-weight:400;color:var(--muted);max-width:52ch}
@@ -720,7 +721,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <div class="opt"><h3><label for="set-nhl">تمييز ما عليه تعليق لي في صفحة المصحف</label><p>الآية أو الكلمة تُظلَّل، والسورة يُظلَّل اسمها في مطلعها، والصفحة يُظلَّل رقمها. واللون تختاره مع كل تعليق أو لكل وسم.</p></h3><input id="set-nhl" type="checkbox" class="sw"></div>
     <div class="opt"><h3>تمييز الكلمات في صفحة المصحف<p id="wmark-help"></p></h3>
       <div class="seg" id="seg-wmark" role="group" aria-label="نوع الكلمات المميزة في صفحة المصحف"><button type="button" data-v="">بلا</button><button type="button" data-v="gharib">الغريب</button><button type="button" data-v="mut">المتشابهات</button><button type="button" data-v="qir">القراءات</button></div></div>
-    <div class="opt"><h3><label for="set-ruku">مواضع الركوع: حرف «ع» فوق الآية التي ينتهي عندها الركوع</label></h3><input id="set-ruku" type="checkbox" class="sw"></div>
+    <div class="opt" id="opt-ruku" hidden><h3><label for="set-ruku">مواضع الركوع: حرف «ع» فوق الآية التي ينتهي عندها الركوع</label></h3><input id="set-ruku" type="checkbox" class="sw"></div>
     <div class="opt"><h3><label for="set-topics">التفصيل الموضوعي: تظليل الآيات التي تتناول موضوعًا واحدًا</label></h3><input id="set-topics" type="checkbox" class="sw"></div>
     <div class="opt"><h3>وضوح ألوان التفصيل الموضوعي</h3>
       <div class="seg" id="seg-tpi" role="group" aria-label="وضوح ألوان التفصيل الموضوعي">
@@ -963,7 +964,9 @@ applyTouch();
 let showTopics = store.get("topics", "0") === "1", tpi = store.get("tpi", "2");
 document.body.dataset.tpi = tpi;
 // One kind of word is marked at a time (or none): gharib in red, similar phrases in blue, differing readings in purple.
-let showRuku = store.get("ruku", "0") === "1", rukuEnds = null;
+// Ruku places are hidden from the interface for now (Ahmad, Nov 2026). Set RUKU_UI = true to bring the option back.
+const RUKU_UI = false;
+let showRuku = RUKU_UI && store.get("ruku", "0") === "1", rukuEnds = null;
 // The places of ruku (from QUL): a small blue ع over the mark of the ayah each ruku ends at, as in the printed mushafs that show them.
 async function rukuPaint(svg) {
   svg.querySelectorAll("text.ruku").forEach((n) => n.remove());
