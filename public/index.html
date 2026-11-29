@@ -3352,9 +3352,9 @@ function folLocate(H, force) {
 // Follow on from a known place: the latest heard units are laid along the text around it, allowing for sounds the model
 // missed, added or heard differently; where they end is the new place.
 function folTrack(H, fresh, tail, limit) {
-  // (the text looked at goes back no further than the start of the ayah before the one being read: words of earlier
-  //  ayat that sound like these are not where the reading is)
-  const { U, n } = FOL, a = Math.max(0, FOL.pos - 26, folFloor()), T = tail || H.slice(-Math.min(28, Math.max(10, FOL.pos - a + fresh + 4))), b = Math.min(n, FOL.pos + 52), m = b - a, N = T.length;
+  // (the text looked at goes back to the start of the ayah before the one being read, all of it, so that a reader who goes
+  //  back to repeat it is followed there; no further: words of earlier ayat that sound like these are not where the reading is)
+  const { U, n } = FOL, a = Math.max(0, folFloor()), T = tail || H.slice(-Math.min(28, Math.max(10, FOL.pos - a + fresh + 4))), b = Math.min(n, FOL.pos + 52), m = b - a, N = T.length;
   const cost = (x, y) => (x === y ? 0 : x > 30 && y > 30 && Math.abs(x - y) === 3 ? 0.4 : 1);   // a short vowel for its long one is a near match
   const D = [new Float32Array(m + 1)];
   for (let i = 1; i <= N; i++) {
@@ -3388,10 +3388,14 @@ function folWordsIn(p, q) {
 // Words passed over: they stay unshown, the stretch shown starts again after them, and the reader is told which they were.
 function folSkipped(p0) {
   const q = FOL.heardFrom; if (q == null || q <= p0) return;
-  const ws = folWordsIn(p0, q); if (!ws.length) return;
+  const { rows } = FOL, ws = folWordsIn(p0, q).filter(([g, w]) => { const r = FOL.done.get(rows[g][0] + ":" + rows[g][1]); return !(r && w >= r[0] && w <= r[1]); });   // (a word already shown was heard)
+  // A skip needs evidence: one or two words with nothing heard are most often sounds the model missed, and are shown as
+  // read. Three words or more, or a whole ayah, are a skip.
+  const whole = (g) => !FOL.done.has(rows[g][0] + ":" + rows[g][1]) && ws.filter((x) => x[0] === g).length >= rows[g][3].length;
+  if (ws.length < 3 && !ws.some((x) => whole(x[0]))) return;
   FOL.from = q; (FOL.skips = FOL.skips || []).push([p0, q]);
-  const { rows } = FOL, byG = new Map(); ws.forEach(([g, w]) => { (byG.get(g) || byG.set(g, []).get(g)).push(w); });
-  const parts = [...byG].map(([g, w]) => (w.length >= rows[g][3].length ? `الآية ${ar(rows[g][1])}` : `${ar(w.length)} من كلمات الآية ${ar(rows[g][1])}`));
+  const byG = new Map(); ws.forEach(([g, w]) => { (byG.get(g) || byG.set(g, []).get(g)).push(w); });
+  const parts = [...byG].map(([g, w]) => (!FOL.done.has(rows[g][0] + ":" + rows[g][1]) ? `الآية ${ar(rows[g][1])}` : `${ar(w.length)} من كلمات الآية ${ar(rows[g][1])}`));
   tsSay(`لم أسمع ${parts.join(" و")}. ارجع إليها إن شئت، أو تابع.`); FOL.notes = (FOL.notes || 0) + 1;
 }
 // Between two surahs the reader says the basmala, which is not in the run of ayat (only al-Fatiha begins with it as an ayah).
