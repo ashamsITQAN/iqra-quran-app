@@ -1312,6 +1312,7 @@ function fitPage(svg, art, room) {
   const lines = [...svg.querySelectorAll("g.line")].map((el) => ({ el, n: +el.dataset.line, b: box(el) })).filter((L) => L.b.w > 0).sort((a, b) => a.n - b.n);
   if (!lines.length) return;
   const marks = [...svg.querySelectorAll("g.ayah-mark,g.division-mark,g.sajdah-mark path")].map((el) => ({ el, b: box(el) })).filter((t) => t.b.w > 0);
+  const freeMarks = marks.filter((t) => !t.el.closest("g.line"));   // a mark drawn inside a line already travels with it; moving it again would tear it from its place
   const all = lines.concat(marks), x0 = Math.min(...all.map((t) => t.b.x0)), x1 = Math.max(...all.map((t) => t.b.x1)), y0 = Math.min(...all.map((t) => t.b.y0)), y1 = Math.max(...all.map((t) => t.b.y1));
   const padX = 3.5, padY = 5, W = x1 - x0 + 2 * padX, s = art.clientWidth / W;   // screen px per drawing unit once the margins are trimmed
   const first = lines[0], last = lines[lines.length - 1], span = last.b.cy - first.b.cy;
@@ -1320,7 +1321,7 @@ function fitPage(svg, art, room) {
   if (lines.length >= 12 && span > 0 && H * s < room) { f = Math.min(1.6, 1 + (room / s - H) / span); H += span * (f - 1); }
   if (f > 1.002) {
     const dy = (cy) => (cy - first.b.cy) * (f - 1), moves = lines.map((L) => [L.el, dy(L.b.cy)]);
-    marks.forEach((t) => { const L = lines.reduce((best, x) => (Math.abs(x.b.cy - t.b.cy) < Math.abs(best.b.cy - t.b.cy) ? x : best), first); moves.push([t.el, dy(L.b.cy)]); });
+    freeMarks.forEach((t) => { const L = lines.reduce((best, x) => (Math.abs(x.b.cy - t.b.cy) < Math.abs(best.b.cy - t.b.cy) ? x : best), first); moves.push([t.el, dy(L.b.cy)]); });
     moves.forEach(([el, d]) => {
       const P = inv.multiply(DOMMatrix.fromMatrix(el.parentNode.getScreenCTM())), M = P.inverse().multiply(new DOMMatrix().translate(0, d)).multiply(P);
       el.setAttribute("transform", `matrix(${[M.a, M.b, M.c, M.d, M.e, M.f].map((v) => +v.toFixed(5)).join(" ")}) ` + (el.getAttribute("transform") || ""));
