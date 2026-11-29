@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f6e56">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -41,6 +41,10 @@ html,body{height:100%;margin:0;overflow:hidden;max-width:100%}
    no finger reaches the page turner. The small viewport height is what is left under it, and it does not change as the
    browser's bar comes and goes, so nothing on the page moves either. */
 @supports (height:100svh){html,body{height:100svh}}
+/* An iPhone without a home button draws its home bar (and in landscape its notch) over the screen's edges. The app asks
+   for the whole screen (viewport-fit=cover) and keeps its content inside the safe area, so the page number at the foot
+   is never under the home bar, whether in Safari or installed on the home screen. Elsewhere these insets are zero. */
+body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;display:flex;flex-direction:column;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -96,10 +100,10 @@ body.full #stage{padding:4px 6px}
 .fs{position:fixed;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--ink);opacity:.5;display:none;place-items:center;font-size:18px;line-height:1;width:38px;height:38px;padding:0}
 .fs:hover,.fs:focus-visible{opacity:1}
 body.full .fs{display:grid}
-#full-exit{top:8px;left:8px}
+#full-exit{top:calc(8px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px))}
 @media (pointer:coarse){body.full #full-prev,body.full #full-next{display:none}}   /* touch screens turn pages by swiping */
 #full-prev{top:50%;right:6px;transform:translateY(-50%)}#full-next{top:50%;left:6px;transform:translateY(-50%)}
-#full-where{position:fixed;z-index:4;bottom:10px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:999px;padding:4px 14px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+#full-where{position:fixed;z-index:4;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:999px;padding:4px 14px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
 #full-where.on{opacity:.85}
 /* paper thickness on the outer side of each page: a few sheet edges, then a soft grey shadow */
 .page.rt{box-shadow:1px 0 0 var(--line),3px 0 0 var(--paper),4px 0 0 var(--line),6px 0 0 var(--paper),7px 0 0 var(--line),13px 3px 14px rgba(0,0,0,.22)}
@@ -1595,7 +1599,7 @@ function fixView() {
 }
 // An iPhone or iPad enlarges the whole app when a box to type in is touched, and leaves it enlarged. There the page is told not
 // to enlarge by itself (the reader's own text-size view remains); other devices keep their pinch zoom.
-if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) document.querySelector('meta[name="viewport"]').setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1");
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) document.querySelector('meta[name="viewport"]').setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover");
 // The on-screen keyboard: while it is up, a window is kept within the part of the screen left above it, and the box being
 // typed in is brought to the middle of that window, so nothing typed in is hidden behind the keyboard.
 function reveal(el) {
