@@ -1370,7 +1370,10 @@ function fitPage(svg, art, room) {
       el.setAttribute("transform", `matrix(${[M.a, M.b, M.c, M.d, M.e, M.f].map((v) => +v.toFixed(5)).join(" ")}) ` + (el.getAttribute("transform") || ""));
     });
   }
-  svg.setAttribute("viewBox", `${(x0 - padX).toFixed(3)} ${(y0 - padY).toFixed(3)} ${W.toFixed(3)} ${H.toFixed(3)}`);
+  // A short page (the Fatiha, the start of al-Baqarah) still takes the full height, its writing in the middle as printed,
+  // so the page number stands at the foot in the same place on every page.
+  let top = y0 - padY; if (H * s < room) { const extra = room / s - H; top -= extra / 2; H += extra; }
+  svg.setAttribute("viewBox", `${(x0 - padX).toFixed(3)} ${top.toFixed(3)} ${W.toFixed(3)} ${H.toFixed(3)}`);
   art.style.height = Math.round(Math.min(room, H * s)) + "px";
 }
 /* The enlarged view. The words of the page keep their printed drawing; each is moved to a new place so that the same
