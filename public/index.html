@@ -189,10 +189,10 @@ body[data-tpi="3"]{--tpo:52%}
 #find .go-row select{font-size:14px}
 #find .go-row label[hidden],#find .go-row select[hidden]{display:none}
 .find-grab{display:none}
-/* A phone: the panel rises from the foot of the screen, in reach of the thumb (design 3 of the mockups, Ahmad's choice).
+/* A phone (up to 700px, as the floating search button): the panel rises from the foot of the screen, in reach of the thumb (design 3 of the mockups, Ahmad's choice).
    Its rows become one grid: the slider with the page and surah over its knob, then previous / index / next, then the
    search box and recent searches. Results open above the box and the turner steps aside while they are shown. */
-@media (max-width:600px){
+@media (max-width:700px){
   #find{top:auto;bottom:var(--kb,0px);max-height:calc(100% - 40px);border-radius:18px 18px 0 0;border-bottom:0;border-top:1px solid var(--line);box-shadow:0 -10px 24px rgba(0,0,0,.2);
     padding:6px max(14px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
     display:grid;grid-template-columns:1fr 1.3fr 1fr;grid-template-areas:". grab close" "res res res" "sl sl sl" "prev idx next" "q q q" "rec rec rec" "info info info";gap:10px 8px;align-content:end;background:var(--panel)}
@@ -362,6 +362,7 @@ body.ts-on #dock{bottom:calc(64px + env(safe-area-inset-bottom,0px))}   /* the r
 .bar .dockb{padding:5px 9px;border-radius:8px;background:var(--paper);box-shadow:none}
 @media (max-width:520px){.bar .dockb{padding:4px 5px}}
 .bar .dockb span{display:none}
+#dock #find-open span{display:inline}
 .bar .dockb svg{width:23px;height:23px;flex:none}
 @media (max-width:366px){.bar .dockb svg{width:20px;height:20px}}
 @media (pointer:coarse){   /* on a screen one touches they come and go with a tap; with a mouse they stay */
@@ -978,13 +979,15 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 (() => {
 const RATIO = 345 / 550, FURN = 32 + 38 + 4;
 let dockOn = false, dockTimer;   // the three tools that float on a phone (setDock is further down, and the tour calls it early)
-// A phone has no room for them in the top bar, so there they float over the page at a tap; on a tablet or a computer
-// they stand in the bar with the other tools.
+// The three tools (my space, memorising, recitation) stand in the top bar everywhere. On a phone the search box leaves
+// the bar and becomes one floating button, "search and navigate", at the foot of the screen, near the thumb and the
+// keyboard, which opens the panel that rises from the foot (Ahmad, Nov 2026). On a tablet or a computer it stays in the bar.
 const phoneTools = matchMedia("(max-width:700px)");
 function placeTools() {
-  const dock = document.getElementById("dock"), bar = document.querySelector("header.bar"), anchor = document.getElementById("sync-chip");
-  const tools = ["me-open", "hifz-open", "ts-go"].map((i) => document.getElementById(i));
-  tools.forEach((b) => { if (phoneTools.matches) dock.append(b); else bar.insertBefore(b, anchor); });
+  const dock = document.getElementById("dock"), bar = document.querySelector("header.bar"), anchor = document.getElementById("sync-chip"), find = document.getElementById("find-open");
+  ["me-open", "hifz-open", "ts-go"].forEach((i) => bar.insertBefore(document.getElementById(i), anchor));
+  if (phoneTools.matches) { dock.append(find); find.className = "dockb"; }
+  else { bar.insertBefore(find, document.getElementById("theme-go")); find.className = "btn ico findp"; }
   dock.hidden = !phoneTools.matches;
 }
 phoneTools.addEventListener("change", placeTools);
@@ -3750,8 +3753,7 @@ function appTour(tries) {
   if (phoneTools.matches) setDock(true, true);   // the floating tools stand still while they are being shown
   tour("apptour", [
     [".art", finger ? "هذا المصحف كما طُبع. اضغط مطوّلًا على آية أو كلمة لتفتح تفسيرها ومحتواها، واسحب بإصبعك لتقليب الصفحات." : "هذا المصحف كما طُبع. انقر آية أو كلمة لتفتح تفسيرها ومحتواها."],
-    ["#find-open", "من هنا البحث والتنقل جميعًا: اكتب كلمة أو جزءًا من آية أو اسم سورة أو رقم صفحة، ومعها شريط يمرّرك بين الصفحات، وزر الفهرس للسور والأجزاء والأحزاب."],
-    ...(phoneTools.matches ? [["#dock", "ثلاثة أزرار تطفو هنا كلما لمست الصفحة لمسة سريعة، وتنسحب وحدها: مساحتي، وتلقين الحفظ، والتسميع."]] : []),
+    ["#find-open", (phoneTools.matches ? "هذا الزر يطفو هنا كلما لمست الصفحة لمسة سريعة، وينسحب وحده. " : "") + "من هنا البحث والتنقل جميعًا: اكتب كلمة أو جزءًا من آية أو اسم سورة أو رقم صفحة، ومعها شريط يمرّرك بين الصفحات، وزر الفهرس للسور والأجزاء والأحزاب."],
     ["#me-open", "مساحتي: أكمل من حيث توقفت، وأهدافك ونشاطك وعلاماتك وتعليقاتك."],
     ["#ts-go", "التسميع: اقرأ بصوتك والتطبيق يتابعك ويُظهر ما قرأت."],
     ["#hifz-open", "تلقين الحفظ بالتكرار المتقاطع: يكرّر القارئ المقطع ويصله بما قبله وأنت تردّد."],
@@ -4309,7 +4311,7 @@ async function runSearch() {
   resultsEl.scrollTop = 0;
 }
 qInput.addEventListener("input", () => { clearTimeout(findTimer); findTimer = setTimeout(runSearch, 180); });
-const findSheet = matchMedia("(max-width:600px)");   // on a phone the panel rises from the foot (see the CSS)
+const findSheet = matchMedia("(max-width:700px)");   // on a phone the panel rises from the foot (see the CSS)
 $("#find-open").addEventListener("click", () => { findBox.hidden = false; findBox.style.transform = ""; if (!findSheet.matches) qInput.focus(); paintRecent(); loadCorpus().catch(() => {}); });
 // The handle: a tap, or a pull downwards, puts the panel away.
 { const g = $(".find-grab"); let y0 = null;
