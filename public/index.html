@@ -518,6 +518,14 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ayah-block g.word.sel path{fill:var(--accent)}
 @media (hover:hover){.ayah-block.pick g.word:hover .hit{fill:var(--tint)}}
 .tabs[hidden],.subtabs[hidden]{display:none}
+#set-tabs .s{display:none}
+@media (max-width:520px){#set-tabs .l{display:none}#set-tabs .s{display:inline}#set-tabs{padding:0 6px}#set-tabs button{padding:8px 9px}}   /* a phone: short names so the five tabs fit without sideways scrolling */
+#set-sub{flex-wrap:wrap;gap:1px;background:var(--line)}#settings #set-sub{padding-top:0;margin-top:0;border-top:1px solid var(--line)}#set-sub button{flex:1 0 auto;border:0}   /* six kinds: they wrap to a second row on a phone, with thin lines between */
+#off-tip{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 10px;background:var(--paper)}
+#off-tip[hidden]{display:none}
+#off-tip .ic{font-size:18px;line-height:1.4;flex:none}
+#off-tip p{margin:0 0 6px;font-size:13.5px}
+#off-tip .acts{display:flex;gap:6px;flex-wrap:wrap}
 #index{width:min(520px,calc(100% - 24px));height:min(84%,780px)}
 .pagejump{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);flex:none}
 .pagejump input{width:64px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}
@@ -667,7 +675,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <button class="sh-close" id="set-close" type="button" aria-label="إغلاق الإعدادات">×</button>
   </div>
   <div class="tabs" id="set-tabs" role="tablist">
-    <button type="button" role="tab" data-v="mushaf">عرض المصحف</button><button type="button" role="tab" data-v="look">المظهر والتلوين</button><button type="button" role="tab" data-v="recite">التسميع والتلاوة</button><button type="button" role="tab" data-v="content">المحتوى</button><button type="button" role="tab" data-v="offline">دون اتصال</button><button type="button" role="tab" data-v="mine">بياناتي</button>
+    <button type="button" role="tab" data-v="mushaf"><span class="l">عرض المصحف</span><span class="s">المصحف</span></button><button type="button" role="tab" data-v="look"><span class="l">المظهر والتلوين</span><span class="s">المظهر</span></button><button type="button" role="tab" data-v="recite"><span class="l">التسميع والتلاوة</span><span class="s">التسميع</span></button><button type="button" role="tab" data-v="content">المحتوى</button><button type="button" role="tab" data-v="mine">بياناتي</button>
   </div>
   <div class="sh-body" id="set-mine" hidden>
     <div class="opt"><h3><label for="set-author">اسمي في التعليقات التي أنشرها</label></h3><input id="set-author" type="text" dir="auto" maxlength="60" autocomplete="name" placeholder="اكتب اسمك" style="flex:0 1 220px;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit"></div>
@@ -729,12 +737,6 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       </div></div>
     <div class="opt"><h3><label for="set-ayat">تمييز الآيات داخل نص التفاسير والمحتوى</label></h3><input id="set-ayat" type="checkbox" class="sw"></div>
   </div>
-  <div class="sh-body" id="set-offline" hidden>
-    <p class="note" style="margin:0 0 8px">نزّل ما تريد ليعمل بلا إنترنت. ما تنزّله يُحدَّث وحده عند الاتصال كلما تغيّر في مصدره، ولا يُعاد تنزيل إلا ما تغيّر.</p>
-    <p class="note" id="off-status" role="status" style="margin:0 0 8px"></p>
-    <ul class="ac-list" id="off-list"></ul>
-    <p class="note">ما لا يُنزَّل بعد: التلاوات الصوتية. والتسميع يحتاج اتصالًا في أول تشغيل لتنزيل النموذج. مشاريع موقع سورة (الإعراب، الصرف، القراءات) تُجلب من مصدرها على مراحل، وما لم يكتمل منها يُقرأ مباشرة عند الاتصال.</p>
-  </div>
   <div class="sh-body" id="set-recite" hidden>
     <p class="note" style="margin:0 0 6px">زر «تسميع» في الشريط العلوي يشغّل اللاقط ويتابع قراءتك في المصحف.</p>
     <div class="opt"><h3><label for="set-tshide">إخفاء الكلمات حتى تُقرأ</label></h3><input id="set-tshide" type="checkbox" class="sw"></div>
@@ -752,11 +754,18 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <p class="note">سجل جلساتك وختمتك في «نشاطي» من الفهرس. وإعدادات التلقين والقرّاء في نافذة «الحفظ».</p>
   </div>
   <div class="sh-body" id="set-content" hidden>
-    <div class="seg" id="set-sub" role="group" aria-label="نوع المحتوى" style="margin-bottom:8px"><button type="button" data-v="mokhtasar">المختصر</button><button type="button" data-v="word">الكلمة</button><button type="button" data-v="ayah">الآية</button><button type="button" data-v="page">الصفحة</button><button type="button" data-v="surah">السورة</button></div>
+    <div id="off-tip" role="note" hidden><span class="ic" aria-hidden="true">⬇</span><div><p><b>تلميح:</b> تستطيع تنزيل محتوى التطبيق (التفاسير والمعاني وغيرها) ليعمل دون إنترنت. اضغط «دون اتصال» في الأزرار أدناه، ثم «تنزيل» بجانب ما تريد.</p><div class="acts"><button type="button" class="btn main" id="off-tip-go">اذهب إلى «دون اتصال»</button><button type="button" class="btn" id="off-tip-x">لا تُظهر هذا التلميح</button></div></div></div>
+    <div class="seg" id="set-sub" role="group" aria-label="نوع المحتوى" style="margin-bottom:8px"><button type="button" data-v="mokhtasar">المختصر</button><button type="button" data-v="word">الكلمة</button><button type="button" data-v="ayah">الآية</button><button type="button" data-v="page">الصفحة</button><button type="button" data-v="surah">السورة</button><button type="button" data-v="offline">دون اتصال</button></div>
     <p class="note" id="set-hint"></p>
     <div class="opt" id="set-lang-row" hidden><h3><label for="set-lang">لغة المختصر</label></h3><select id="set-lang"></select></div>
     <div class="opt" id="set-rabt-row" hidden><h3><label for="set-rabt">إظهار الربط بين الآيات</label></h3><input id="set-rabt" type="checkbox" class="sw"></div>
     <div id="set-projects"></div>
+    <div id="set-offline" hidden>
+      <p class="note" style="margin:0 0 8px">نزّل ما تريد ليعمل بلا إنترنت. ما تنزّله يُحدَّث وحده عند الاتصال كلما تغيّر في مصدره، ولا يُعاد تنزيل إلا ما تغيّر.</p>
+      <p class="note" id="off-status" role="status" style="margin:0 0 8px"></p>
+      <ul class="ac-list" id="off-list"></ul>
+      <p class="note">ما لا يُنزَّل بعد: التلاوات الصوتية. والتسميع يحتاج اتصالًا في أول تشغيل لتنزيل النموذج. مشاريع موقع سورة (الإعراب، الصرف، القراءات) تُجلب من مصدرها على مراحل، وما لم يكتمل منها يُقرأ مباشرة عند الاتصال.</p>
+    </div>
   </div>
 </section>
 
@@ -3687,7 +3696,7 @@ async function paintOffline() {
 }
 async function offSync() {   // on start and when the connection returns: bring what is kept up to date with the sources
   if (!("caches" in window) || navigator.onLine === false || !(await caches.has(KEPT))) return;
-  try { const list = await offFetchList(), c = await caches.open(KEPT); for (const u of offUnits(list)) { if ((await Promise.all(u.packs.map((k) => offState(c, k)))).every(Boolean) && !offBusy.has(u.id)) await offPull(list, u, true); } if (setSec === "offline" && settings.classList.contains("open")) paintOffline(); } catch (e) {}
+  try { const list = await offFetchList(), c = await caches.open(KEPT); for (const u of offUnits(list)) { if ((await Promise.all(u.packs.map((k) => offState(c, k)))).every(Boolean) && !offBusy.has(u.id)) await offPull(list, u, true); } if (setSec === "content" && setTab === "offline" && settings.classList.contains("open")) paintOffline(); } catch (e) {}
 }
 window.addEventListener("online", offSync);
 setTimeout(() => { if (Array.isArray(projects)) offSync(); }, 6000);
@@ -4056,6 +4065,8 @@ $("#set-tsmark").addEventListener("change", (e) => { tsNoMark = e.target.checked
 $("#set-ayat").addEventListener("change", (e) => { showAyat = e.target.checked; store.set("ayat", showAyat ? "1" : "0"); });
 $("#set-rabt").addEventListener("change", (e) => { showRabt = e.target.checked; store.set("rabt", showRabt ? "1" : "0"); });
 $("#set-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; setSec = b.dataset.v; paintSettings(); });
+$("#off-tip-go").addEventListener("click", () => { setTab = "offline"; paintSettings(); $("#set-sub button[data-v=offline]").focus(); });
+$("#off-tip-x").addEventListener("click", () => { store.set("offtip", "0"); $("#off-tip").hidden = true; });
 $("#set-sub").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; setTab = b.dataset.v; paintSettings(); });
 function paintSettings() {
   const press = (id, v) => document.querySelectorAll(`#${id} button`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v));
@@ -4070,11 +4081,14 @@ function paintSettings() {
   $("#set-topics").checked = showTopics; $("#set-ayat").checked = showAyat; press("seg-wmark", wmark);
   $("#wmark-help").textContent = { "": "لا تُميَّز كلمات.", gharib: "كلمات الغريب بالأحمر.", mut: "العبارات المتشابهة بالأزرق؛ ولمسها يعرض مواضعها الأخرى.", qir: "كلمات الخلاف بين القراءات بالبنفسجي؛ ولمسها يعرض أوجه الخلاف." }[wmark];
   document.querySelectorAll("#set-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === setSec));
-  ["mushaf", "look", "recite", "content", "offline", "mine"].forEach((k) => { $("#set-" + k).hidden = setSec !== k; });
-  if (setSec === "offline") { paintOffline(); return; }
+  ["mushaf", "look", "recite", "content", "mine"].forEach((k) => { $("#set-" + k).hidden = setSec !== k; });
   if (setSec === "mine") { paintMine(); return; }
   const box = $("#set-projects"); box.replaceChildren();
   if (setSec !== "content") return;
+  // "Offline" sits inside the content section as its last kind, in place of a tab of its own.
+  const off = setTab === "offline"; $("#set-offline").hidden = !off; $("#set-hint").hidden = off;
+  $("#off-tip").hidden = off || store.get("offtip", "1") !== "1";   // a hint that content can be downloaded for offline use, until the reader dismisses it
+  if (off) { $("#set-lang-row").hidden = true; $("#set-rabt-row").hidden = true; paintOffline(); return; }
   $("#set-hint").textContent = `اختر ما يظهر في النافذة عند لمس ${{ word: "كلمة", ayah: "رأس آية", page: "رقم صفحة", surah: "ترويسة سورة" }[setTab]}.`;
   const fam = setTab === "mokhtasar";
   $("#set-lang-row").hidden = true; $("#set-rabt-row").hidden = !fam;
