@@ -1,0 +1,147 @@
+<title>لوحة البحث والتنقل</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: three phone mockups side by side (stacked on a phone), each the app's search panel over a dimmed mushaf page. */
+:root{
+  --bg:#e4ebe8;--paper:#fbfcf8;--ink:#1b2321;--muted:#5d6b67;--line:#cfd9d5;--accent:#0d6858;--mark:#a17a22;
+  --tint:rgba(13,104,88,.13);--panel:#ffffff;--frame:#1b2321;--shade:rgba(0,0,0,.28);
+  --ui:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;--quran:"Amiri Quran","Amiri","Traditional Arabic",serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1413;--paper:#171f1d;--ink:#e7ece8;--muted:#9aa9a4;--line:#2b3835;--accent:#62cdb6;--mark:#d3b067;--tint:rgba(98,205,182,.16);--panel:#1c2624;--frame:#3a4845;--shade:rgba(0,0,0,.5);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1413;--paper:#171f1d;--ink:#e7ece8;--muted:#9aa9a4;--line:#2b3835;--accent:#62cdb6;--mark:#d3b067;--tint:rgba(98,205,182,.16);--panel:#1c2624;--frame:#3a4845;--shade:rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.6;direction:rtl;padding-block:28px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{max-width:1080px;margin:0 auto 24px}
+h1{font-size:24px;font-weight:600;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:68ch}
+.grid{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;align-items:start}
+.opt{display:flex;flex-direction:column;gap:12px;min-width:0}
+.opt h2{font-size:17px;font-weight:600;margin:0;display:flex;gap:8px;align-items:center}
+.tag{font-size:12px;font-weight:600;border:1.5px solid var(--accent);color:var(--accent);border-radius:999px;padding:0 9px}
+.opt ul{margin:0;padding:0 18px 0 0;font-size:13.5px;color:var(--muted)}
+/* the phone */
+.phone{width:100%;max-width:330px;margin-inline:auto;aspect-ratio:330/640;border:9px solid var(--frame);border-radius:34px;background:var(--paper);position:relative;overflow:hidden}
+.page{position:absolute;inset:0;padding:70px 16px 0;font-family:var(--quran);font-size:19px;line-height:2.1;text-align:justify;color:var(--ink);opacity:.9}
+.page .no{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-family:var(--ui);font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 12px}
+.dim{position:absolute;inset:0;background:var(--shade)}
+.panel{position:absolute;inset-inline:0;background:var(--panel);display:flex;flex-direction:column;gap:12px;padding:14px;font-size:13px}
+.top{top:0;border-radius:0 0 18px 18px;box-shadow:0 10px 24px rgba(0,0,0,.2)}
+.bottom{bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -10px 24px rgba(0,0,0,.2);padding-top:8px}
+.grab{width:38px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 2px}
+/* parts */
+.field{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:8px 11px;background:var(--paper);color:var(--muted);font-size:14px}
+.field.on{border-color:var(--accent)}
+.field svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+.field span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;flex:none;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center}
+.lbl{font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12.5px;background:var(--paper)}
+.chip svg{width:11px;height:11px;stroke:var(--muted);fill:none;stroke-width:2;vertical-align:-1px;margin-inline-end:4px}
+.btn{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--paper);font-size:12.5px;text-align:center}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+.stepper{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stepper b{font-weight:600;font-size:13px}
+.stepper .arr{padding:7px 14px;background:var(--paper);font-size:15px;color:var(--accent)}
+.stepper .mid{text-align:center;line-height:1.35}.stepper .mid small{display:block;color:var(--muted);font-size:11px}
+.slider{position:relative;height:22px}
+.slider .rail{position:absolute;inset:9px 0;border-radius:4px;background:var(--line)}
+.slider .fill{position:absolute;top:9px;bottom:9px;right:0;width:58%;border-radius:4px;background:var(--accent)}
+.slider .knob{position:absolute;top:2px;right:calc(58% - 9px);width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+.ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:-6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg div{flex:1;text-align:center;padding:6px 0;font-size:13px}
+.seg .on{background:var(--accent);color:var(--panel);font-weight:600}
+.big{display:flex;align-items:baseline;justify-content:center;gap:8px}
+.big .n{font-size:30px;font-weight:600;border-bottom:2px solid var(--accent);padding:0 10px;line-height:1.2}
+.big small{color:var(--muted)}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.quick .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px}
+.quick svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.8}
+.bubble{position:absolute;top:-30px;right:calc(58% - 34px);background:var(--ink);color:var(--paper);font-size:11px;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.note{font-size:11.5px;color:var(--muted);margin:0}
+.hint{max-width:1080px;margin:28px auto 0;color:var(--muted);font-size:14px}
+</style>
+
+<header>
+  <h1>ثلاثة تصاميم مقترحة للوحة «بحث وتنقّل»</h1>
+  <p>شكل تخيلي على شاشة جوال، بألوان التطبيق وخطوطه. اختر واحداً، أو اجمع من أكثر من تصميم ما يعجبك. خانة اختيار السورة محذوفة من الثلاثة، والفهرس يقوم مقامها.</p>
+</header>
+
+<section class="grid">
+
+  <!-- A -->
+  <article class="opt">
+    <h2><span class="tag">١</span> لوحة مرتّبة من الأعلى</h2>
+    <div class="phone" aria-label="التصميم الأول">
+      <div class="page">قَالُوا۟ يَٰصَٰلِحُ قَدْ كُنتَ فِينَا مَرْجُوًّا قَبْلَ هَٰذَآ ۖ أَتَنْهَىٰنَآ أَن نَّعْبُدَ مَا يَعْبُدُ ءَابَآؤُنَا وَإِنَّنَا لَفِى شَكٍّ مِّمَّا تَدْعُونَآ إِلَيْهِ مُرِيبٍ<span class="no">٢٢٨</span></div>
+      <div class="dim"></div>
+      <div class="panel top">
+        <div class="row"><div class="field on" style="flex:1"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>كلمة أو آية أو سورة أو رقم صفحة</span></div><div class="x">×</div></div>
+        <div class="chips"><span class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>الحج</span><span class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>الصابرين</span></div>
+        <div class="lbl">الانتقال</div>
+        <div class="stepper"><span class="arr">›</span><div class="mid"><b>صفحة ٢٢٨</b><small>سورة هود · الجزء ١٢</small></div><span class="arr">‹</span></div>
+        <div class="slider"><div class="rail"></div><div class="fill"></div><div class="knob"></div></div>
+        <div class="ticks"><span>١</span><span>الجزء ١٠</span><span>٢٠</span><span>٣٠</span></div>
+        <div class="btn">الفهرس: السور والأجزاء والأحزاب</div>
+      </div>
+    </div>
+    <ul>
+      <li>البحث في الأعلى، وتحته عمليات البحث السابقة بعلامة ساعة.</li>
+      <li>الصفحة الحالية في المنتصف وبجانبها سهما السابقة والتالية، والشريط تحتها بعلامات الأجزاء.</li>
+      <li>أقرب تصميم إلى الحالي، لكنه أهدأ وأوضح ترتيباً.</li>
+    </ul>
+  </article>
+
+  <!-- B -->
+  <article class="opt">
+    <h2><span class="tag">٢</span> تبويبان: بحث / تنقّل</h2>
+    <div class="phone" aria-label="التصميم الثاني">
+      <div class="page">قَالُوا۟ يَٰصَٰلِحُ قَدْ كُنتَ فِينَا مَرْجُوًّا قَبْلَ هَٰذَآ ۖ أَتَنْهَىٰنَآ أَن نَّعْبُدَ مَا يَعْبُدُ ءَابَآؤُنَا وَإِنَّنَا لَفِى شَكٍّ مِّمَّا تَدْعُونَآ إِلَيْهِ مُرِيبٍ<span class="no">٢٢٨</span></div>
+      <div class="dim"></div>
+      <div class="panel top">
+        <div class="row"><div class="seg" style="flex:1"><div>بحث</div><div class="on">تنقّل</div></div><div class="x">×</div></div>
+        <div class="big"><small>صفحة</small><span class="n">٢٢٨</span><small>من ٦٠٤</small></div>
+        <p class="note" style="text-align:center">سورة هود · الجزء ١٢ · الحزب ٢٣</p>
+        <div class="slider"><div class="rail"></div><div class="fill"></div><div class="knob"></div></div>
+        <div class="row"><div class="btn" style="flex:1">السابقة</div><div class="btn" style="flex:1">التالية</div></div>
+        <div class="quick">
+          <div class="btn"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/></svg>السور</div>
+          <div class="btn"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16"/></svg>الأجزاء</div>
+          <div class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg>الأحزاب</div>
+        </div>
+      </div>
+    </div>
+    <ul>
+      <li>البحث في تبويب، والتنقّل في تبويب آخر، فلا يزدحم شيء.</li>
+      <li>رقم الصفحة كبير، وتلمسه لتكتب رقماً جديداً.</li>
+      <li>أزرار الفهرس الثلاثة ظاهرة مباشرة، دون فتح نافذة أخرى.</li>
+    </ul>
+  </article>
+
+  <!-- C -->
+  <article class="opt">
+    <h2><span class="tag">٣</span> لوحة من الأسفل قريبة من الإبهام</h2>
+    <div class="phone" aria-label="التصميم الثالث">
+      <div class="page">قَالُوا۟ يَٰصَٰلِحُ قَدْ كُنتَ فِينَا مَرْجُوًّا قَبْلَ هَٰذَآ ۖ أَتَنْهَىٰنَآ أَن نَّعْبُدَ مَا يَعْبُدُ ءَابَآؤُنَا وَإِنَّنَا لَفِى شَكٍّ مِّمَّا تَدْعُونَآ إِلَيْهِ مُرِيبٍ<span class="no">٢٢٨</span></div>
+      <div class="dim"></div>
+      <div class="panel bottom">
+        <div class="grab"></div>
+        <div class="slider" style="margin-top:30px"><div class="bubble">ص ٢٢٨ · هود</div><div class="rail"></div><div class="fill"></div><div class="knob"></div></div>
+        <div class="row"><div class="btn" style="flex:1">‹ السابقة</div><div class="btn main" style="flex:1.3">الفهرس</div><div class="btn" style="flex:1">التالية ›</div></div>
+        <div class="row"><div class="field" style="flex:1"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>ابحث في القرآن</span></div></div>
+        <div class="chips"><span class="chip">الحج</span><span class="chip">الصابرين</span></div>
+      </div>
+    </div>
+    <ul>
+      <li>تخرج من أسفل الشاشة، فتصل إليها بالإبهام دون مدّ اليد إلى الأعلى.</li>
+      <li>أثناء سحب الشريط تظهر فوقه فقاعة فيها الصفحة والسورة.</li>
+      <li>الصفحة تبقى ظاهرة من الأعلى وأنت تتنقّل. على الحاسب تبقى في الأعلى كما هي الآن.</li>
+    </ul>
+  </article>
+
+</section>
+
+<p class="hint">هذا شكل تخيلي فقط، والأزرار فيه لا تعمل.</p>
