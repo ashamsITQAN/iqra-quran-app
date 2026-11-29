@@ -55,6 +55,7 @@ button{cursor:pointer}
   }
 #theme-go .sun,#theme-go.dark .moon{display:none}#theme-go.dark .sun{display:inline}
 .bar .btn.ico{padding:5px 9px;display:inline-flex;align-items:center;gap:6px}
+.bar .btn.ico[hidden]{display:none}
 #sync-chip span{font-size:14px}
 @media (max-width:620px){#sync-chip span{display:none}}.bar .btn.ico svg{width:23px;height:23px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .bar .btn.ico svg *{vector-effect:non-scaling-stroke}   /* every icon is drawn to the same optical size by its own viewBox; the line stays as thick */
@@ -90,7 +91,7 @@ body.fit.full .head{padding-inline-end:40px}body.fit.full #full-exit{top:2px;lef
 @keyframes turnFade{from{opacity:.15}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#spread.turn-next,#spread.turn-prev{animation:turnFade .25s linear}}
 /* full screen: only the mushaf, with small floating controls */
-body.full>.bar,body.full>.pager,body.bare>.pager{display:none}
+body.full>.bar{display:none}
 body.full #stage{padding:4px 6px}
 .fs{position:fixed;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--ink);opacity:.5;display:none;place-items:center;font-size:18px;line-height:1;width:38px;height:38px;padding:0}
 .fs:hover,.fs:focus-visible{opacity:1}
@@ -161,12 +162,23 @@ body[data-tpi="3"]{--tpo:52%}
 .art svg .banner.sel{fill:var(--tint-strong);stroke:var(--accent)}
 
 .btn{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;flex:none}
-#find{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;padding:12px 16px;gap:8px}
+/* the search panel hangs from the top of the screen and leaves the page in sight, so the slider turns the pages under it */
+#find{position:fixed;top:0;left:0;right:0;max-height:100%;z-index:8;background:var(--bg);display:flex;flex-direction:column;padding:12px 16px;gap:8px;border-bottom:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.go-row{display:flex;align-items:center;gap:8px;max-width:760px;width:100%;margin-inline:auto}
+.go-row label{color:var(--muted);font-size:14px;flex:none}
+.go-row select{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit}
+.go-row .btn{display:inline-flex;align-items:center;gap:6px;flex:none}
+.go-row .btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.go-row .btn svg *{vector-effect:non-scaling-stroke}
+#results{max-height:46vh}
+.bar .btn.findp{flex:1 1 auto;min-width:0;max-width:320px;justify-content:flex-start;color:var(--muted)}
+.bar .btn.findp span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:366px){.bar .btn.findp span{display:none}}
 #find[hidden]{display:none}
 .find-top{display:flex;gap:8px;max-width:760px;width:100%;margin-inline:auto}
 #q{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:17px;font-family:var(--naskh)}
 #find .note{max-width:760px;width:100%;margin-inline:auto}
-#results{list-style:none;margin:0 auto;padding:0;overflow:auto;flex:1;max-width:760px;width:100%;display:flex;flex-direction:column;gap:8px}
+#results{list-style:none;margin:0 auto;padding:0;overflow:auto;flex:0 1 auto;max-width:760px;width:100%;display:flex;flex-direction:column;gap:8px}
 #results button{display:block;width:100%;text-align:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 #results button:hover{border-color:var(--accent)}
 #results .where{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
@@ -286,26 +298,29 @@ body[data-tpi="3"]{--tpo:52%}
 .art svg g.ayah-fragment g.word.wd .hit{fill:var(--accent)}
 .art svg g.ayah-fragment g.word.wd path{fill:var(--paper)}
 .art svg g.ayah-fragment.hideme g.word path,.art svg g.ayah-fragment g.word.hidew path{opacity:.06}
-.pager{display:flex;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid var(--line);background:var(--panel);flex:none}
+/* the page turner lives under the search bar now, not at the foot of the screen where the phone's own strip lies */
+.pager{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;max-width:760px;width:100%;margin-inline:auto;flex:none}
 .pager button{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 14px;white-space:nowrap}
 .pager button:disabled{opacity:.4;cursor:default}
-.pager input{flex:1;min-width:0;accent-color:var(--accent)}
+.pager input{width:100%;min-width:0;height:28px;accent-color:var(--accent);touch-action:none}
 .pager output{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;min-width:5.5em;text-align:center}
-@media (pointer:coarse){.pager{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}}   /* the phone's own bottom strip sits over the very edge */
-/* A phone held upright: the bar floats over the strip at the foot of the page where its number is printed, and the page
-   is laid out for the whole screen. So putting the bar away or bringing it back never moves a line of the writing. */
-@media (pointer:coarse) and (max-width:700px) and (orientation:portrait){
-  body>.pager{position:fixed;left:0;right:0;bottom:0;z-index:3}
-  body.bare>.pager{display:flex;visibility:hidden;pointer-events:none}
-  body.fit .foot{height:var(--pgh,54px)}
-  body.ts-on>.pager{position:static}   /* the recitation bar sits at the foot: the page turner goes back in line above it */
-  /* the slider goes on a line of its own, well clear of the phone's own strip at the very bottom, which lies across the
-     middle of the screen and takes any finger that comes near it */
-  body>.pager{flex-wrap:wrap;row-gap:4px;padding-top:6px;column-gap:8px}
-  body>.pager input{order:-1;flex:1 0 100%;height:26px;margin:0;touch-action:none}
-  body>.pager output{flex:1;text-align:center}
+@media (max-width:560px){   /* a narrow screen: the slider takes a line of its own so the finger has room */
+  .pager{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"s s s" "p w n";row-gap:8px}
+  .pager input{grid-area:s}#prev{grid-area:p}#where{grid-area:w}#next{grid-area:n}
 }
 
+/* Three tools float at the foot of the screen on the right, over the page: a finger's tap brings them and takes them away. */
+#dock{position:fixed;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));transition:bottom .2s}
+body.ts-on #dock{bottom:calc(64px + env(safe-area-inset-bottom,0px))}   /* the recitation bar stands at the foot: the tools step up above it */
+#dock{z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:8px}   /* the writing runs right to left, so the start is the right edge */
+#dock .dockb{display:inline-flex;align-items:center;gap:7px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer}
+#dock .dockb svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#dock .dockb svg *{vector-effect:non-scaling-stroke}
+#dock .dockb[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+@media (pointer:coarse){   /* on a screen one touches they come and go with a tap; with a mouse they stay */
+  #dock{opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .16s,transform .16s}
+  body.dock-on #dock{opacity:1;transform:none;pointer-events:auto}
+}
 #veil{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.38)}
 #veil[hidden]{display:none}
 .modal{position:fixed;z-index:5;top:50%;left:50%;transform:translate(-50%,-50%);width:min(720px,calc(100% - 24px));max-height:min(84%,780px);
@@ -319,7 +334,6 @@ body.kb .modal{top:calc(var(--vvt,0px) + var(--vvh,100vh) / 2);max-height:calc(v
 #ts-bar{order:1;flex:none;margin:4px auto 6px;width:min(560px,calc(100% - 16px));box-sizing:border-box;position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:5px 8px;box-shadow:0 2px 10px rgba(0,0,0,.15);font-size:13px}
 #ts-bar[hidden]{display:none}
 #ts-bar.away{border-color:var(--gharib);border-width:2px}
-.pager{order:2}
 #ts-status{flex:1 1 0;min-width:0;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #ts-bar .tsi{flex:none;width:36px;height:36px;padding:0;display:inline-grid;place-items:center}
 #ts-bar .tsi svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -550,7 +564,7 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
   #sheet .sh-nav button{padding:3px 12px}
 }
 /* On a wide screen the bars' controls keep to the width of the open pages, so they sit close to the mushaf. */
-@media (min-height:521px){.bar,.pager,#player{padding-inline:max(16px,calc((100% - var(--frame,100%)) / 2))}}
+@media (min-height:521px){.bar,#player{padding-inline:max(16px,calc((100% - var(--frame,100%)) / 2))}}
 </style>
 </head>
 <body>
@@ -560,13 +574,9 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
   <span class="grow"></span>
   <button type="button" id="sync-chip" class="btn ico" hidden title="المزامنة مع Google Drive تحتاج ضغطة" aria-label="مزامنة"><svg viewBox="0.71 0.71 22.59 22.59" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4.5v4.2h-4.2"/></svg><span>مزامنة</span></button>
   <button type="button" id="full-open" class="btn ico" aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0.71 0.71 22.59 22.59" aria-hidden="true"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg></button>
+  <button type="button" id="find-open" class="btn ico findp" aria-label="البحث والتنقل" title="البحث، والتنقل بين الصفحات والسور"><svg viewBox="0.5 0.5 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>بحث وتنقّل</span></button>
   <button type="button" id="theme-go" class="btn ico" aria-label="الوضع الليلي" title="التبديل بين الوضع الليلي والنهاري"><svg viewBox="1.43 0.83 21.74 21.74" aria-hidden="true"><path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g></svg></button>
-  <button type="button" id="find-open" class="btn ico" aria-label="بحث" title="بحث"><svg viewBox="0.5 0.5 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
   <button type="button" id="set-open" class="btn ico" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="-3.53 -3.53 31.06 31.06" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.900 2.900l-.1-.1a1.7 1.7 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.900-2.900l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.900-2.900l.1.1a1.700 1.700 0 0 0 1.800.3h.1a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.900 2.900l-.1.1a1.700 1.700 0 0 0-.3 1.800v.1a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></svg></button>
-  <button type="button" id="hifz-open" class="btn ico" aria-label="الحفظ" title="الحفظ: التلقين والترديد"><svg viewBox="-1.55 -2.66 27.11 27.11" aria-hidden="true"><path d="M12 5.500a3 3 0 0 0-5.600-1.500A3.200 3.200 0 0 0 4 8.500a3.500 3.500 0 0 0-.500 5.500A3.400 3.400 0 0 0 7 18.500a3 3 0 0 0 5-1.500z"/><path d="M12 5.500a3 3 0 0 1 5.600-1.500A3.200 3.200 0 0 1 20 8.500a3.500 3.500 0 0 1 .500 5.500 3.400 3.400 0 0 1-3.500 4.500 3 3 0 0 1-5-1.500z"/><path d="M8.500 9.500a2.500 2.500 0 0 0 3.500 2M15.500 9.500a2.500 2.500 0 0 1-3.500 2M7.500 14.500a2.500 2.500 0 0 1 2-1.500M16.500 14.500a2.500 2.500 0 0 0-2-1.500"/></svg></button>
-  <button type="button" id="ts-go" class="btn ico" aria-pressed="false" aria-label="تسميع" title="التسميع: اقرأ والتطبيق يتابعك ويُظهر ما قرأت"><svg viewBox="-0.71 -0.71 25.41 25.41" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7"/></svg></button>
-  <button type="button" id="idx-open" class="btn ico" aria-label="الفهرس" title="الفهرس"><svg viewBox="0.69 0.64 22.73 22.73" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h11"/><circle cx="19.500" cy="6" r=".6"/><circle cx="19.500" cy="12" r=".6"/><circle cx="19.500" cy="18" r=".6"/></svg></button>
-  <button type="button" id="me-open" class="btn ico" aria-label="مساحتي: أهدافي ونشاطي وعلاماتي وتعليقاتي" title="مساحتي"><svg viewBox="0.99 1.19 22.02 22.02" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></button>
 </header>
 
 <main id="stage"><div id="spread"></div></main>
@@ -589,17 +599,21 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
 </div>
 <div id="toast" role="status" hidden></div>
 
-<nav class="pager" aria-label="تقليب الصفحات">
-  <button id="prev" type="button">السابقة</button>
-  <input id="slider" type="range" min="1" max="604" step="1" value="1" aria-label="رقم الصفحة">
-  <output id="where" for="slider"></output>
-  <button id="next" type="button">التالية</button>
-</nav>
 
 <section id="find" role="dialog" aria-label="البحث في القرآن" hidden>
   <div class="find-top">
     <input id="q" type="search" placeholder="كلمة أو جزء من آية، أو اسم سورة، أو رقم جزء أو حزب أو صفحة" autocomplete="off" aria-label="نص البحث">
     <button class="sh-close" id="find-close" type="button" aria-label="إغلاق البحث">×</button>
+  </div>
+  <nav class="pager" aria-label="تقليب الصفحات">
+    <button id="prev" type="button">السابقة</button>
+    <input id="slider" type="range" min="1" max="604" step="1" value="1" aria-label="رقم الصفحة">
+    <output id="where" for="slider"></output>
+    <button id="next" type="button">التالية</button>
+</nav>
+  <div class="go-row">
+    <label for="to-surah">السورة</label><select id="to-surah" aria-label="الانتقال إلى سورة"></select>
+    <button type="button" id="idx-open" class="btn" aria-label="الفهرس" title="الفهرس"><svg viewBox="0.69 0.64 22.73 22.73" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h11"/><circle cx="19.500" cy="6" r=".6"/><circle cx="19.500" cy="12" r=".6"/><circle cx="19.500" cy="18" r=".6"/></svg><span>الفهرس</span></button>
   </div>
   <div id="find-recent"></div>
   <p class="note" id="find-info">يتسامح البحث مع الهمزات والتاء المربوطة والألف المقصورة والأخطاء الإملائية القريبة.</p>
@@ -608,6 +622,11 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
 
 <div id="ts-bar" hidden><button type="button" id="ts-begin" class="btn" hidden aria-label="ابدأ التلاوة" title="ابدأ التلاوة"><i class="dot" aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><span id="ts-begin-t">ابدأ التلاوة</span></button><button type="button" id="ts-end" class="btn tsi" aria-label="إيقاف التسميع" title="إيقاف التسميع"><i class="sq" aria-hidden="true"></i></button><span id="ts-status" role="status"></span><button type="button" id="ts-fb" class="btn" hidden></button><button type="button" id="ts-jump" class="btn" hidden>انتقل إليه</button><button type="button" id="ts-eye" class="btn tsi"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="e-open"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="e-shut"><path d="M3 10c2 3.200 5.200 5 9 5s7-1.800 9-5M12 15v3.500M7.500 14.200 6 17.200M16.500 14.200l1.500 3M4.300 11.800 2.500 14M19.700 11.800l1.800 2.200"/></g></svg></button><button type="button" id="ts-act" class="btn tsi" aria-label="نشاطي" title="نشاطي: جلساتي وختمتي وإحصاءاتي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg></button><button type="button" id="ts-help" class="btn tsi" aria-label="كيف أستعمل التسميع؟ والخصوصية" title="كيف أستعمل التسميع؟ والخصوصية">؟</button><progress id="ts-prog" max="1" value="0" hidden></progress></div>
 <div id="tour" hidden><div id="tour-ring"></div><div id="tour-box" role="dialog" aria-live="polite"><p id="tour-text"></p><div class="tour-nav"><span id="tour-n"></span><button type="button" id="tour-skip" class="btn">تخطٍّ</button><button type="button" id="tour-next" class="btn main">التالي</button></div></div></div>
+<div id="dock" aria-label="أدوات القراءة">
+  <button type="button" id="me-open" class="dockb" aria-label="مساحتي: أهدافي ونشاطي وعلاماتي وتعليقاتي" title="مساحتي"><svg viewBox="0.99 1.19 22.02 22.02" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg><span>مساحتي</span></button>
+  <button type="button" id="hifz-open" class="dockb" aria-label="الحفظ" title="الحفظ: التلقين والترديد"><svg viewBox="-1.55 -2.66 27.11 27.11" aria-hidden="true"><path d="M12 5.500a3 3 0 0 0-5.600-1.500A3.200 3.200 0 0 0 4 8.500a3.500 3.500 0 0 0-.500 5.500A3.400 3.400 0 0 0 7 18.500a3 3 0 0 0 5-1.500z"/><path d="M12 5.500a3 3 0 0 1 5.600-1.500A3.200 3.200 0 0 1 20 8.500a3.500 3.500 0 0 1 .500 5.500 3.400 3.400 0 0 1-3.500 4.500 3 3 0 0 1-5-1.500z"/><path d="M8.500 9.500a2.500 2.500 0 0 0 3.500 2M15.500 9.500a2.500 2.500 0 0 1-3.500 2M7.500 14.500a2.500 2.500 0 0 1 2-1.500M16.500 14.500a2.500 2.500 0 0 0-2-1.500"/></svg><span>تلقين</span></button>
+  <button type="button" id="ts-go" class="dockb" aria-pressed="false" aria-label="تسميع" title="التسميع: اقرأ والتطبيق يتابعك ويُظهر ما قرأت"><svg viewBox="-0.71 -0.71 25.41 25.41" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7"/></svg><span>تسميع</span></button>
+</div>
 <div id="veil" hidden></div>
 
 <section id="settings" class="modal" role="dialog" aria-label="الإعدادات" aria-hidden="true">
@@ -967,16 +986,11 @@ function measure() {
 }
 // The height of a page's head and foot. On an upright phone the foot is as tall as the floating page-turning bar,
 // which lies over it: printed page number underneath, bar on top, and nothing moves when the bar comes and goes.
-const thePager = () => document.querySelector(".pager");
-const pagerOver = () => { const q = thePager(); return !!(q && q.getClientRects().length && getComputedStyle(q).position === "fixed"); };
-function footH() {
-  const h = pagerOver() ? Math.round(thePager().getBoundingClientRect().height) : 30;
-  document.documentElement.style.setProperty("--pgh", h + "px");
-  return h;
-}
-const furn = () => (matchMedia("(max-width:700px) and (orientation:portrait)").matches ? 28 + footH() : FURN);
+const furn = () => (matchMedia("(max-width:700px) and (orientation:portrait)").matches ? 28 + 30 : FURN);   // the height of a page's head and foot
 function firstOfSpread(n) { return cols === 2 && n % 2 === 0 ? n - 1 : n; }
 
+// the surah a page opens in, for the page counter and the slider
+function pageSurah(p) { const ks = Object.keys(meta.surahs).sort((a, b) => a - b).filter((k) => meta.surahs[k].page <= p); return ks.length ? meta.surahs[ks[ks.length - 1]].name : ""; }
 async function render() {
   const m = measure();
   cols = m.cols; render.artH = m.artH; render.fit = !!m.fit; render.artW = m.artW || 0;
@@ -993,7 +1007,7 @@ async function render() {
   render.last = start;
   document.documentElement.style.setProperty("--frame", Math.max(600, Math.round(spread.getBoundingClientRect().width) + 28) + "px");
   $("#slider").value = cur;
-  $("#where").textContent = cols === 2 && start + 1 <= meta.last ? `${ar(start)}–${ar(start + 1)} من ${ar(meta.last)}` : `${ar(cur)} من ${ar(meta.last)}`;
+  $("#where").textContent = (cols === 2 && start + 1 <= meta.last ? `${ar(start)}–${ar(start + 1)} من ${ar(meta.last)}` : `${ar(cur)} من ${ar(meta.last)}`) + " · " + pageSurah(cur);
   $("#prev").disabled = start <= meta.first;
   $("#next").disabled = want[want.length - 1] >= meta.last;
   try { history.replaceState(null, "", "#p" + cur); } catch (e) {}
@@ -1489,13 +1503,7 @@ function tapAt(target) {
 }
 
 // On wide, short screens the page turner moves into the top bar, so one slim bar is all the chrome there is.
-const shortWide = matchMedia("(orientation:landscape) and (max-height:520px)"), pagerEl = $(".pager"), pagerHome = pagerEl.nextSibling;
-function placePager() {
-  if (shortWide.matches) $("header.bar").insertBefore(pagerEl, $("#find-open")); else pagerHome.parentNode.insertBefore(pagerEl, pagerHome);
-  window.dispatchEvent(new Event("resize"));
-}
-shortWide.addEventListener("change", placePager);
-if (shortWide.matches) placePager();
+const shortWide = matchMedia("(orientation:landscape) and (max-height:520px)");
 const veil = $("#veil"), settings = $("#settings"), indexBox = $("#index"), reportBox = $("#report"), shareBox = $("#share");
 let shown = null;   // the project whose content the window is showing
 // The app fills the screen and never scrolls as a whole. On an iPhone, bringing something into view inside a window can
@@ -1976,7 +1984,15 @@ $("#full-exit").addEventListener("click", () => setFull(false));
 $("#full-next").addEventListener("click", () => go(1));
 $("#full-prev").addEventListener("click", () => go(-1));
 $("#prev").addEventListener("click", () => go(-1));
-$("#slider").addEventListener("input", (e) => { cur = +e.target.value; close(); render(); });
+
+// The number runs with the finger and the page follows it, a breath behind so the dragging stays smooth.
+let slideAt = 0, slideTimer;
+$("#slider").addEventListener("input", (e) => {
+  const p = +e.target.value; $("#where").textContent = `${ar(p)} من ${ar(meta.last)} · ${pageSurah(p)}`;
+  clearTimeout(slideTimer); const wait = Math.max(0, 90 - (Date.now() - slideAt));
+  slideTimer = setTimeout(() => { slideAt = Date.now(); cur = p; close(); render(); }, wait);
+});
+$("#slider").addEventListener("change", (e) => { clearTimeout(slideTimer); cur = +e.target.value; close(); render(); });
 
 /* ---------- memorisation player: cumulative "circular" repetition ----------
    The method (Ahmad Shams, community.itqan.dev/d/432): recite each new unit alone, then join it to what
@@ -2193,7 +2209,7 @@ async function startSession(c) {
     if (!c.listen) { toast(UNTIMED); return; }
     steps = [{ kind: "listen", a: 1, b: meta.surahs[c.surah].ayahs, st: 0, en: t.dur || 0, reps: 1, label: surahName(c.surah) + " كاملة" }];
     S = { c, t, fine: null, steps, ph: [], wd: "", i: 0, rep: 0, phase: "play", paused: false, gapLeft: 0, gapAll: 0, last: 0, now: 0 };
-    playerBar.hidden = false; $(".pager").hidden = true;
+    playerBar.hidden = false;
     try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
     if (!spread.querySelector(`.page[data-page="${meta.surahs[c.surah].page}"]`)) cur = meta.surahs[c.surah].page;
     await render(); if (S) { toast("تلاوة غير مزمّنة: لا تتابع الصفحةُ القارئَ."); playSeg(); }
@@ -2203,7 +2219,7 @@ async function startSession(c) {
   steps = c.listen ? [{ kind: "listen", a: c.from, b: c.to, st: t.at[c.from][0], en: t.at[c.to][1], reps: 1, label: rangeLabel(c.from, c.to) }] : buildPlan(c, t, fine);
   if (!steps.length) { toast("لا توجد خطوات في هذه الجلسة."); return; }
   S = { c, t, fine, steps, ph: [], wd: "", i: 0, rep: 0, phase: "play", paused: false, gapLeft: 0, gapAll: 0, last: 0, now: 0 };
-  playerBar.hidden = false; $(".pager").hidden = true;
+  playerBar.hidden = false;
   try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
   window.dispatchEvent(new Event("resize"));
   playSeg();
@@ -2213,7 +2229,7 @@ function stopSession() {
   audio.pause();
   if (wake) { try { wake.release(); } catch (e) {} wake = null; }
   if (!S) return;
-  S = null; playerBar.hidden = true; $(".pager").hidden = false;
+  S = null; playerBar.hidden = true;
   paintNow(); window.dispatchEvent(new Event("resize"));
 }
 const once = (el, ev) => new Promise((res, rej) => { const ok = () => { off(); res(); }, bad = () => { off(); rej(new Error("audio")); }, off = () => { el.removeEventListener(ev, ok); el.removeEventListener("error", bad); }; el.addEventListener(ev, ok); el.addEventListener("error", bad); });
@@ -3570,20 +3586,22 @@ function appTour(tries) {
   if (store.get("apptour", "0") === "1") return;
   if (!spread.querySelector(".art svg g.word") || document.querySelector(".modal.open")) { if (tries < 40) setTimeout(() => appTour(tries + 1), 500); return; }
   const finger = matchMedia("(pointer:coarse)").matches;
+  setDock(true, true);   // the floating tools stand still while they are being shown
   tour("apptour", [
     [".art", finger ? "هذا المصحف كما طُبع. اضغط مطوّلًا على آية أو كلمة لتفتح تفسيرها ومحتواها، واسحب لتقليب الصفحات." : "هذا المصحف كما طُبع. انقر آية أو كلمة لتفتح تفسيرها ومحتواها."],
-    ["#idx-open", "الفهرس: السور والأجزاء والأحزاب."],
+    ["#dock", finger ? "ثلاثة أزرار تطفو هنا كلما لمست الصفحة لمسة سريعة: مساحتي، وتلقين الحفظ، والتسميع." : "ثلاثة أزرار هنا: مساحتي، وتلقين الحفظ، والتسميع."],
     ["#me-open", "مساحتي: أكمل من حيث توقفت، وأهدافك ونشاطك وعلاماتك وتعليقاتك."],
     ["#ts-go", "التسميع: اقرأ بصوتك والتطبيق يتابعك ويُظهر ما قرأت."],
     ["#hifz-open", "تلقين الحفظ بالتكرار المتقاطع: يكرّر القارئ المقطع ويصله بما قبله وأنت تردّد."],
     ["#set-open", "الإعدادات: المحتوى، طريقة عرض المصحف، التلوين، العمل دون اتصال، وبياناتك."],
-    ["#find-open", "البحث في القرآن."],
+    ["#find-open", "البحث والتنقل: ابحث عن آية، وتحته شريط ينقلك بين الصفحات وقائمة السور والفهرس."],
     ["#theme-go", "الوضع الليلي والنهاري."],
     ["#full-open", "ملء الشاشة للقراءة."],
     ["[data-pnum]", "رقم الصفحة: اضغطه لمحتوى الصفحة كلها، واسم السورة أعلى الصفحة لمحتوى السورة."],
   ]);
 }
 appTour(0);
+if (matchMedia("(pointer:coarse)").matches) setDock(true);   // the tools show themselves once at the start, so a reader knows where they are
 $("#tour-app").addEventListener("click", () => { store.set("apptour", "0"); close(); appTour(0); });
 $("#tour-ts").addEventListener("click", () => { store.set("tstour", "0"); close(); if (FOL.on) folStop(); folStart(); });
 // Keep the screen on while reading: asked of the system while the app is in view, and again each time it comes back into view.
@@ -4123,18 +4141,20 @@ async function runSearch() {
 qInput.addEventListener("input", () => { clearTimeout(findTimer); findTimer = setTimeout(runSearch, 180); });
 $("#find-open").addEventListener("click", () => { findBox.hidden = false; qInput.focus(); paintRecent(); loadCorpus().catch(() => {}); });
 $("#find-close").addEventListener("click", () => { findBox.hidden = true; });
+$("#to-surah").addEventListener("change", (e) => { const k = e.target.value; if (!k) return; e.target.value = ""; findBox.hidden = true; jump(meta.surahs[k].page, k + ":1"); });
 
 // Turning by touch: the finger takes hold of the page and moves it; let go past a quarter of the way (or with a quick
 // flick) and the page leaves and the next one comes in from the other side, otherwise it settles back. A mouse turns by a plain swipe.
 let down = null;
 // A short tap on the page puts the page-turning bar away and brings it back: on a phone the system's own bottom
 // strip sits over it, and the page number is printed on the page itself, so nothing is lost while it is away.
-let bare = store.get("bare", "0") === "1";
-document.body.classList.toggle("bare", bare);
-function setBare(on) {
-  bare = on; store.set("bare", on ? "1" : "0"); document.body.classList.toggle("bare", bare);
-  if (on && store.get("baresaid", "0") !== "1") { store.set("baresaid", "1"); toast("أُخفي شريط التنقل. المس الصفحة لمسة سريعة ليعود."); }
-  if (!pagerOver()) window.dispatchEvent(new Event("resize"));   // where the bar stands in line, the page is laid out afresh for the room it leaves
+let dockOn = false, dockTimer;
+function setDock(on, keep) {
+  dockOn = on; document.body.classList.toggle("dock-on", on); clearTimeout(dockTimer);
+  if (on && !keep) dockTimer = setTimeout(function later() {   // they step aside again on their own, but not while something of theirs is open
+    if (document.querySelector(".modal.open") || FOL.on || !findBox.hidden) { dockTimer = setTimeout(later, 4000); return; }
+    setDock(false);
+  }, 9000);
 }
 const still = matchMedia("(prefers-reduced-motion:reduce)");
 const slide = (x, ms) => new Promise((done) => {
@@ -4158,10 +4178,9 @@ stage.addEventListener("pointerup", async (e) => {
     down = null;
     if (!d.touch) { if (Math.abs(dx) > 60 && Math.abs(dy) < 50) { swiped = true; setTimeout(() => { swiped = false; }, 50); go(dir); } return; }
     // a finger's quick tap, on nothing that answers a tap of its own, and not the first taps on the writing (those are told about the long press)
-    const quiet = !document.querySelector(".modal.open") && !sheet.classList.contains("open") && !e.target.closest("button,input,select,a,.pager")
-      && !document.body.classList.contains("full") && pagerEl.parentNode === document.body;   // (in full screen, and on a short wide screen where the bar sits in the top bar, there is nothing to put away)
+    const quiet = !document.querySelector(".modal.open") && !sheet.classList.contains("open") && !e.target.closest("button,input,select,a,#dock");
     const hinting = onInk(e.target) && +store.get("presshint", "0") < 3 && !FOL.on;
-    if (quiet && !hinting && Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - d.t < 400) setBare(!bare);
+    if (quiet && !hinting && Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - d.t < 400) setDock(!dockOn);
     return;
   }
   swiped = true; setTimeout(() => { swiped = false; }, 80);
@@ -4194,6 +4213,7 @@ window.addEventListener("hashchange", () => { const n = +location.hash.replace("
     getJSON("data/surah-site.json").then((j) => { surahSite = j; }).catch(() => {}); }
   catch (e) { spread.textContent = "تعذّر تحميل بيانات التطبيق. أعد تحميل الصفحة."; return; }
   $("#slider").min = meta.first; $("#slider").max = meta.last;
+  { const sel = $("#to-surah"); sel.replaceChildren(new Option("اختر سورة…", "")); Object.keys(meta.surahs).sort((a, b) => a - b).forEach((k) => sel.append(new Option(`${ar(k)} · ${meta.surahs[k].name}`, k))); }
   $("#idx-num").max = meta.last;
   const h = +location.hash.replace("#p", ""), was = +store.get("page", "0");
   if (h) cur = h; else if (was) cur = was;   // a link to a page wins; else the page read last
