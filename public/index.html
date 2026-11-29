@@ -1229,6 +1229,11 @@ async function markGharib(n, svg) {
       nums.forEach((w) => { const g = svg.querySelector(`g.word[data-word-key="${ayah}:${w}"]`); if (g) g.classList.add("gh"); });
     });
   }
+  // The first time coloured words are on screen (the gharib is on by default): say why they are coloured and where to change it.
+  if (store.get("ghtip", "0") !== "1" && store.get("apptour", "0") === "1" && svg.querySelector("g.word.gh")) setTimeout(() => {
+    const finger = matchMedia("(pointer:coarse)").matches;
+    tour("ghtip", [["g.word.gh", `الكلمات الملوّنة بالأحمر هي «الغريب»: كلمات قد يخفى معناها على القارئ. معانيها في نافذة الآية، ${finger ? "اضغط مطوّلًا على الآية" : "انقر على الآية"} لتفتحها. وتستطيع إيقاف هذا التلوين أو تغييره إلى المتشابهات أو القراءات من الإعدادات ← المظهر والتلوين ← «تمييز الكلمات».`]]);
+  }, 700);
 }
 /* Similar phrases (mutashabihat): phrases that recur in other ayahs, from the QUL export converted at build time. */
 let mutData = null;
@@ -2817,7 +2822,7 @@ function mergeMine(d, fromFile) {
   return n;
 }
 // The settings go into the copy too (not sign-ins, keys, caches or what belongs to one device's link with Drive).
-const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|recbk-sig|recentq|surah-api|page|apptour|tstour|hzguide|presshint|author-asked)$/;
+const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|recbk-sig|recentq|surah-api|page|apptour|tstour|ghtip|notetour|settour-.*|hzguide|presshint|author-asked)$/;
 function prefsOut() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("iqra-") && !PREF_SKIP.test(k.slice(5))) o[k.slice(5)] = localStorage.getItem(k); } } catch (e) {} return o; }
 const exportObj = () => ({ app: "iqra-quran-app", version: 1, exported: new Date().toISOString(), marks: rawMarks, notes: rawNotes, activity: rawAct, prefs: prefsOut() });
 function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
@@ -2927,6 +2932,7 @@ function notesCard(lv, key) {
   ti.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(save, 400); }); ti.addEventListener("blur", flush); cp.sel.addEventListener("change", flush);
   [ta, ti].forEach((x) => x.addEventListener("focus", () => { if (askName(() => x.focus())) x.blur(); }));   // the first note ever: whose name signs it?
   paintTags(); when(); row.append(st, acts); el.append(h, ti, ta, meta2, row);
+  if (store.get("notetour", "0") !== "1") setTimeout(() => { if (el.isConnected && el.getClientRects().length) noteTour(); }, 450);
   return el;
 }
 function ctxOf(lv, a, v) { return lv === "page" ? { page: v.page, surah: v.surah, only: "page" } : lv === "surah" ? { page: v.page, surah: v.surah, only: "surah" } : { page: v.page, surah: v.surah || +a[1], ayah: a[1] + ":" + a[2], ...(lv === "word" ? { word: a.slice(1).join(":"), text: v.text } : {}) }; }
@@ -3641,7 +3647,7 @@ function tour(key, steps) {
   let i = 0;
   const box = $("#tour"), ring = $("#tour-ring"), card = $("#tour-box");
   const place = () => {
-    const [sel, text] = steps[i], r = $(sel).getBoundingClientRect(), vw = innerWidth, vh = innerHeight, pad = 4;
+    const [sel, text] = steps[i]; $(sel).scrollIntoView({ block: "nearest" }); const r = $(sel).getBoundingClientRect(), vw = innerWidth, vh = innerHeight, pad = 4;
     const top = Math.max(2, r.top - pad), left = Math.max(2, r.left - pad), w = Math.min(vw - 4 - left, r.width + 2 * pad), h = Math.min(vh - 4 - top, r.height + 2 * pad);
     Object.assign(ring.style, { top: top + "px", left: left + "px", width: w + "px", height: h + "px" });
     $("#tour-text").textContent = text; $("#tour-n").textContent = `${ar(i + 1)} من ${ar(steps.length)}`; $("#tour-next").textContent = i === steps.length - 1 ? "تم" : "التالي";
@@ -3654,6 +3660,24 @@ function tour(key, steps) {
   $("#tour-skip").onclick = end;
   addEventListener("resize", place);
   box.hidden = false; place(); $("#tour-next").focus();
+}
+// The first visit to each section of the settings: a short round of what it holds.
+const SET_TOURS = {
+  mushaf: [["#seg-view", "طريقة عرض المصحف: مطابق للمطبوع صفحةً صفحة، أو نص تكبّره وتصغّره، أو آية وتحتها ما تختاره من التفاسير."], ["#seg-touch", "ما يفتحه اللمس في الصفحة: الآية كلها، أو الكلمة وحدها."], [".opt:has(#set-awake)", "إبقاء الشاشة مضاءة ما دام المصحف أمامك."], ["#tour-app", "تعيد من هنا عرض تلميحات التطبيق كلها، أو تلميحات التسميع."]],
+  look: [["#seg-theme", "المظهر: نهاري أو ليلي، أو تلقائي بحسب جهازك."], ["#seg-wmark", "تمييز الكلمات في الصفحة: الغريب أو المتشابهات أو القراءات، واحد منها في كل مرة، أو «بلا»."], [".opt:has(#set-topics)", "التفصيل الموضوعي: يظلّل الآيات التي تتناول موضوعًا واحدًا. يلغي تمييز الكلمات ما دام ظاهرًا."], [".opt:has(#set-nhl)", "تمييز ما كتبت عليه تعليقًا في صفحة المصحف."]],
+  recite: [[".opt:has(#set-tshide)", "إخفاء الكلمات في التسميع حتى تقرأها، لتختبر حفظك."], [".opt:has(#set-tshint)", "إذا توقفت أو أخطأت يظهر لك أول الكلمة التالية لحظة ثم يختفي."], [".opt:has(#set-tsfb)", "بعد كل آية يبيّن المواضع التي تحتاج مراجعة."], [".opt:has(#set-tsrec)", "يحفظ تسجيلًا لجلساتك على جهازك تسمعه لاحقًا."]],
+  content: [["#set-sub", "اختر نوع المحتوى: المختصر، أو ما يظهر عند لمس الكلمة أو الآية أو رقم الصفحة أو ترويسة السورة، أو «دون اتصال» لتنزيل المحتوى."], ["#set-projects", "فعّل أو أوقف كل مشروع؛ ما توقفه لا يظهر في النافذة."]],
+  mine: [["#set-author", "اسمك الذي يظهر توقيعًا على تعليقاتك حين تشاركها."], ["#dr-link", "اربط حسابك في Google Drive لتُحفظ علاماتك وتعليقاتك ونشاطك، وتتزامن بين أجهزتك."], ["#mine-save", "أو احفظ نسخة احتياطية في ملف على جهازك، واسترجعها متى شئت."]],
+};
+function setTour(sec) { if (SET_TOURS[sec] && settings.classList.contains("open")) tour("settour-" + sec, SET_TOURS[sec]); }
+// The first comment: a round of the whole service, once.
+function noteTour() {
+  tour("notetour", [
+    [".mynote textarea", "تعليقاتك وتدبراتك: اكتب هنا ما تريد على هذه الآية أو الكلمة أو الصفحة أو السورة. يُحفظ وحده أثناء الكتابة، ولا يراه أحد غيرك إلا إذا شاركته."],
+    [".mynote .ntitle", "عنوان اختياري يظهر في قائمة تعليقاتك."],
+    [".mynote .nmeta", "لون يميّز الموضع في المصحف، ووسوم تجمع بها التعليقات المتشابهة (ولكل وسم لونه)."],
+    ["#me-open", "تجد تعليقاتك كلها في «مساحتي» ← تعليقاتي، مرتبة ومصنفة بالوسوم. وما عليه تعليق يُظلَّل في المصحف (يُغيَّر من الإعدادات). وتستطيع مشاركة التعليق أو نسخه بعد كتابته، ويُحفظ في النسخة الاحتياطية ومزامنة Drive."],
+  ]);
 }
 // the record button: "wait" while the model is made ready (shown, but not yet to be pressed), "go", or "" for hidden
 function tsBegin(st) { const b = $("#ts-begin"); b.hidden = !st; b.disabled = st === "wait"; $("#ts-begin-t").textContent = st === "wait" ? "انتظر التجهيز…" : "ابدأ التلاوة"; if (st) $("#ts-bar").classList.remove("live"); }
@@ -3772,7 +3796,7 @@ function appTour(tries) {
 placeTools();   // the three tools find their place before anything else is drawn
 appTour(0);
 if (matchMedia("(pointer:coarse)").matches && phoneTools.matches) setDock(true);   // the tools show themselves once at the start, so a reader knows where they are
-$("#tour-app").addEventListener("click", () => { store.set("apptour", "0"); close(); appTour(0); });
+$("#tour-app").addEventListener("click", () => { ["apptour", "ghtip", "notetour", ...Object.keys(SET_TOURS).map((k) => "settour-" + k)].forEach((k) => store.set(k, "0")); close(); appTour(0); });
 $("#tour-ts").addEventListener("click", () => { store.set("tstour", "0"); close(); if (FOL.on) folStop(); folStart(); });
 // Keep the screen on while reading: asked of the system while the app is in view, and again each time it comes back into view.
 let awake = store.get("awake", "1") === "1", wakeLock = null;   // on unless the reader turns it off
@@ -4133,6 +4157,7 @@ function paintSettings() {
   document.querySelectorAll("#set-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === setSec));
   { const t = $("#set-tabs"), b = t.querySelector(`button[data-v="${setSec}"]`); if (b && t.scrollWidth > t.clientWidth) { const tr = t.getBoundingClientRect(), br = b.getBoundingClientRect(); if (br.left < tr.left || br.right > tr.right) t.scrollLeft += br.left < tr.left ? br.left - tr.left - 12 : br.right - tr.right + 12; } }   // on a phone the tab bar scrolls: keep the chosen tab in view
   ["mushaf", "look", "recite", "content", "mine"].forEach((k) => { $("#set-" + k).hidden = setSec !== k; });
+  setTimeout(() => setTour(setSec), 300);   // (the panel may still be opening: setTour looks again then)
   if (setSec === "mine") { paintMine(); return; }
   const box = $("#set-projects"); box.replaceChildren();
   if (setSec !== "content") return;
