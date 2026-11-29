@@ -525,6 +525,13 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .idx-list .t{font-family:var(--naskh);font-size:18px}
 .idx-list .t small{display:block;font-family:var(--ui);font-size:12px;color:var(--muted)}
 .idx-list .pg{font-size:12px;color:var(--muted);white-space:nowrap}
+.idx-list .t small{font-family:var(--naskh);font-size:13.5px}
+.rubs{list-style:none;margin:0 0 6px;padding:0 2.4em 0 0;display:flex;flex-direction:column;gap:2px}
+.rubs button{display:grid;grid-template-columns:1.6em 1fr auto;align-items:center;gap:8px;width:100%;text-align:start;background:none;border:0;border-inline-start:0;border-radius:8px;padding:5px 8px}
+.rubs button:hover,.rubs button.here{background:var(--tint)}
+.rubs .t{font-family:var(--ui);font-size:13px;color:var(--muted)}
+.rubs .t small{display:block;font-family:var(--naskh);font-size:13.5px;color:var(--ink)}
+.rubs .pie{width:16px;height:16px;color:var(--mark);display:block}
 .subtabs{display:flex;gap:6px;padding:8px 16px 0;flex-wrap:wrap;flex:none}
 .subtabs button{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 14px;font-size:13px}
 .subtabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:500}
@@ -2588,6 +2595,27 @@ async function jump(page, ayah) {
   cur = page; close(); await render();
   if (ayah) spread.querySelectorAll(`g.ayah-fragment[data-ayah-key="${ayah}"], g.ayah-mark[data-ayah-key="${ayah}"]`).forEach((n) => n.classList.add("sel"));
 }
+/* The index names a juz, a hizb or a quarter by the opening words of its first ayah, not by its number.
+   The words come from the search file, which is fetched once and kept. */
+let ayatWords = null;
+function needAyat() {
+  if (ayatWords) return;
+  ayatWords = new Map();
+  getJSON("data/search.json").then((r) => { r.forEach((x) => ayatWords.set(x[0] + ":" + x[1], x[3])); if (indexBox.classList.contains("open")) paintIndex(); }).catch(() => { ayatWords = null; });
+}
+function opener(key, n) {
+  const [sr, ay] = key.split(":"), w = ayatWords && ayatWords.get(+sr + ":" + +ay);
+  if (!w) return surahName(sr);
+  return `${surahName(sr)} ﴿${w.slice(0, n || 5).join(" ")}${w.length > (n || 5) ? "…" : ""}﴾`;
+}
+// a circle with a quarter, a half or three quarters of it filled: how far into the hizb this quarter falls
+function pieIcon(q) {
+  const d = ["", "", "M8 8 L8 2 A6 6 0 0 1 14 8 Z", "M8 8 L8 2 A6 6 0 0 1 8 14 Z", "M8 8 L8 2 A6 6 0 1 1 2 8 Z"][q] || "";
+  const el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  el.setAttribute("viewBox", "0 0 16 16"); el.setAttribute("class", "pie"); el.setAttribute("aria-hidden", "true");
+  el.innerHTML = `<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/>${d ? `<path d="${d}" fill="currentColor"/>` : ""}`;
+  return el;
+}
 function paintIndex(into, tab) {   // into, tab: one of my own lists (marks, notes, the overview, goals) drawn inside the «مساحتي» window
   const T = tab || (ME_TABS.includes(idxTab) ? (idxTab = "surah") : idxTab);
   if (!into) document.querySelectorAll("#idx-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === idxTab));
@@ -2621,7 +2649,29 @@ function paintIndex(into, tab) {   // into, tab: one of my own lists (marks, not
     rows.forEach((li) => { const n = li.querySelector(".n"); if (n) n.style.fontSize = "12px"; });
   } else
   if (T === "surah") rows = Object.entries(meta.surahs).map(([n, s]) => row(n, "سورة " + s.name, `${s.place} · ${ar(s.ayahs)} آية`, s.page, here.surahs.includes(+n), () => jump(s.page)));
-  else rows = meta[T].map((d) => row(d.n, (T === "juz" ? "الجزء " : "الحزب ") + ar(d.n), "يبدأ من " + at(d.ayah), d.page, here[T] === d.n, () => jump(d.page, d.ayah)));
+  else {
+    needAyat();
+    const hereRub = (meta.rub || []).filter((r) => r.page <= cur).pop();
+    rows = meta[T].map((d) => {
+      const li = row(d.n, (T === "juz" ? "الجزء " : "الحزب ") + ar(d.n), opener(d.ayah), d.page, here[T] === d.n, () => jump(d.page, d.ayah));
+      if (T !== "hizb") return li;
+      const qs = (meta.rub || []).filter((r) => r.hizb === d.n && r.n > 1).sort((a, b) => a.n - b.n);   // (the first quarter is the hizb's own opening, said above)
+      if (qs.length) {   // the quarters of this hizb, each with its opening and its place in the hizb
+        const ul = document.createElement("ul"); ul.className = "rubs";
+        qs.forEach((r) => {
+          const q = document.createElement("li"), b = document.createElement("button"), t = document.createElement("span"), g = document.createElement("span");
+          b.type = "button"; t.className = "t"; g.className = "pg";
+          t.textContent = ["", "مطلع الحزب", "ربع الحزب", "نصف الحزب", "ثلاثة أرباع الحزب"][r.n] || "";
+          const sm = document.createElement("small"); sm.textContent = opener(r.ayah, 4); t.append(sm);
+          g.textContent = "ص " + ar(r.page);
+          if (hereRub && hereRub.hizb === r.hizb && hereRub.n === r.n) b.classList.add("here");
+          b.append(pieIcon(r.n), t, g); b.addEventListener("click", () => jump(r.page, r.ayah)); q.append(b); ul.append(q);
+        });
+        li.append(ul);
+      }
+      return li;
+    });
+  }
   const list = into || $("#idx-list");
   list.replaceChildren(...rows);
   const on = list.querySelector(".here");
@@ -3621,16 +3671,16 @@ function appTour(tries) {
   const finger = matchMedia("(pointer:coarse)").matches;
   if (phoneTools.matches) setDock(true, true);   // the floating tools stand still while they are being shown
   tour("apptour", [
-    [".art", finger ? "هذا المصحف كما طُبع. اضغط مطوّلًا على آية أو كلمة لتفتح تفسيرها ومحتواها، واسحب لتقليب الصفحات." : "هذا المصحف كما طُبع. انقر آية أو كلمة لتفتح تفسيرها ومحتواها."],
-    ...(phoneTools.matches ? [["#dock", "ثلاثة أزرار تطفو هنا كلما لمست الصفحة لمسة سريعة: مساحتي، وتلقين الحفظ، والتسميع."]] : []),
+    [".art", finger ? "هذا المصحف كما طُبع. اضغط مطوّلًا على آية أو كلمة لتفتح تفسيرها ومحتواها، واسحب بإصبعك لتقليب الصفحات." : "هذا المصحف كما طُبع. انقر آية أو كلمة لتفتح تفسيرها ومحتواها."],
+    ["#find-open", "من هنا البحث والتنقل جميعًا: اكتب كلمة أو جزءًا من آية أو اسم سورة أو رقم صفحة، وتحت الخانة شريط يمرّرك بين الصفحات، وقائمة بالسور، وزر الفهرس للأجزاء والأحزاب."],
+    ...(phoneTools.matches ? [["#dock", "ثلاثة أزرار تطفو هنا كلما لمست الصفحة لمسة سريعة، وتنسحب وحدها: مساحتي، وتلقين الحفظ، والتسميع."]] : []),
     ["#me-open", "مساحتي: أكمل من حيث توقفت، وأهدافك ونشاطك وعلاماتك وتعليقاتك."],
     ["#ts-go", "التسميع: اقرأ بصوتك والتطبيق يتابعك ويُظهر ما قرأت."],
     ["#hifz-open", "تلقين الحفظ بالتكرار المتقاطع: يكرّر القارئ المقطع ويصله بما قبله وأنت تردّد."],
-    ["#set-open", "الإعدادات: المحتوى، طريقة عرض المصحف، التلوين، العمل دون اتصال، وبياناتك."],
-    ["#find-open", "البحث والتنقل: ابحث عن آية، وتحته شريط ينقلك بين الصفحات وقائمة السور والفهرس."],
     ["#theme-go", "الوضع الليلي والنهاري."],
-    ["#full-open", "ملء الشاشة للقراءة."],
-    ["[data-pnum]", "رقم الصفحة: اضغطه لمحتوى الصفحة كلها، واسم السورة أعلى الصفحة لمحتوى السورة."],
+    ["#full-open", "ملء الشاشة: المصحف وحده."],
+    ["#set-open", "الإعدادات: المحتوى، طريقة عرض المصحف، التلوين، العمل دون اتصال، وبياناتك."],
+    ["[data-pnum]", "رقم الصفحة في وسط أسفلها، والسهم بجانبه يدلّ على جهتها. اضغطه لمحتوى الصفحة كلها، واسم السورة أعلى الصفحة لمحتوى السورة."],
   ]);
 }
 placeTools();   // the three tools find their place before anything else is drawn
