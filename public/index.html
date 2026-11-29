@@ -564,6 +564,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #set-sub{flex-wrap:wrap;gap:1px;background:var(--line)}#settings #set-sub{padding-top:0;margin-top:0;border-top:1px solid var(--line)}#set-sub button{flex:1 0 auto;border:0}   /* six kinds: they wrap to a second row on a phone, with thin lines between */
 #off-tip{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 10px;background:var(--paper)}
 #off-tip[hidden]{display:none}
+.nvoice{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.nvoice audio{width:100%;height:36px}.nvoice .live{color:var(--gharib);font-weight:600}
 #set-offline .ac-list{margin:6px 0 12px}   /* the offline list inside settings speaks the panel's type, not the naskh of the activity lists */
 #set-offline .ac-list strong{font-family:inherit;font-size:14px;font-weight:600}
 #set-offline .ac-list small{font-size:12px}
@@ -955,6 +956,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <div class="opt" id="shr-count-row" hidden><h3>عدد الآيات المتتالية</h3><div class="seg" id="shr-count" role="group" aria-label="عدد الآيات المتتالية"><button type="button" data-v="1">١</button><button type="button" data-v="2">٢</button><button type="button" data-v="3">٣</button><button type="button" data-v="4">٤</button><button type="button" data-v="5">٥</button></div></div>
     <div class="shr-opts">
       <button type="button" class="btn" id="shr-png"><strong>صورة PNG</strong><small>بطاقة مصمّمة، تناسب واتساب وفيسبوك</small></button>
+      <button type="button" class="btn" id="shr-video" hidden><strong>فيديو بتعليقك الصوتي</strong><small>بطاقة الآية خلفيةً وصوتك عليها، يُنشر أو يُحفظ</small></button>
       <button type="button" class="btn" id="shr-print"><strong>PDF نصي عالي الجودة</strong><small>آيات متجهية ونص حقيقي وهوامش فعّالة؛ يُحفظ من نافذة الطباعة</small></button>
       <button type="button" class="btn" id="shr-pdf"><strong>PDF سريع</strong><small>صفحات مصوَّرة، ينزل بضغطة واحدة</small></button>
       <button type="button" class="btn" id="shr-txt"><strong>ملف نصي</strong><small>نص خالص يمكن تعديله</small></button>
@@ -2940,19 +2942,50 @@ function notesCard(lv, key) {
   meta2.append(lab("لون التمييز:"), cp.el, lab("الوسوم:"), tagBox, tg, tgAdd, dl);
   const save = () => {
     const t = ta.value.trim(), title = ti.value.trim(), old = notes[id];
-    if (t || title) {
-      if (!old || old.t !== t || (old.title || "") !== title || (old.col || "") !== cp.sel.value || JSON.stringify(old.tags || []) !== JSON.stringify(tags))
-        setNote(id, { t, ...(title ? { title } : {}), ...(tags.length ? { tags: [...tags] } : {}), ...(cp.sel.value ? { col: cp.sel.value } : {}), page: c.page, surah: c.surah, ...(lv === "word" ? { text: c.text } : {}) });
+    if (t || title || voice) {
+      if (!old || JSON.stringify(old.voice || null) !== JSON.stringify(voice) || old.t !== t || (old.title || "") !== title || (old.col || "") !== cp.sel.value || JSON.stringify(old.tags || []) !== JSON.stringify(tags))
+        setNote(id, { t, ...(voice ? { voice } : {}), ...(title ? { title } : {}), ...(tags.length ? { tags: [...tags] } : {}), ...(cp.sel.value ? { col: cp.sel.value } : {}), page: c.page, surah: c.surah, ...(lv === "word" ? { text: c.text } : {}) });
     } else if (old) setNote(id, null);
     when();
   };
   let timer; const flush = () => { clearTimeout(timer); save(); };
-  const share = btn("مشاركة", () => { flush(); if (notes[id]) openShare(docOf(id)); }), copy = btn("نسخ النص", async () => { flush(); if (notes[id]) copyText(await itemText(id)); }), del = btn("حذف", () => { clearTimeout(timer); ta.value = ""; ti.value = ""; save(); paintSheet(); });
+  const share = btn("مشاركة", () => { flush(); if (notes[id]) openShare(docOf(id)); }), copy = btn("نسخ النص", async () => { flush(); if (notes[id]) copyText(await itemText(id)); }), del = btn("حذف", () => { clearTimeout(timer); ta.value = ""; ti.value = ""; if (voice) { vnDel(voice.id); voice = null; } save(); paintSheet(); });
   const when = () => { st.textContent = notes[id] ? noteDates(notes[id]) : "يُحفظ تلقائيًّا أثناء الكتابة."; [share, copy, del].forEach((b) => { b.hidden = !notes[id]; }); if (shown && shown.notes) $("#sh-share").hidden = !notes[id]; };
   ta.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(save, 400); }); ta.addEventListener("blur", flush);
   ti.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(save, 400); }); ti.addEventListener("blur", flush); cp.sel.addEventListener("change", flush);
   [ta, ti].forEach((x) => x.addEventListener("focus", () => { if (askName(() => x.focus())) x.blur(); }));   // the first note ever: whose name signs it?
-  paintTags(); when(); row.append(st, acts); el.append(h, ti, ta, meta2, row);
+  // A voice comment: at most 3 minutes, recorded here, kept on this device (and in Drive when it is linked).
+  let voice = notes[id] && notes[id].voice ? { ...notes[id].voice } : null, vr = null;
+  const vbox = document.createElement("div"), vbtn = document.createElement("button"), vlab = document.createElement("span"), vdel = document.createElement("button");
+  vbox.className = "nvoice"; vbtn.type = vdel.type = "button"; vbtn.className = vdel.className = "btn"; vlab.className = "note"; vdel.textContent = "حذف التسجيل";
+  const vpaint = async () => {
+    vbox.querySelectorAll("audio").forEach((a) => a.remove());
+    if (vr) { vbtn.textContent = "■ إيقاف التسجيل"; vdel.hidden = true; return; }
+    vbtn.textContent = voice ? "تسجيل جديد بدل هذا" : "● تسجيل تعليق صوتي (حتى ٣ دقائق)"; vdel.hidden = !voice;
+    vlab.classList.remove("live"); vlab.textContent = voice ? `تعليق صوتي · ${clockMs(voice.ms)}` : "";
+    if (voice) { const b = await vnGet(voice.id); if (b) { const au = document.createElement("audio"); au.controls = true; au.preload = "metadata"; au.src = URL.createObjectURL(b); vbox.append(au); } else vlab.textContent += " · في Drive، يصل بالمزامنة"; }
+  };
+  const vstop = () => { if (vr && vr.rec.state !== "inactive") vr.rec.stop(); };
+  vbtn.addEventListener("click", async () => {
+    if (vr) return vstop();
+    if (FOL.on) return toast("أنهِ التسميع أولًا، ثم سجّل تعليقك.");
+    if (askName(() => vbtn.click())) return;
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); } catch (e) { return toast("لم يُسمح باستعمال الميكروفون."); }
+    const ty = REC_TYPES.find((x) => window.MediaRecorder && MediaRecorder.isTypeSupported(x)); if (!ty) { stream.getTracks().forEach((x) => x.stop()); return toast("هذا المتصفح لا يسجّل الصوت."); }
+    const rec = new MediaRecorder(stream, { mimeType: ty, audioBitsPerSecond: REC_RATE }), parts = [], t0 = Date.now();
+    vr = { rec, t0 }; rec.ondataavailable = (e) => { if (e.data && e.data.size) parts.push(e.data); };
+    const tick = setInterval(() => { const ms = Date.now() - t0; vlab.classList.add("live"); vlab.textContent = `● يسجّل الآن: ${clockMs(ms)} من ${clockMs(VOICE_MAX)}`; if (ms >= VOICE_MAX) vstop(); }, 250);
+    rec.onstop = async () => {
+      clearInterval(tick); stream.getTracks().forEach((x) => x.stop());
+      const ms = Math.min(VOICE_MAX, Date.now() - t0), blob = new Blob(parts, { type: rec.mimeType || ty.split(";")[0] }); vr = null;
+      if (blob.size && ms > 700) { const nid = "vn" + Date.now(); await vnPut(nid, blob); if (voice) vnDel(voice.id); voice = { id: nid, ms, type: blob.type }; flush(); }
+      vpaint();
+    };
+    rec.start(1000); vpaint();
+  });
+  vdel.addEventListener("click", () => { if (!voice) return; vnDel(voice.id); voice = null; flush(); vpaint(); });
+  vbox.append(vbtn, vlab, vdel); vpaint();
+  paintTags(); when(); row.append(st, acts); el.append(h, ti, ta, vbox, meta2, row);
   if (store.get("notetour", "0") !== "1") setTimeout(() => { if (el.isConnected && el.getClientRects().length) noteTour(); }, 450);
   return el;
 }
@@ -2995,7 +3028,7 @@ function svgImage(svg, f) {
 function docOf(k) {   // one of my bookmarks or notes; its place must be open in the window
   const isMark = KINDS.some((x) => x[0] === k), v = isMark ? marks[k] : notes[k], a = k.split(":");
   if (isMark) return { name: "iqra-mark-" + k, title: `${surahName(v.key.split(":")[0])} · الآية ${ar(v.key.split(":")[1])}`, source: "", body: "علامة " + KINDS.find((x) => x[0] === k)[2], foot: "وُضعت " + fmtDate(v.t), page: v.page, ayah: v.key };
-  return { name: "iqra-" + k.replace(/:/g, "-"), title: noteWhere(k), source: v.title ? "تعليقي: " + v.title : "تعليقي", body: v.t || v.title, foot: signed(v), page: v.page, ayah: a[0] === "ayah" || a[0] === "word" ? a[1] + ":" + a[2] : "" };
+  return { name: "iqra-" + k.replace(/:/g, "-"), title: noteWhere(k), source: v.title ? "تعليقي: " + v.title : "تعليقي", body: v.t || v.title || "تعليق صوتي", foot: signed(v), page: v.page, ayah: a[0] === "ayah" || a[0] === "word" ? a[1] + ":" + a[2] : "", voice: v.voice || null };
 }
 function docShown() {   // the content the window is showing now
   if (!ctx || !shown) return null;
@@ -3188,6 +3221,43 @@ async function deliver(blob, name, type, text) {
   if (type === "image/png" && navigator.clipboard && window.ClipboardItem) { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); return "saved+copied"; } catch (e) {} }
   return "saved";
 }
+/* Voice comments: recorded on the device (at most 3 minutes), kept in a store of their own, sent to the reader's Drive with
+   the rest of their data when Drive is linked, and shareable as a video over the comment's card. */
+const VOICE_MAX = 180000;
+function vnDb() { return new Promise((res, rej) => { const r = indexedDB.open("iqra-voice", 1); r.onupgradeneeded = () => r.result.createObjectStore("v"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function vnDo(mode, fn) { const db = await vnDb(); return new Promise((res, rej) => { const tx = db.transaction("v", mode), q = fn(tx.objectStore("v")); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); }
+const vnPut = (id, b) => vnDo("readwrite", (st) => st.put(b, id)), vnGet = (id) => vnDo("readonly", (st) => st.get(id)), vnDel = (id) => vnDo("readwrite", (st) => st.delete(id)).catch(() => {}), vnKeys = () => vnDo("readonly", (st) => st.getAllKeys()).catch(() => []);
+const clockMs = (ms) => { const s = Math.round(ms / 1000); return `${ar(Math.floor(s / 60))}:${ar(String(s % 60).padStart(2, "0"))}`; };
+// The comment's card as the picture, the voice as the sound: played once into a recorder, in real time.
+async function videoOf(d, onTick) {
+  const blob = await vnGet(d.voice.id); if (!blob) throw new Error("no voice");
+  const r = await paintDoc(d, 0), src = r.canvases[0], W = 1080, H = Math.min(1920, Math.max(1080, src.height + (src.height % 2)));
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  const paint = () => { g.fillStyle = "#fbfcf8"; g.fillRect(0, 0, W, H); const k = Math.min(W / src.width, H / src.height); g.drawImage(src, (W - src.width * k) / 2, (H - src.height * k) / 2, src.width * k, src.height * k); };
+  paint();
+  const au = new Audio(URL.createObjectURL(blob)), ac = new AudioContext(), dest = ac.createMediaStreamDestination(); ac.createMediaElementSource(au).connect(dest);
+  const stream = new MediaStream([...cv.captureStream(10).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const type = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/webm;codecs=vp9,opus", "video/webm"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) throw new Error("no recorder");
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 1200000, audioBitsPerSecond: REC_RATE }), parts = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) parts.push(e.data); };
+  const done = new Promise((res) => { rec.onstop = res; });
+  rec.start(1000); await au.play();
+  const tick = setInterval(() => { paint(); onTick && onTick(au.currentTime * 1000, d.voice.ms); }, 200);
+  await new Promise((res) => { au.onended = res; });
+  clearInterval(tick); rec.stop(); await done; ac.close().catch(() => {}); URL.revokeObjectURL(au.src);
+  return { blob: new Blob(parts, { type: type.split(";")[0] }), ext: /mp4/.test(type) ? "mp4" : "webm" };
+}
+// Drive: each voice comment once, as iqra-vn-<id>.<ext> in the app's folder; what a note of another device holds comes down.
+async function voiceSync() {
+  const want = new Map(); Object.values(notes).forEach((v) => { if (v && v.voice) want.set(v.voice.id, v.voice); }); if (!want.size) return;
+  const local = (await vnKeys()).map(String), remote = new Map(); let tok = "";
+  do { const r = await driveCall("GET", `${GAPI}/drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name)&q=${encodeURIComponent("name contains 'iqra-vn-'")}${tok ? "&pageToken=" + encodeURIComponent(tok) : ""}`); (r.files || []).forEach((f) => { const m = /^iqra-vn-(vn\d+)\./.exec(f.name); if (m) remote.set(m[1], f); }); tok = r.nextPageToken || ""; } while (tok);
+  for (const [id] of want) {
+    if (local.includes(id) && !remote.has(id)) { const b = await vnGet(id); if (b) await driveUpload(`iqra-vn-${id}.${recExt(b.type)}`, b); }
+    else if (!local.includes(id) && remote.has(id)) { const b = await (await driveRaw("GET", `${GAPI}/drive/v3/files/${remote.get(id).id}?alt=media`)).blob(); await vnPut(id, new Blob([b], { type: want.get(id).type || b.type })); }
+  }
+}
 /* Several consecutive ayahs in one share (ayah, its text, the link, the next ayah, its text…), for short per-ayah content. */
 // (laid out unseen inside a clipped box of no size: a box parked far off the side would widen the page on a phone)
 const stageClip = document.createElement("div"), stageBox = document.createElement("div");
@@ -3232,14 +3302,14 @@ async function setShareCount(n) {
   document.querySelectorAll("#shr-count button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.v === n));
   $("#shr-msg").textContent = "";
   $("#shr-png").disabled = false;
-  shareDoc = n > 1 ? await docMulti(n) : docShown();
+  shareDoc = n > 1 ? await docMulti(n) : docShown(); $("#shr-video").hidden = !(shareDoc && shareDoc.voice);
   $("#shr-what").textContent = [shareDoc.source, shareDoc.title].filter(Boolean).join(" · ");
 }
 let shareDoc = null;
 const PNG_MAX = 60;   // lines of text beyond which a single picture is too tall to read on a phone
 function openShare(d) {
   if (!d) return toast("لا يوجد محتوى للمشاركة هنا.");
-  shareDoc = d; $("#shr-what").textContent = [d.source, d.title].filter(Boolean).join(" · "); $("#shr-msg").textContent = ""; $("#shr-png").disabled = false;
+  shareDoc = d; $("#shr-what").textContent = [d.source, d.title].filter(Boolean).join(" · "); $("#shr-msg").textContent = ""; $("#shr-png").disabled = false; $("#shr-video").hidden = !d.voice;
   $("#shr-count-row").hidden = !(canMulti() && !KINDS.some((x) => d.name === "iqra-mark-" + x[0]));
   shareCount = 1; document.querySelectorAll("#shr-count button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === "1"));
   show(shareBox, true);
@@ -3253,6 +3323,10 @@ async function shareAs(kind) {
     if (kind === "txt") return done(await deliver(new Blob([await docText(d)], { type: "text/plain;charset=utf-8" }), d.name + ".txt", "text/plain"), "الملف النصي");
     if (kind === "print") { msg.textContent = "في نافذة الطباعة اختر الوجهة «حفظ بتنسيق PDF» ثم اضغط «حفظ»."; await printDoc(d); return; }
     msg.textContent = "جارٍ التجهيز…";
+    if (kind === "video") {   // made in real time: the voice plays once, silently, into the recorder
+      const v = await videoOf(d, (t, all) => { msg.textContent = `جارٍ صنع الفيديو: ${clockMs(t)} من ${clockMs(all)}… لا تغلق النافذة.`; });
+      return done(await deliver(v.blob, d.name + "." + v.ext, v.blob.type), "الفيديو");
+    }
     if (kind === "png") {
       const r = await paintDoc(d, 0);
       if (r.lines > PNG_MAX) { $("#shr-png").disabled = true; msg.textContent = `المحتوى طويل (${ar(r.lines)} سطرًا) ولا يصلح بطاقة واحدة. اختر PDF أو الملف النصي.`; return; }
@@ -3263,7 +3337,7 @@ async function shareAs(kind) {
     return done(await deliver(pdfOf(r.canvases), d.name + ".pdf", "application/pdf"), `ملف PDF (${ar(r.canvases.length)} صفحة)`);
   } catch (e) { msg.textContent = "تعذّر تجهيز الملف."; }
 }
-[["png", "png"], ["print", "print"], ["pdf", "pdf"], ["txt", "txt"], ["copy", "copy"]].forEach(([id, kind]) => $("#shr-" + id).addEventListener("click", () => shareAs(kind)));
+[["png", "png"], ["video", "video"], ["print", "print"], ["pdf", "pdf"], ["txt", "txt"], ["copy", "copy"]].forEach(([id, kind]) => $("#shr-" + id).addEventListener("click", () => shareAs(kind)));
 $("#shr-close").addEventListener("click", () => show(shareBox, false));
 $("#sh-share").addEventListener("click", () => openShare(docShown()));
 
@@ -4079,6 +4153,7 @@ async function syncNow(interactive) {
     store.set("drive", "1"); store.set("drive-file", driveFile); store.set("drive-at", String(Date.now()));
     setSync("آخر مزامنة: الآن" + (got ? ` · وصل ${ar(got)} عنصرًا من أجهزتك الأخرى` : ""));
     await recSync(interactive || got > 0);
+    await voiceSync().catch(() => {});
   } catch (e) {
     const quiet = !interactive && /popup|interaction|login|consent|access_denied|token/.test(e.message);
     setSync(quiet ? "للمزامنة اضغط «مزامنة الآن» أو علامة ⟳ في الشريط العلوي." : e.message === "gis" ? "تعذّر الاتصال بـ Google. تحقق من الاتصال." : "لم تتم المزامنة (" + e.message + ").", true);
@@ -4162,7 +4237,7 @@ function paintMine() {
   KINDS.forEach(([k, letter, name]) => { const m = marks[k]; if (!m) return; const a = m.key.split(":");
     rows.push(mk(letter, "bm bm-" + k, "علامة " + name, `${surahName(a[0])} · الآية ${ar(a[1])} · الصفحة ${ar(m.page)} · وُضعت ${fmtDate(m.t)}`, "", () => jump(m.page, m.key), async () => { await openMark(k); openShare(docOf(k)); }, async () => copyText(await itemText(k)))); });
   sortedNotes().forEach((k) => { const v = notes[k], lv = k.split(":")[0];
-    rows.push(mk(LEVELS[lv], "lv", noteWhere(k), `الصفحة ${ar(v.page)} · ${noteDates(v)}`, v.t, () => openNote(k), async () => { await openNote(k); openShare(docOf(k)); }, async () => copyText(await itemText(k)))); });
+    rows.push(mk(LEVELS[lv], "lv", noteWhere(k), `الصفحة ${ar(v.page)} · ${noteDates(v)}${v.voice ? ` · تعليق صوتي ${clockMs(v.voice.ms)}` : ""}`, v.t, () => openNote(k), async () => { await openNote(k); openShare(docOf(k)); }, async () => copyText(await itemText(k)))); });
   if (!rows.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "لا علامات ولا تعليقات بعد."; rows.push(li); }
   list.replaceChildren(...rows);
   $("#mine-count").textContent = `${ar(Object.keys(marks).length)} علامة · ${ar(Object.keys(notes).length)} تعليقًا`;
