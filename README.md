@@ -15,11 +15,10 @@
 
 ## مكوّن «تكرار»
 
-طريقة التكرار الدائري المتقاطع مستخرجة من التطبيق مكوّنًا مستقلًا في مجلد [`tikrar/`](tikrar/)، يستطيع أي صاحب تطبيق قرآني
-أن يضعه في تطبيقه. هو منطق فقط (بلا واجهة ولا مشغّل صوت)، بست لغات: JavaScript/TypeScript و Dart و Kotlin و Swift و C#‎ و Python،
-وكلها تجتاز ملف اختبارات واحدًا. يعمل مع التلاوات المزمَّنة على مستوى الكلمة والجملة والآية، والتلقين فيه للآيات وللجمل على حدّ سواء.
+طريقة التكرار الدائري المتقاطع مستخرجة من التطبيق مكوّنًا مستقلًا في مستودع خاص به:
+[ashamsITQAN/tikrar](https://github.com/ashamsITQAN/tikrar)، «تلقين الحفظ وتصحيح التلاوة من خلال الاستماع للقرّاء المتقنين».
+هو منطق فقط بست لغات، والتطبيق يستعمل نسخته JavaScript في نافذة الحفظ (`public/tikrar.js`).
 
-- الشرح والاستعمال: [`tikrar/README.md`](tikrar/README.md) · المواصفة: [`tikrar/SPEC.md`](tikrar/SPEC.md)
 - صفحة التجربة: [ashamsitqan.github.io/iqra-quran-app/tikrar/demo](https://ashamsitqan.github.io/iqra-quran-app/tikrar/demo/)
 - موضوع الفكرة: [community.itqan.dev/d/432](https://community.itqan.dev/d/432)
 
@@ -40,7 +39,7 @@ python3 -m http.server -d public  # ثم افتح http://localhost:8000
 | `public/pages/` | صفحات المصحف SVG (تُنزَّل، لا تُحفظ في المستودع) |
 | `scripts/` | تنزيل الصفحات وبناء الفهارس |
 | `public/engine.js` | محرّك مواضع المراجعة في التسميع، بحسب مواصفة Quran Lab |
-| `tikrar/` | مكوّن التكرار الدائري المتقاطع المستقل |
+| `public/tikrar.js` | نسخة من مكوّن «تكرار» (المستودع [ashamsITQAN/tikrar](https://github.com/ashamsITQAN/tikrar)) تستعملها نافذة الحفظ |
 | `tests/` | اختبارات المحرّك وفحص سلامة كود التطبيق قبل النشر |
 | `itqan-assets.yaml` | أصول فنار التي يسحبها `itqan-cli` |
 

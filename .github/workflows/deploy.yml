@@ -60,11 +60,15 @@ jobs:
       - name: Offline list
         run: python3 scripts/offline.py public
       # The feedback engine must give Quran Lab's published numbers before anything is deployed.
+      # Tikrar lives in its own repository (ashamsITQAN/tikrar). Its demo page stays at this site's old address too, and the
+      # app's own copy (public/tikrar.js) is compared with the component's latest release: a difference is only reported.
       - name: Tikrar demo page beside the app
         run: |
+          git clone --depth 1 https://github.com/ashamsITQAN/tikrar /tmp/tikrar
           mkdir -p public/tikrar/demo public/tikrar/js
-          cp tikrar/demo/index.html public/tikrar/demo/
-          cp tikrar/js/tikrar.js tikrar/js/tikrar-web.js tikrar/js/tikrar.d.ts public/tikrar/js/
+          cp /tmp/tikrar/demo/index.html public/tikrar/demo/
+          cp /tmp/tikrar/js/tikrar.js /tmp/tikrar/js/tikrar-web.js /tmp/tikrar/js/tikrar.d.ts public/tikrar/js/
+          cmp -s public/tikrar.js /tmp/tikrar/js/tikrar.js || echo "::notice::public/tikrar.js differs from the latest Tikrar release; copy it over when the new release has been checked."
       - name: The app parses
         run: node tests/syntax.js
       - name: Engine vectors
