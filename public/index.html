@@ -188,6 +188,32 @@ body[data-tpi="3"]{--tpo:52%}
 #find .pager output{font-size:13px}
 #find .go-row select{font-size:14px}
 #find .go-row label[hidden],#find .go-row select[hidden]{display:none}
+.find-grab{display:none}
+/* A phone: the panel rises from the foot of the screen, in reach of the thumb (design 3 of the mockups, Ahmad's choice).
+   Its rows become one grid: the slider with the page and surah over its knob, then previous / index / next, then the
+   search box and recent searches. Results open above the box and the turner steps aside while they are shown. */
+@media (max-width:600px){
+  #find{top:auto;bottom:var(--kb,0px);max-height:calc(100% - 40px);border-radius:18px 18px 0 0;border-bottom:0;border-top:1px solid var(--line);box-shadow:0 -10px 24px rgba(0,0,0,.2);
+    padding:6px max(14px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
+    display:grid;grid-template-columns:1fr 1.3fr 1fr;grid-template-areas:". grab close" "res res res" "sl sl sl" "prev idx next" "q q q" "rec rec rec" "info info info";gap:10px 8px;align-content:end;background:var(--panel)}
+  #find[hidden]{display:none}
+  #find .find-top,#find .pager,#find .go-row{display:contents}
+  .find-grab{display:block;grid-area:grab;justify-self:center;align-self:center;width:44px;height:5px;border-radius:5px;background:var(--line);touch-action:none;cursor:grab;position:relative}
+  .find-grab::before{content:"";position:absolute;inset:-14px -30px}   /* a wider target than the line itself */
+  #find #find-close{grid-area:close;justify-self:end;width:34px;height:34px}
+  #find #slider{grid-area:sl;margin-top:34px;height:30px}
+  #find #where{grid-area:sl;align-self:start;justify-self:start;position:relative;right:calc(var(--pos,0) * 100%);transform:translateX(calc(var(--pos,0) * 100%));
+    background:var(--ink);color:var(--paper);border-radius:8px;padding:2px 9px;font-size:12.5px;min-width:0;white-space:nowrap}
+  #find #prev{grid-area:prev}#find #next{grid-area:next}
+  #find #idx-open{grid-area:idx;justify-content:center;background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+  #find #prev,#find #next,#find #idx-open{padding:9px 8px;font-size:14px;border-radius:10px}
+  #find #q{grid-area:q}
+  #find #find-recent{grid-area:rec;padding:0}
+  #find #find-info{grid-area:info;margin:0}
+  #find #results{grid-area:res;max-height:none;min-height:0;overflow:auto}
+  #find:has(#results:not(:empty)) :is(#slider,#where,#prev,#next,#idx-open){display:none}   /* results take the room; the turner returns when the box is cleared */
+  #find:has(#results:not(:empty)){grid-template-rows:auto minmax(0,1fr)}
+}
 .find-top{display:flex;gap:8px;max-width:760px;width:100%;margin-inline:auto}
 #q{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:16px;font-family:inherit}   /* the panel speaks the type of the settings; 16px keeps an iPhone from zooming in */
 #find .note{max-width:760px;width:100%;margin-inline:auto}
@@ -651,6 +677,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 
 <section id="find" role="dialog" aria-label="البحث في القرآن" hidden>
+  <div class="find-grab" aria-hidden="true"></div>
   <div class="find-top">
     <input id="q" type="search" placeholder="كلمة أو جزء من آية، أو اسم سورة، أو رقم جزء أو حزب أو صفحة" autocomplete="off" aria-label="نص البحث">
     <button class="sh-close" id="find-close" type="button" aria-label="إغلاق البحث">×</button>
@@ -1070,7 +1097,7 @@ async function render() {
   }
   render.last = start;
   document.documentElement.style.setProperty("--frame", Math.max(600, Math.round(spread.getBoundingClientRect().width) + 28) + "px");
-  $("#slider").value = cur;
+  $("#slider").value = cur; sliderPos(cur);
   $("#where").textContent = (cols === 2 && start + 1 <= meta.last ? `${ar(start)}–${ar(start + 1)} من ${ar(meta.last)}` : `${ar(cur)} من ${ar(meta.last)}`) + " · " + pageSurah(cur);
   $("#prev").disabled = start <= meta.first;
   $("#next").disabled = want[want.length - 1] >= meta.last;
@@ -2074,10 +2101,12 @@ $("#full-next").addEventListener("click", () => go(1));
 $("#full-prev").addEventListener("click", () => go(-1));
 $("#prev").addEventListener("click", () => go(-1));
 
+// Where the knob stands along the slider (0 at the first page), so the page label can ride above it on a phone.
+function sliderPos(p) { const sl = $("#slider"), lo = +sl.min, hi = +sl.max; $("#find").style.setProperty("--pos", hi > lo ? ((p - lo) / (hi - lo)).toFixed(4) : 0); }
 // The number runs with the finger and the page follows it, a breath behind so the dragging stays smooth.
 let slideAt = 0, slideTimer;
 $("#slider").addEventListener("input", (e) => {
-  const p = +e.target.value; $("#where").textContent = `${ar(p)} من ${ar(meta.last)} · ${pageSurah(p)}`;
+  const p = +e.target.value; $("#where").textContent = `${ar(p)} من ${ar(meta.last)} · ${pageSurah(p)}`; sliderPos(p);
   clearTimeout(slideTimer); const wait = Math.max(0, 90 - (Date.now() - slideAt));
   slideTimer = setTimeout(() => { slideAt = Date.now(); cur = p; close(); render(); }, wait);
 });
@@ -3721,7 +3750,7 @@ function appTour(tries) {
   if (phoneTools.matches) setDock(true, true);   // the floating tools stand still while they are being shown
   tour("apptour", [
     [".art", finger ? "هذا المصحف كما طُبع. اضغط مطوّلًا على آية أو كلمة لتفتح تفسيرها ومحتواها، واسحب بإصبعك لتقليب الصفحات." : "هذا المصحف كما طُبع. انقر آية أو كلمة لتفتح تفسيرها ومحتواها."],
-    ["#find-open", "من هنا البحث والتنقل جميعًا: اكتب كلمة أو جزءًا من آية أو اسم سورة أو رقم صفحة، وتحت الخانة شريط يمرّرك بين الصفحات، وقائمة بالسور، وزر الفهرس للأجزاء والأحزاب."],
+    ["#find-open", "من هنا البحث والتنقل جميعًا: اكتب كلمة أو جزءًا من آية أو اسم سورة أو رقم صفحة، ومعها شريط يمرّرك بين الصفحات، وزر الفهرس للسور والأجزاء والأحزاب."],
     ...(phoneTools.matches ? [["#dock", "ثلاثة أزرار تطفو هنا كلما لمست الصفحة لمسة سريعة، وتنسحب وحدها: مساحتي، وتلقين الحفظ، والتسميع."]] : []),
     ["#me-open", "مساحتي: أكمل من حيث توقفت، وأهدافك ونشاطك وعلاماتك وتعليقاتك."],
     ["#ts-go", "التسميع: اقرأ بصوتك والتطبيق يتابعك ويُظهر ما قرأت."],
@@ -4280,7 +4309,16 @@ async function runSearch() {
   resultsEl.scrollTop = 0;
 }
 qInput.addEventListener("input", () => { clearTimeout(findTimer); findTimer = setTimeout(runSearch, 180); });
-$("#find-open").addEventListener("click", () => { findBox.hidden = false; qInput.focus(); paintRecent(); loadCorpus().catch(() => {}); });
+const findSheet = matchMedia("(max-width:600px)");   // on a phone the panel rises from the foot (see the CSS)
+$("#find-open").addEventListener("click", () => { findBox.hidden = false; findBox.style.transform = ""; if (!findSheet.matches) qInput.focus(); paintRecent(); loadCorpus().catch(() => {}); });
+// The handle: a tap, or a pull downwards, puts the panel away.
+{ const g = $(".find-grab"); let y0 = null;
+  g.addEventListener("pointerdown", (e) => { y0 = e.clientY; g.setPointerCapture(e.pointerId); findBox.style.transition = "none"; });
+  g.addEventListener("pointermove", (e) => { if (y0 != null) findBox.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; });
+  const end = (e) => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; findBox.style.transition = ""; findBox.style.transform = ""; if (dy > 50 || Math.abs(dy) < 6) findBox.hidden = true; };
+  g.addEventListener("pointerup", end); g.addEventListener("pointercancel", () => { y0 = null; findBox.style.transform = ""; }); }
+// On an iPhone the keyboard covers the foot of the screen without shrinking it: lift the panel above the keyboard.
+if (window.visualViewport) { const lift = () => { const v = visualViewport, kb = Math.max(0, innerHeight - v.height - v.offsetTop); findBox.style.setProperty("--kb", kb > 60 ? kb + "px" : "0px"); }; visualViewport.addEventListener("resize", lift); visualViewport.addEventListener("scroll", lift); }
 $("#find-close").addEventListener("click", () => { findBox.hidden = true; });
 // a touch anywhere outside the panel closes it, so it never stands in the way of the page
 document.addEventListener("pointerdown", (e) => { if (!findBox.hidden && !e.target.closest("#find,#find-open")) findBox.hidden = true; }, true);
