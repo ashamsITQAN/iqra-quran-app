@@ -75,7 +75,7 @@ body.fit #stage{overflow:hidden}   /* the page is cut to fit, so nothing scrolls
 body.fit .page{border:0;border-radius:0;box-shadow:none;background:none}
 body.fit .art{margin-inline:3px;border-block:0}
 body.fit .head{height:28px;font-size:14px;padding:0 10px}body.fit .foot{height:30px;padding:0 12px}
-body.fit .foot button{font-size:14px;padding:0 10px;min-width:44px;height:24px;border-radius:999px;border-color:var(--mark);line-height:1}
+body.fit .foot button{font-size:14px;padding:0 10px;min-width:44px;height:24px;line-height:1}   /* the same box as on a wide screen, a little smaller */
 body.fit.full .head{padding-inline-end:40px}body.fit.full #full-exit{top:2px;left:3px;width:30px;height:30px;font-size:15px}
 /* a small floating square beside a page, clear of it, level with the line: a quarter, half or three quarters of a hizb,
    a new hizb or juz, a prostration; dressed like the surah banner, in the page number's typeface */
@@ -112,7 +112,13 @@ body.full .fs{display:grid}
 .art svg g.prs .hit,.art svg g.ayah-fragment.prs g.word .hit{fill:var(--tint)}.art svg .banner.prs{fill:var(--tint)}
 .art .wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
 .foot{height:38px;display:flex;align-items:center;justify-content:center;padding:0 14px;flex:none}
-body.one .page.rt .foot{justify-content:flex-start}body.one .page.lt .foot{justify-content:flex-end}   /* the number sits on the outer side, as in the printed mushaf */
+/* The number sits in the middle of the foot, and a small arrow beside its box points to the page's own side of the
+   spread (right-hand page or left-hand page), with the box's shadow falling the same way. */
+.foot button{position:relative;box-shadow:2px 2px 5px rgba(0,0,0,.10)}
+.page.lt .foot button{box-shadow:-2px 2px 5px rgba(0,0,0,.10)}
+.foot button::after{content:"";position:absolute;top:50%;margin-top:-5px;border:5px solid transparent}
+.page.rt .foot button::after{right:-13px;border-left-color:var(--mark)}
+.page.lt .foot button::after{left:-13px;border-right-color:var(--mark)}
 .foot button{font-family:var(--naskh);font-size:16px;min-width:48px;color:var(--ink);border:1px solid var(--line)}
 .page.sel .foot button,.head button.sel{background:var(--tint-strong);border-color:var(--accent);color:var(--accent)}
 
@@ -418,6 +424,15 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:6px 0}
 .opt.col{flex-direction:column;align-items:stretch}
 .opt h3{margin:0;font-size:14px;font-weight:600}
+.opt h3 p{margin:3px 0 0;font-size:12.5px;font-weight:400;color:var(--muted);max-width:52ch}
+#set-look .opt + .opt,#set-look .opt + .note,#set-look .note + .opt{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+/* a switch one slides, in place of a tick box */
+input.sw{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;border-radius:999px;background:var(--line);border:1px solid var(--line);position:relative;cursor:pointer;transition:background .15s}
+input.sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;border-radius:50%;background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:inset-inline-start .15s}
+input.sw:checked{background:var(--accent);border-color:var(--accent)}
+input.sw:checked::after{inset-inline-start:20px}
+input.sw:disabled{opacity:.45;cursor:default}
+input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #set-projects{display:flex;flex-direction:column;gap:2px}
 #set-projects h4{margin:10px 0 2px;font-size:12px;font-weight:500;color:var(--muted)}
 #set-projects label{display:flex;align-items:center;gap:10px;padding:6px 4px;border-radius:6px;font-size:14px;cursor:pointer}
@@ -647,7 +662,7 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
       <p class="note" id="dr-status" role="status"></p>
       <div class="acts"><button type="button" class="btn main" id="dr-link">ربط Google Drive</button><button type="button" class="btn main" id="dr-sync" hidden>مزامنة الآن</button><button type="button" class="btn" id="dr-unlink" hidden>إلغاء الربط</button></div>
       <p class="note">تُحفظ علاماتك وتعليقاتك ونشاطك في مجلد خاص بالتطبيق داخل حسابك، ولا يطّلع التطبيق على بقية ملفاتك.</p>
-      <div class="opt"><h3><label for="set-recbk">حفظ تسجيلات تلاوتي في النسخة الاحتياطية على Drive</label></h3><input id="set-recbk" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
+      <div class="opt"><h3><label for="set-recbk">حفظ تسجيلات تلاوتي في النسخة الاحتياطية على Drive</label></h3><input id="set-recbk" type="checkbox" class="sw"></div>
       <p class="note">تنبيه: رفع التسجيلات وتنزيلها يستغرق وقتًا ويستهلك من باقة الإنترنت (نحو ٠٫٧ ميغابايت لكل دقيقة تلاوة)، فالأفضل أن تكون المزامنة على شبكة واي فاي. والنسخة الاحتياطية في ملف لا تشمل التسجيلات.</p>
       <p class="note" id="rec-status" role="status"></p>
     </fieldset>
@@ -678,7 +693,7 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
         <button type="button" data-v="ayah">بالآية</button><button type="button" data-v="word">بالكلمة</button>
       </div></div>
     <p class="note" id="touch-hint"></p>
-    <div class="opt"><h3><label for="set-awake">إبقاء الشاشة مفتوحة أثناء القراءة</label></h3><input id="set-awake" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
+    <div class="opt"><h3><label for="set-awake">إبقاء الشاشة مفتوحة أثناء القراءة</label></h3><input id="set-awake" type="checkbox" class="sw"></div>
     <p class="note" id="awake-note" style="margin:-4px 0 10px"></p>
     <div class="opt"><h3>التلميحات</h3>
       <div class="seg"><button type="button" id="tour-app" class="btn">تلميحات التطبيق</button><button type="button" id="tour-ts" class="btn">تلميحات التسميع</button></div>
@@ -690,16 +705,16 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
       <div class="seg" id="seg-theme" role="group" aria-label="المظهر">
         <button type="button" data-v="auto">تلقائي</button><button type="button" data-v="light">نهاري</button><button type="button" data-v="dark">ليلي</button>
       </div></div>
-    <div class="opt"><h3><label for="set-nhl">تمييز ما عليه تعليق لي في صفحة المصحف</label><p>الآية أو الكلمة تُظلَّل، والسورة يُظلَّل اسمها في مطلعها، والصفحة يُظلَّل رقمها. واللون تختاره مع كل تعليق أو لكل وسم.</p></h3><input id="set-nhl" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
+    <div class="opt"><h3><label for="set-nhl">تمييز ما عليه تعليق لي في صفحة المصحف</label><p>الآية أو الكلمة تُظلَّل، والسورة يُظلَّل اسمها في مطلعها، والصفحة يُظلَّل رقمها. واللون تختاره مع كل تعليق أو لكل وسم.</p></h3><input id="set-nhl" type="checkbox" class="sw"></div>
     <div class="opt"><h3>تمييز الكلمات في صفحة المصحف<p id="wmark-help"></p></h3>
       <div class="seg" id="seg-wmark" role="group" aria-label="نوع الكلمات المميزة في صفحة المصحف"><button type="button" data-v="">بلا</button><button type="button" data-v="gharib">الغريب</button><button type="button" data-v="mut">المتشابهات</button><button type="button" data-v="qir">القراءات</button></div></div>
-    <div class="opt"><h3><label for="set-ruku">مواضع الركوع: حرف «ع» فوق الآية التي ينتهي عندها الركوع</label></h3><input id="set-ruku" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
-    <div class="opt"><h3><label for="set-topics">التفصيل الموضوعي: تظليل الآيات التي تتناول موضوعًا واحدًا</label></h3><input id="set-topics" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
+    <div class="opt"><h3><label for="set-ruku">مواضع الركوع: حرف «ع» فوق الآية التي ينتهي عندها الركوع</label></h3><input id="set-ruku" type="checkbox" class="sw"></div>
+    <div class="opt"><h3><label for="set-topics">التفصيل الموضوعي: تظليل الآيات التي تتناول موضوعًا واحدًا</label></h3><input id="set-topics" type="checkbox" class="sw"></div>
     <div class="opt"><h3>وضوح ألوان التفصيل الموضوعي</h3>
       <div class="seg" id="seg-tpi" role="group" aria-label="وضوح ألوان التفصيل الموضوعي">
         <button type="button" data-v="1">هادئ</button><button type="button" data-v="2">واضح</button><button type="button" data-v="3">قوي</button>
       </div></div>
-    <div class="opt"><h3><label for="set-ayat">تمييز الآيات داخل نص التفاسير والمحتوى</label></h3><input id="set-ayat" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent)"></div>
+    <div class="opt"><h3><label for="set-ayat">تمييز الآيات داخل نص التفاسير والمحتوى</label></h3><input id="set-ayat" type="checkbox" class="sw"></div>
   </div>
   <div class="sh-body" id="set-offline" hidden>
     <p class="note" style="margin:0 0 8px">نزّل ما تريد ليعمل بلا إنترنت. ما تنزّله يُحدَّث وحده عند الاتصال كلما تغيّر في مصدره، ولا يُعاد تنزيل إلا ما تغيّر.</p>
@@ -709,11 +724,11 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
   </div>
   <div class="sh-body" id="set-recite" hidden>
     <p class="note" style="margin:0 0 6px">زر «تسميع» في الشريط العلوي يشغّل اللاقط ويتابع قراءتك في المصحف.</p>
-    <div class="opt"><h3><label for="set-tshide">إخفاء الكلمات حتى تُقرأ</label></h3><input id="set-tshide" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
-    <div class="opt"><h3><label for="set-tsmark">إخفاء أرقام الآيات أيضًا</label></h3><input id="set-tsmark" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
-    <div class="opt"><h3><label for="set-tshint">تلقين الكلمة التالية عند التوقف أو الخطأ (تظهر لحظة ثم تختفي)</label></h3><input id="set-tshint" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
-    <div class="opt"><h3><label for="set-tsfb">بيان مواضع تحتاج مراجعة بعد كل آية</label></h3><input id="set-tsfb" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
-    <div class="opt"><h3><label for="set-tsrec">الاحتفاظ بتسجيل صوتي لجلساتي على هذا الجهاز</label></h3><input id="set-tsrec" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);flex:none"></div>
+    <div class="opt"><h3><label for="set-tshide">إخفاء الكلمات حتى تُقرأ</label></h3><input id="set-tshide" type="checkbox" class="sw"></div>
+    <div class="opt"><h3><label for="set-tsmark">إخفاء أرقام الآيات أيضًا</label></h3><input id="set-tsmark" type="checkbox" class="sw"></div>
+    <div class="opt"><h3><label for="set-tshint">تلقين الكلمة التالية عند التوقف أو الخطأ (تظهر لحظة ثم تختفي)</label></h3><input id="set-tshint" type="checkbox" class="sw"></div>
+    <div class="opt"><h3><label for="set-tsfb">بيان مواضع تحتاج مراجعة بعد كل آية</label></h3><input id="set-tsfb" type="checkbox" class="sw"></div>
+    <div class="opt"><h3><label for="set-tsrec">الاحتفاظ بتسجيل صوتي لجلساتي على هذا الجهاز</label></h3><input id="set-tsrec" type="checkbox" class="sw"></div>
     <p class="note">التسجيل ملف m4a بجودة ٩٦ كيلوبت في الثانية (نحو ٠٫٧ ميغابايت للدقيقة)؛ وفي المتصفحات التي لا تكتب m4a يُحفظ بصيغة webm أو ogg بالجودة نفسها. ولحفظ التسجيلات في نسختك الاحتياطية على Google Drive فعّل خيارها في قسم «بياناتي».</p>
     <fieldset class="mine" id="ql-share"><legend>التصدّق بتلاوتي لتحسين نموذج التسميع</legend>
       <p class="note">تستطيع أن تسمح لـ Quran Lab بأخذ نسخة من تلاوتك لتدريب نموذجها المفتوح. القرار لك وحدك، وتديره مكتبة Quran Lab نفسها: تفعّله أو توقفه، وترى ما شاركته، وتحذفه متى شئت. لا يُرسل شيء قبل موافقتك.</p>
@@ -727,7 +742,7 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
     <div class="seg" id="set-sub" role="group" aria-label="نوع المحتوى" style="margin-bottom:8px"><button type="button" data-v="mokhtasar">المختصر</button><button type="button" data-v="word">الكلمة</button><button type="button" data-v="ayah">الآية</button><button type="button" data-v="page">الصفحة</button><button type="button" data-v="surah">السورة</button></div>
     <p class="note" id="set-hint"></p>
     <div class="opt" id="set-lang-row" hidden><h3><label for="set-lang">لغة المختصر</label></h3><select id="set-lang"></select></div>
-    <div class="opt" id="set-rabt-row" hidden><h3><label for="set-rabt">إظهار الربط بين الآيات</label></h3><input id="set-rabt" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent)"></div>
+    <div class="opt" id="set-rabt-row" hidden><h3><label for="set-rabt">إظهار الربط بين الآيات</label></h3><input id="set-rabt" type="checkbox" class="sw"></div>
     <div id="set-projects"></div>
   </div>
 </section>
@@ -1415,7 +1430,7 @@ function keepInk(n, svg) {
   box.dataset.page = n; box.style.cssText = "position:absolute;left:0;top:0;width:420px;height:" + 420 / RATIO + "px"; box.append(copy); inkBox.append(box);
 }
 // Where a page stands: the hizb carries the number, and the quarter is said in words ("نصف الحزب ٢ · الجزء ١").
-const divName = (pm) => (["", "الحزب ", "ربع الحزب ", "نصف الحزب ", "ثلاثة أرباع الحزب "][pm.rub] || "الحزب ") + ar(pm.hizb) + " · الجزء " + ar(pm.juz);
+const divName = (pm) => ((meta.rub || []).some((r) => r.page === pm.page) ? ["", "الحزب ", "ربع الحزب ", "نصف الحزب ", "ثلاثة أرباع الحزب "][pm.rub] || "الحزب " : "الحزب ") + ar(pm.hizb) + " · الجزء " + ar(pm.juz);
 // A small floating square outside the page, level with the line where a division begins or a prostration falls.
 // Shown only where the screen has room beside the page.
 function marginTabs(n, svg) {
@@ -3610,7 +3625,7 @@ if (matchMedia("(pointer:coarse)").matches) setDock(true);   // the tools show t
 $("#tour-app").addEventListener("click", () => { store.set("apptour", "0"); close(); appTour(0); });
 $("#tour-ts").addEventListener("click", () => { store.set("tstour", "0"); close(); if (FOL.on) folStop(); folStart(); });
 // Keep the screen on while reading: asked of the system while the app is in view, and again each time it comes back into view.
-let awake = store.get("awake", "0") === "1", wakeLock = null;
+let awake = store.get("awake", "1") === "1", wakeLock = null;   // on unless the reader turns it off
 async function keepAwake() {
   try {
     if (awake && !wakeLock && "wakeLock" in navigator && document.visibilityState === "visible") { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
