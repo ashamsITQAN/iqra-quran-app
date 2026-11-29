@@ -319,14 +319,18 @@ body[data-tpi="3"]{--tpo:52%}
 #dock{position:fixed;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));transition:bottom .2s}
 body.ts-on #dock{bottom:calc(64px + env(safe-area-inset-bottom,0px))}   /* the recitation bar stands at the foot: the tools step up above it */
 #dock{z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:8px}   /* the writing runs right to left, so the start is the right edge */
-#dock .dockb{display:inline-flex;align-items:center;gap:7px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer}
-#dock .dockb svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-#dock .dockb svg *{vector-effect:non-scaling-stroke}
-#dock .dockb[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
-@media (min-width:700px){   /* beside the page, in the margin where the quarter and hizb marks stand */
-  #dock{top:50%;bottom:auto;transform:translateY(-50%);right:max(8px,calc((100% - var(--frame,100%)) / 2 - 120px))}
-  body.ts-on #dock{bottom:auto}
-}
+.dockb{display:inline-flex;align-items:center;gap:7px;line-height:1;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+#dock .dockb{box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.dockb svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.dockb svg *{vector-effect:non-scaling-stroke}
+.dockb[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+#dock[hidden]{display:none}
+/* on a wide screen the three tools stand in the top bar, in the same shape as its other tools */
+.bar .dockb{padding:5px 9px;border-radius:8px;background:var(--paper);box-shadow:none}
+@media (max-width:520px){.bar .dockb{padding:4px 5px}}
+.bar .dockb span{display:none}
+.bar .dockb svg{width:23px;height:23px;flex:none}
+@media (max-width:366px){.bar .dockb svg{width:20px;height:20px}}
 @media (pointer:coarse){   /* on a screen one touches they come and go with a tap; with a mouse they stay */
   #dock{opacity:0;pointer-events:none;transition:opacity .16s}
   body.dock-on #dock{opacity:1;pointer-events:auto}
@@ -918,7 +922,17 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 <script>
 (() => {
 const RATIO = 345 / 550, FURN = 32 + 38 + 4;
-let dockOn = false, dockTimer;   // the three floating tools (setDock is further down, and the tour calls it early)
+let dockOn = false, dockTimer;   // the three tools that float on a phone (setDock is further down, and the tour calls it early)
+// A phone has no room for them in the top bar, so there they float over the page at a tap; on a tablet or a computer
+// they stand in the bar with the other tools.
+const phoneTools = matchMedia("(max-width:700px)");
+function placeTools() {
+  const dock = document.getElementById("dock"), bar = document.querySelector("header.bar"), anchor = document.getElementById("sync-chip");
+  const tools = ["me-open", "hifz-open", "ts-go"].map((i) => document.getElementById(i));
+  tools.forEach((b) => { if (phoneTools.matches) dock.append(b); else bar.insertBefore(b, anchor); });
+  dock.hidden = !phoneTools.matches;
+}
+phoneTools.addEventListener("change", placeTools);
 const $ = (s, r = document) => r.querySelector(s);
 // a number as typed, whichever digits the keyboard gives (0-9, ٠-٩, ۰-۹)
 const num = (v) => +String(v).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6f0).replace(/[^0-9]/g, "");
@@ -3606,10 +3620,10 @@ function appTour(tries) {
   if (store.get("apptour", "0") === "1") return;
   if (!spread.querySelector(".art svg g.word") || document.querySelector(".modal.open")) { if (tries < 40) setTimeout(() => appTour(tries + 1), 500); return; }
   const finger = matchMedia("(pointer:coarse)").matches;
-  setDock(true, true);   // the floating tools stand still while they are being shown
+  if (phoneTools.matches) setDock(true, true);   // the floating tools stand still while they are being shown
   tour("apptour", [
     [".art", finger ? "هذا المصحف كما طُبع. اضغط مطوّلًا على آية أو كلمة لتفتح تفسيرها ومحتواها، واسحب لتقليب الصفحات." : "هذا المصحف كما طُبع. انقر آية أو كلمة لتفتح تفسيرها ومحتواها."],
-    ["#dock", finger ? "ثلاثة أزرار تطفو هنا كلما لمست الصفحة لمسة سريعة: مساحتي، وتلقين الحفظ، والتسميع." : "ثلاثة أزرار هنا: مساحتي، وتلقين الحفظ، والتسميع."],
+    ...(phoneTools.matches ? [["#dock", "ثلاثة أزرار تطفو هنا كلما لمست الصفحة لمسة سريعة: مساحتي، وتلقين الحفظ، والتسميع."]] : []),
     ["#me-open", "مساحتي: أكمل من حيث توقفت، وأهدافك ونشاطك وعلاماتك وتعليقاتك."],
     ["#ts-go", "التسميع: اقرأ بصوتك والتطبيق يتابعك ويُظهر ما قرأت."],
     ["#hifz-open", "تلقين الحفظ بالتكرار المتقاطع: يكرّر القارئ المقطع ويصله بما قبله وأنت تردّد."],
@@ -3620,8 +3634,9 @@ function appTour(tries) {
     ["[data-pnum]", "رقم الصفحة: اضغطه لمحتوى الصفحة كلها، واسم السورة أعلى الصفحة لمحتوى السورة."],
   ]);
 }
+placeTools();   // the three tools find their place before anything else is drawn
 appTour(0);
-if (matchMedia("(pointer:coarse)").matches) setDock(true);   // the tools show themselves once at the start, so a reader knows where they are
+if (matchMedia("(pointer:coarse)").matches && phoneTools.matches) setDock(true);   // the tools show themselves once at the start, so a reader knows where they are
 $("#tour-app").addEventListener("click", () => { store.set("apptour", "0"); close(); appTour(0); });
 $("#tour-ts").addEventListener("click", () => { store.set("tstour", "0"); close(); if (FOL.on) folStop(); folStart(); });
 // Keep the screen on while reading: asked of the system while the app is in view, and again each time it comes back into view.
