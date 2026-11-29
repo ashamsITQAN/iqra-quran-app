@@ -2592,15 +2592,17 @@ async function recitationCard(p) {
   [["0.75", "٠٫٧٥×"], ["1", "١×"], ["1.25", "١٫٢٥×"], ["1.5", "١٫٥×"]].forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; o.selected = v === store.get("lspeed", "1"); psel.append(o); });
   psel.addEventListener("change", () => store.set("lspeed", psel.value));
   pace.append(plab, psel);
-  const btn = (label, fn, main, off) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (main ? " main" : ""); b.textContent = label; b.disabled = !!off; b.addEventListener("click", fn); row.append(b); };
+  const btn = (label, fn, main, off, why) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (main ? " main" : ""); b.textContent = label; b.disabled = !!off; if (why) b.title = why; b.addEventListener("click", fn); row.append(b); };
   const s = ctx.surah, n = meta.surahs[s].ayahs, off = !rec.timed;
   const listen = (from, to) => { close(); startSession({ ...hz, surah: s, from, to, mode: "listen", hide: false, listen: true }); };
   if (p.level === "ayah") {
     const a = +ctx.ayah.split(":")[1];
     btn("استمع إلى الآية", () => listen(a, a), !off, off);
-    if (a < n) btn("استمع من هنا إلى آخر السورة", () => listen(a, n), false, off);   // (at the last ayah it would be the ayah alone)
+    // At the last ayah of the surah there is nothing after it: "from here to the end" and "memorise from here" stay, disabled, and say why.
+    const last = a >= n, lastWhy = last ? "هذه آخر آية في السورة." : "";
+    btn("استمع من هنا إلى آخر السورة", () => listen(a, n), false, off || last, lastWhy);
     btn("استمع إلى السورة كاملة", () => listen(1, n), off);
-    btn("احفظ ابتداءً من هذه الآية", () => openHifz({ surah: s, from: a, to: Math.min(n, a + 4) }), false, off);
+    btn("احفظ ابتداءً من هذه الآية", () => openHifz({ surah: s, from: a, to: Math.min(n, a + 4) }), false, off || last, lastWhy);
   } else {
     btn("استمع إلى السورة", () => listen(1, n), true);
     btn("احفظ من هذه السورة", () => openHifz({ surah: s, from: 1, to: Math.min(n, 5) }), false, off);
@@ -3526,6 +3528,9 @@ function folPaint(move) {
    recording on this device when the reader chose that. */
 let mic = null;
 async function micOpen() {
+  // Automated tests only (a browser under automation, with window.__iqraFeed set): recorded audio stands in for the microphone
+  // and goes through the same path, in the same blocks; nothing of this runs for a reader.
+  if (navigator.webdriver && window.__iqraFeed) return feedOpen(window.__iqraFeed);
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false } }); }
   catch (e) { throw Object.assign(new Error("mic"), { code: e && e.name === "NotFoundError" ? "microphone_unavailable" : "microphone_denied" }); }
@@ -3534,18 +3539,26 @@ async function micOpen() {
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
   const node = new AudioWorkletNode(ctx, "iqra-tap"), mute = ctx.createGain(); mute.gain.value = 0; src.connect(node); node.connect(mute); mute.connect(ctx.destination);
   const m = { stream, ctx, node, rate: ctx.sampleRate, queue: [], sink: null, level: 0, quietMs: 0, spoke: false, rec: null, parts: [] };
-  node.port.onmessage = (e) => {
-    const b = e.data; let sum = 0; for (let k = 0; k < b.length; k++) sum += b[k] * b[k];
-    const rms = Math.sqrt(sum / b.length); m.level = Math.max(m.level * 0.997, rms);
-    if (rms < Math.max(0.004, m.level * 0.1)) m.quietMs += (b.length / m.rate) * 1000; else { m.quietMs = 0; m.spoke = true; m.loudAt = performance.now(); }
-    if (m.sink) m.sink.push(b); else if (m.queue.length < 400) m.queue.push(b);
-  };
+  node.port.onmessage = (e) => micTap(m, e.data);
   if (tsRec && window.MediaRecorder) { try { const ty = REC_TYPES.find((t) => MediaRecorder.isTypeSupported(t)); m.rec = new MediaRecorder(stream, { ...(ty ? { mimeType: ty } : {}), audioBitsPerSecond: REC_RATE }); m.rec.ondataavailable = (e) => { if (e.data && e.data.size) m.parts.push(e.data); }; m.rec.start(1000); } catch (e) { m.rec = null; } }
+  return m;
+}
+function micTap(m, b) {   // one block of 2048 samples from the microphone
+  let sum = 0; for (let k = 0; k < b.length; k++) sum += b[k] * b[k];
+  const rms = Math.sqrt(sum / b.length); m.level = Math.max(m.level * 0.997, rms);
+  if (rms < Math.max(0.004, m.level * 0.1)) m.quietMs += (b.length / m.rate) * 1000; else { m.quietMs = 0; m.spoke = true; m.loudAt = performance.now(); }
+  if (m.sink) m.sink.push(b); else if (m.queue.length < 400) m.queue.push(b);
+}
+function feedOpen(f) {   // tests: f = { samples: Float32Array, rate, speed }; blocks are fed at speed times real time, then silence
+  const m = { stream: null, ctx: null, node: null, rate: f.rate, queue: [], sink: null, level: 0, quietMs: 0, spoke: false, rec: null, parts: [] }, n = 2048, step = (n / f.rate) * 1000 / (f.speed || 1);
+  let at = 0; f.done = false;
+  m.timer = setInterval(() => { const b = at < f.samples.length ? f.samples.slice(at, at + n) : new Float32Array(n); if (b.length < n) { const z = new Float32Array(n); z.set(b); micTap(m, z); } else micTap(m, b); at += n; if (at >= f.samples.length) f.done = true; }, step);
   return m;
 }
 async function micClose(id) {
   const m = mic; mic = null; if (!m) return;
   if (m.rec) { await new Promise((res) => { m.rec.onstop = res; try { m.rec.stop(); } catch (e) { res(); } }); if (id && m.parts.length) recPut(id, new Blob(m.parts, { type: m.rec.mimeType || "audio/webm" })).catch(() => {}); }
+  if (m.timer) clearInterval(m.timer);
   try { m.node.disconnect(); m.stream.getTracks().forEach((t) => t.stop()); await m.ctx.close(); } catch (e) {}
 }
 // recordings live in the browser's own database on this device, one per session: an m4a file (AAC) where the browser can
