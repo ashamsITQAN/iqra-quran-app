@@ -408,9 +408,9 @@ body.kb .modal{top:calc(var(--vvt,0px) + var(--vvh,100vh) / 2);max-height:calc(v
 .tsg{margin:0;padding-inline-start:22px;line-height:1.9}.tsg li{margin-bottom:6px}
 #ts-prog{position:absolute;inset-inline:0;bottom:0;width:100%;height:4px;accent-color:var(--accent)}
 #ts-go[aria-pressed="true"]{background:var(--accent);color:var(--panel);border-color:var(--accent)}
-body.ts-on.ts-hide .art svg g.word:not(.rd):not(.hint) path{opacity:0}
+body.ts-on.ts-hide .art svg g.word:not(.rd):not(.hint):not(.pre) path{opacity:0}   /* .pre: before where the reading began, left in sight (Ahmad) */
 body.ts-on.ts-hide .art svg g.word.hint .hit{fill:var(--tint-strong)}   /* the prompted word, for a moment */
-body.ts-on.ts-nomark .art svg g.ayah-mark:not(.rdm){opacity:0}
+body.ts-on.ts-nomark .art svg g.ayah-mark:not(.rdm):not(.pre){opacity:0}
 body.ts-on:not(.ts-hide) .art svg g.ayah-fragment.rda g.word .hit,body.ts-on:not(.ts-hide) .art svg g.ayah-mark.rda .hit{fill:var(--tint)}   /* words shown: what has been read is tinted, the word reached more strongly */
 body.ts-on:not(.ts-hide) .art svg g.word.rdnow .hit{fill:var(--tint-strong)}
 body.ts-on .art svg g.word.fb path{fill:var(--gharib)}body.ts-on .art svg g.word.fb .hit{fill:var(--tint-strong)}   /* a place to look at again */
@@ -986,6 +986,7 @@ const phoneTools = matchMedia("(max-width:700px)");
 function placeTools() {
   const dock = document.getElementById("dock"), bar = document.querySelector("header.bar"), anchor = document.getElementById("sync-chip"), find = document.getElementById("find-open");
   ["me-open", "hifz-open", "ts-go"].forEach((i) => bar.insertBefore(document.getElementById(i), anchor));
+  bar.insertBefore(document.getElementById("full-open"), document.getElementById("me-open"));   // full screen stands first, at the right end (Ahmad)
   if (phoneTools.matches) { dock.append(find); find.className = "dockb"; }
   else { bar.insertBefore(find, document.getElementById("theme-go")); find.className = "btn ico findp"; }
   dock.hidden = !phoneTools.matches;
@@ -3483,10 +3484,15 @@ function tsClasses() { document.body.classList.toggle("ts-hide", tsHide); docume
 tsClasses();
 function folPaint(move) {
   if (!FOL.on) return;
-  spread.querySelectorAll(".art svg g.ayah-mark").forEach((m) => { const r = FOL.done.get(m.dataset.ayahKey); m.classList.toggle("rdm", !!r && FOL.full.has(m.dataset.ayahKey)); });
+  // Where the reading began (the first ayah reached, from its first word read): what comes before it on the page is
+  // not part of this reading, so with the words hidden it stays in sight rather than leaving the page blank above.
+  if (FOL.rows && FOL.ixOf !== FOL.rows) { FOL.ix = new Map(FOL.rows.map((r, i) => [r[0] + ":" + r[1], i])); FOL.ixOf = FOL.rows; }
+  const g1 = FOL.g1, w1 = g1 != null && FOL.rows ? (FOL.done.get(FOL.rows[g1][0] + ":" + FOL.rows[g1][1]) || [1])[0] : 0;
+  const before = (ak, num) => { if (g1 == null || !FOL.ix) return false; const g = FOL.ix.get(ak); return g != null && (g < g1 || (g === g1 && num < w1)); };
+  spread.querySelectorAll(".art svg g.ayah-mark").forEach((m) => { const r = FOL.done.get(m.dataset.ayahKey); m.classList.toggle("rdm", !!r && FOL.full.has(m.dataset.ayahKey)); m.classList.toggle("pre", before(m.dataset.ayahKey, Infinity)); });
   spread.querySelectorAll(".art svg g.word").forEach((w) => {
     const k = w.dataset.wordKey, i = k.lastIndexOf(":"), r = FOL.done.get(k.slice(0, i)), num = +k.slice(i + 1);
-    w.classList.toggle("rd", !!r && num >= r[0] && num <= r[1]); w.classList.toggle("rdnow", k === FOL.now);
+    w.classList.toggle("rd", !!r && num >= r[0] && num <= r[1]); w.classList.toggle("rdnow", k === FOL.now); w.classList.toggle("pre", before(k.slice(0, i), num));
   });
   const nowAyah = FOL.now ? FOL.now.slice(0, FOL.now.lastIndexOf(":")) : "";   // the ayah that holds the word reached
   spread.querySelectorAll(".art svg g.ayah-fragment,.art svg g.ayah-mark").forEach((f) => f.classList.toggle("rda", !!nowAyah && f.dataset.ayahKey === nowAyah));
@@ -3672,7 +3678,7 @@ async function folStart() {
 }
 function folStop() {
   FOL.on = false; if (qlSession && FOL.take && !FOL.take.fin) { if (tsDev) qlSession.cancel().catch(() => {}); else takeEnd(true); } FOL.away = null; $("#ts-bar").classList.remove("away"); document.body.classList.remove("ts-on"); $("#ts-go").setAttribute("aria-pressed", "false"); $("#ts-bar").hidden = true; $("#ts-bar").classList.remove("live");
-  spread.querySelectorAll(".art svg g.word.rd,.art svg g.word.rdnow,.art svg g.word.fb").forEach((w) => w.classList.remove("rd", "rdnow", "fb")); spread.querySelectorAll(".rda").forEach((f) => f.classList.remove("rda"));
+  spread.querySelectorAll(".art svg g.word.rd,.art svg g.word.rdnow,.art svg g.word.fb,.art svg .pre").forEach((w) => w.classList.remove("rd", "rdnow", "fb", "pre")); spread.querySelectorAll(".rda").forEach((f) => f.classList.remove("rda"));
 }
 $("#ts-go").addEventListener("click", folStart);
 $("#ts-begin").addEventListener("click", () => { if (FOL.on && qlModel && !qlSession) { FOL.done = new Map(); FOL.now = ""; FOL.g1 = FOL.g2 = null; folPaint(false); folTake(); } });   // the microphone needs a tap
