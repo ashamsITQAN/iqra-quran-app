@@ -1229,10 +1229,20 @@ async function markGharib(n, svg) {
       nums.forEach((w) => { const g = svg.querySelector(`g.word[data-word-key="${ayah}:${w}"]`); if (g) g.classList.add("gh"); });
     });
   }
-  // The first time coloured words are on screen (the gharib is on by default): say why they are coloured and where to change it.
-  if (store.get("ghtip", "0") !== "1" && store.get("apptour", "0") === "1" && svg.querySelector("g.word.gh")) setTimeout(() => {
-    const finger = matchMedia("(pointer:coarse)").matches;
-    tour("ghtip", [["g.word.gh", `الكلمات الملوّنة بالأحمر هي «الغريب»: كلمات قد يخفى معناها على القارئ. معانيها في نافذة الآية، ${finger ? "اضغط مطوّلًا على الآية" : "انقر على الآية"} لتفتحها. وتستطيع إيقاف هذا التلوين أو تغييره إلى المتشابهات أو القراءات من الإعدادات ← المظهر والتلوين ← «تمييز الكلمات».`]]);
+  markTip(svg, "gh");
+}
+// The first time each kind of coloured words is on screen: say why they are coloured and where to change it.
+const MARK_TIPS = {
+  gh: ["ghtip", (tap) => `الكلمات الملوّنة بالأحمر هي «الغريب»: كلمات قد يخفى معناها على القارئ. معانيها في نافذة الآية، ${tap} على الآية لتفتحها.`],
+  mt: ["mttip", (tap) => `العبارات الملوّنة بالأزرق هي «المتشابهات»: عبارات تتكرر بلفظ قريب في مواضع أخرى من القرآن، يخلط بينها الحافظ. ${tap} على العبارة لترى مواضعها الأخرى والفرق بينها.`],
+  qr: ["qrtip", (tap) => `الكلمات الملوّنة بالبنفسجي هي مواضع الخلاف بين القراءات: قرأها بعض القرّاء بوجه غير قراءة حفص التي في هذا المصحف. ${tap} على الكلمة لترى أوجه الخلاف ومن قرأ بكل وجه.`],
+};
+function markTip(svg, cls) {
+  const [key, text] = MARK_TIPS[cls];
+  if (store.get(key, "0") === "1" || store.get("apptour", "0") !== "1" || !svg.querySelector("g.word." + cls)) return;
+  setTimeout(() => {
+    const tap = matchMedia("(pointer:coarse)").matches ? "اضغط مطوّلًا" : "انقر";
+    tour(key, [["g.word." + cls, text(tap) + " وتستطيع إيقاف هذا التلوين أو اختيار غيره (الغريب أو المتشابهات أو القراءات) من الإعدادات ← المظهر والتلوين ← «تمييز الكلمات»."]]);
   }, 700);
 }
 /* Similar phrases (mutashabihat): phrases that recur in other ayahs, from the QUL export converted at build time. */
@@ -1258,6 +1268,7 @@ async function markMut(svg) {
       g.classList.add("mt");
     }
   }));
+  markTip(svg, "mt");
 }
 function remarkMut() { spread.querySelectorAll(".page[data-page] .art svg").forEach((svg) => markMut(svg)); }
 // The phrases of an ayah, with every other place each occurs; the ones holding the tapped word come first.
@@ -1950,6 +1961,7 @@ async function markQir(svg) {
       g.classList.add("qr");
     });
   }));
+  if (svg.isConnected && showQir) markTip(svg, "qr");
   // Ayahs not in the index are read live; the pages ahead (and the one behind) are read in advance so turning stays quick.
   const n = +(svg.closest(".page") || { dataset: {} }).dataset.page, seen = markQir.seen || (markQir.seen = new Set());
   if (n && (!idx || idx.missing.size)) [n + 1, n + 2, n + 3, n - 1].forEach(async (pg) => {
@@ -2822,7 +2834,7 @@ function mergeMine(d, fromFile) {
   return n;
 }
 // The settings go into the copy too (not sign-ins, keys, caches or what belongs to one device's link with Drive).
-const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|recbk-sig|recentq|surah-api|page|apptour|tstour|ghtip|notetour|settour-.*|hzguide|presshint|author-asked)$/;
+const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|recbk-sig|recentq|surah-api|page|apptour|tstour|ghtip|mttip|qrtip|notetour|settour-.*|hzguide|presshint|author-asked)$/;
 function prefsOut() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("iqra-") && !PREF_SKIP.test(k.slice(5))) o[k.slice(5)] = localStorage.getItem(k); } } catch (e) {} return o; }
 const exportObj = () => ({ app: "iqra-quran-app", version: 1, exported: new Date().toISOString(), marks: rawMarks, notes: rawNotes, activity: rawAct, prefs: prefsOut() });
 function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
@@ -3796,7 +3808,7 @@ function appTour(tries) {
 placeTools();   // the three tools find their place before anything else is drawn
 appTour(0);
 if (matchMedia("(pointer:coarse)").matches && phoneTools.matches) setDock(true);   // the tools show themselves once at the start, so a reader knows where they are
-$("#tour-app").addEventListener("click", () => { ["apptour", "ghtip", "notetour", ...Object.keys(SET_TOURS).map((k) => "settour-" + k)].forEach((k) => store.set(k, "0")); close(); appTour(0); });
+$("#tour-app").addEventListener("click", () => { ["apptour", "ghtip", "mttip", "qrtip", "notetour", ...Object.keys(SET_TOURS).map((k) => "settour-" + k)].forEach((k) => store.set(k, "0")); close(); appTour(0); });
 $("#tour-ts").addEventListener("click", () => { store.set("tstour", "0"); close(); if (FOL.on) folStop(); folStart(); });
 // Keep the screen on while reading: asked of the system while the app is in view, and again each time it comes back into view.
 let awake = store.get("awake", "1") === "1", wakeLock = null;   // on unless the reader turns it off
