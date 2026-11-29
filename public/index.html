@@ -518,8 +518,6 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ayah-block g.word.sel path{fill:var(--accent)}
 @media (hover:hover){.ayah-block.pick g.word:hover .hit{fill:var(--tint)}}
 .tabs[hidden],.subtabs[hidden]{display:none}
-#set-tabs .s{display:none}
-@media (max-width:520px){#set-tabs .l{display:none}#set-tabs .s{display:inline}#set-tabs{padding:0 6px}#set-tabs button{padding:8px 9px}}   /* a phone: short names so the five tabs fit without sideways scrolling */
 #set-sub{flex-wrap:wrap;gap:1px;background:var(--line)}#settings #set-sub{padding-top:0;margin-top:0;border-top:1px solid var(--line)}#set-sub button{flex:1 0 auto;border:0}   /* six kinds: they wrap to a second row on a phone, with thin lines between */
 #off-tip{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 10px;background:var(--paper)}
 #off-tip[hidden]{display:none}
@@ -675,7 +673,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <button class="sh-close" id="set-close" type="button" aria-label="إغلاق الإعدادات">×</button>
   </div>
   <div class="tabs" id="set-tabs" role="tablist">
-    <button type="button" role="tab" data-v="mushaf"><span class="l">عرض المصحف</span><span class="s">المصحف</span></button><button type="button" role="tab" data-v="look"><span class="l">المظهر والتلوين</span><span class="s">المظهر</span></button><button type="button" role="tab" data-v="recite"><span class="l">التسميع والتلاوة</span><span class="s">التسميع</span></button><button type="button" role="tab" data-v="content">المحتوى</button><button type="button" role="tab" data-v="mine">بياناتي</button>
+    <button type="button" role="tab" data-v="mushaf">عرض المصحف</button><button type="button" role="tab" data-v="look">المظهر والتلوين</button><button type="button" role="tab" data-v="recite">التسميع والتلاوة</button><button type="button" role="tab" data-v="content">المحتوى</button><button type="button" role="tab" data-v="mine">بياناتي</button>
   </div>
   <div class="sh-body" id="set-mine" hidden>
     <div class="opt"><h3><label for="set-author">اسمي في التعليقات التي أنشرها</label></h3><input id="set-author" type="text" dir="auto" maxlength="60" autocomplete="name" placeholder="اكتب اسمك" style="flex:0 1 220px;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit"></div>
