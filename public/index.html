@@ -3549,7 +3549,8 @@ function folHeard(d) {   // one chunk of the take: the settled units so far
       // A skip ahead: the reading clearly goes on at an ayah one or two after the one being read, in the same surah. The
       // nearest place forward is taken; the ayat passed over stay unshown and the reader is told which.
       else if (hit && hit.from > FOL.pos && (since.length >= 30 || d.isFinal) && folAhead(hit.from)) { const p0 = FOL.pos; FOL.heardFrom = hit.from; FOL.pos = hit.pos; FOL.from = hit.from; FOL.away = null; $("#ts-bar").classList.remove("away"); $("#ts-jump").hidden = true; FOL.bad = 0; folSkipped(p0); FOL.from = hit.from; }
-      else { if (hit && FOL.ug[hit.pos - 1] !== 0 && (!FOL.away.hit || FOL.ug[FOL.away.hit.pos - 1] !== FOL.ug[hit.pos - 1])) folAway(hit); return; }
+      else if (hit && hit.from > FOL.pos && folAhead(hit.from)) return;   // a skip ahead not yet clear: wait for more of it, silently
+      else { if (hit && FOL.ug[hit.pos - 1] !== 0 && (!FOL.away.hit || FOL.ug[FOL.away.hit.pos - 1] !== FOL.ug[hit.pos - 1])) folAway(hit); else if (!FOL.away.shown && since.length >= 24) folAway(undefined); return; }
     }
     folReveal(); return;
   } else {
@@ -3577,7 +3578,9 @@ function folHeard(d) {   // one chunk of the take: the settled units so far
   }
   if ((FOL.bad += 1) >= 4) {
     if ((FOL.walked || 0) < 24) { FOL.pos = null; FOL.cut = Math.max(0, H.length - 14); return; }   // hardly begun: find the place afresh
-    FOL.away = { cut: Math.max(0, H.length - 14), hit: null }; folAway(undefined); return;
+    // Off the place: the reader is told only once the evidence holds (below), not on the newest sounds alone; a return to the
+    // place, a skip or a step back found in the meantime goes on with no alert.
+    FOL.away = { cut: Math.max(0, H.length - 14), hit: null, shown: false }; if (FOL.take) FOL.take.away = true; return;
   }
   if (FOL.bad >= 2) folHint();   // the reading does not go on from the place: prompt the next word
 }
@@ -3596,7 +3599,8 @@ if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), fo
 const folName = (g) => `${surahName(FOL.rows[g][0])}، الآية ${ar(FOL.rows[g][1])}`;
 function folAway(hit) {   // null: back on track; undefined: off the place, the other place not known yet; else the other place
   const bar = $("#ts-bar"), jump = $("#ts-jump");
-  if (hit === null) { FOL.away = null; bar.classList.remove("away"); jump.hidden = true; tsSay("أتابعك. تظهر الكلمات كلما قرأتها."); return; }
+  if (hit === null) { const was = FOL.away && FOL.away.shown; FOL.away = null; bar.classList.remove("away"); jump.hidden = true; if (was) tsSay("أتابعك. تظهر الكلمات كلما قرأتها."); return; }
+  if (FOL.away) FOL.away.shown = true;
   const here = folName(FOL.ug[Math.min(FOL.n - 1, FOL.pos)]);   // the ayah to go on from
   if (FOL.take) FOL.take.away = true;
   folHint();
@@ -3722,7 +3726,9 @@ async function folJudge(tk, heads) {
       const u = await ref.units(FOL.rows[g][0], FOL.rows[g][1]), extra = Math.max(0, u.wordCount - FOL.rows[g][3].length);
       if (units.length) { units.push(FOL.bar); words.push(base - 1); }
       u.units.forEach((id, k) => { units.push(id); words.push(base + u.words[k]); });
-      for (let w = 0; w < u.wordCount; w++) owner.push({ g, key: FOL.rows[g][0] + ":" + FOL.rows[g][1] + ":" + (Math.max(0, w - extra) + 1), text: FOL.rows[g][3][Math.max(0, w - extra)], joined: g < g2 && w === u.wordCount - 1 });
+      // (a word that carries a stop mark may be read with its stop, its ending changed: a correct reading, as at the end of
+      //  an ayah joined to the next, so no flag is shown inside it. Measured: 10 of the 11 flags on professional recitation)
+      for (let w = 0; w < u.wordCount; w++) { const text = FOL.rows[g][3][Math.max(0, w - extra)] || ""; owner.push({ g, key: FOL.rows[g][0] + ":" + FOL.rows[g][1] + ":" + (Math.max(0, w - extra) + 1), text, joined: (g < g2 && w === u.wordCount - 1) || /[\u06d6-\u06dc]/.test(text) }); }
       base += u.wordCount;
     }
     const hs = {}; for (const name of ["log_probs", "inter1_log_probs", "timing_log_probs", "attr_qalqalah", "gem"]) { const h = heads.get(name); if (!h) return; hs[name] = { frames: h.frames, classes: h.classes, values: Float32Array.from(h.values) }; }

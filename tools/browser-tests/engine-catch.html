@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>engine bench</title>
+<script src="/engine.js"></script>
+<script>
+// One ayah per take (EveryAyah file, unchanged), the documented engine on the true units (false flags) and on units with
+// one planted change (catches): Quran Lab's "mutated" cases, made here on professional recitations.
+window.bench = async (key, items) => {
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://web.quranlab.ai/4/loader.js'; s.crossOrigin = 'anonymous'; s.onload = res; s.onerror = rej; document.head.append(s); });
+  const client = await QuranLab.TajweedClient.create({ key }), model = await client.model();
+  if (model.reference && model.reference.fetch) await model.reference.fetch();
+  const cal = JSON.parse(model.calibration.text), context = (await client.diagnose()).context || model.defaultContext;
+  const HEADS = ['log_probs', 'inter1_log_probs', 'timing_log_probs', 'attr_qalqalah', 'gem'], ac = new OfflineAudioContext(1, 1, 44100), out = [];
+  const BAR = 1, rowsP = fetch('/data/search.json').then((r) => r.json()), STOP = /[\u06d6-\u06dc]/;
+  for (const it of items) {
+    const buf = await (await fetch('/__audio/' + it.file)).arrayBuffer(), pcm = (await ac.decodeAudioData(buf)).getChannelData(0);
+    const ses = model.session({ sampleRate: 44100, context, heads: HEADS });
+    const drain = (async () => { for await (const c of ses.chunks) {} })();
+    for (let i = 0; i < pcm.length; i += 16384) ses.push(pcm.slice(i, i + 16384));
+    const heads = await ses.finish(); await drain.catch(() => {});
+    const hs = {}; for (const n of HEADS) { const h = heads.get(n); hs[n] = { frames: h.frames, classes: h.classes, values: Float32Array.from(h.values) }; }
+    const ref = await model.reference.units(it.s, it.a), units = Array.from(ref.units), words = Array.from(ref.words);
+    const txt = (await rowsP).find((r) => r[0] === it.s && r[1] === it.a)[3], extra = Math.max(0, ref.wordCount - txt.length), stopW = (w) => STOP.test(txt[Math.max(0, w - extra)] || '');
+    const run = (u) => TajweedEngine.run({ heads: hs, calibration: cal, context, units: u, words, sets: ['strict'] });
+    const flagsOf = (r, filt) => { const f = []; r.sites.forEach((st) => { const c = st.flagged.strict.site_class; if (c && !(filt && stopW(st.word))) f.push({ i: st.i, n: st.window.length, cls: c, word: st.word }); }); r.words.forEach((w, k) => { if (w.flagged && w.flagged.strict && !(filt && stopW(k))) f.push({ word: k, cls: 'word' }); }); return f; };
+    const base = run(units), baseFlags = flagsOf(base), baseF = flagsOf(base, true);
+    // positions in the path (units without bars) and their index in units
+    const P = []; units.forEach((id, k) => { if (id !== BAR) P.push(k); });
+    const pick = (pred) => { const c = P.map((k, p) => [p, k]).filter(([p, k]) => pred(units[k])); if (!c.length) return []; const n = Math.min(3, c.length), r = []; for (let j = 0; j < n; j++) r.push(c[Math.floor(((j + 0.5) * c.length) / n)]); return r; };
+    const muts = [
+      ...pick((id) => id >= 31 && id <= 33).map(([p, k]) => ({ type: 'vowel_sub', p, k, to: 31 + ((units[k] - 31 + 1) % 3) })),
+      ...pick((id) => id >= 34 && id <= 36).map(([p, k]) => ({ type: 'long_to_short', p, k, to: units[k] - 3 })),
+      ...pick((id) => id >= 2 && id <= 29).map(([p, k]) => ({ type: 'cons_sub', p, k, to: ((units[k] - 2 + 7) % 28) + 2 })),
+    ];
+    const res = [];
+    for (const m of muts) {
+      const u = units.slice(); u[m.k] = m.to; const rr = run(u), f = flagsOf(rr), ff = flagsOf(rr, true), word = words[m.k];
+      const hitIn = (fl) => fl.some((x) => x.i != null && m.p >= x.i && m.p < x.i + x.n) || fl.some((x) => x.cls === 'word' && x.word === word);
+      const atSite = f.some((x) => x.i != null && m.p >= x.i && m.p < x.i + x.n), atWord = f.some((x) => x.cls === 'word' && x.word === word);
+      const other = f.filter((x) => !(x.i != null && m.p >= x.i && m.p < x.i + x.n) && !(x.cls === 'word' && x.word === word) && !baseFlags.some((b) => b.i === x.i && b.cls === x.cls && b.word === x.word)).length;
+      res.push({ type: m.type, caught: atSite || atWord, caughtF: hitIn(ff), stopWord: stopW(word), other });
+    }
+    out.push({ file: it.file, sites: base.sites.length, words: ref.wordCount, baseFlags: baseFlags.map((f) => f.cls + '@w' + (f.word + 1)), baseF: baseF.map((f) => f.cls + '@w' + (f.word + 1)), muts: res });
+    console.log('done', it.file);
+  }
+  return out;
+};
+</script>
