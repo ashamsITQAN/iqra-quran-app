@@ -1309,19 +1309,40 @@ function decorate(svg) {
 function fitPage(svg, art, room) {
   const inv = DOMMatrix.fromMatrix(svg.getScreenCTM()).inverse();
   const box = (el) => { const r = el.getBoundingClientRect(), a = new DOMPoint(r.left, r.top).matrixTransform(inv), b = new DOMPoint(r.right, r.bottom).matrixTransform(inv); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, cy: (a.y + b.y) / 2, w: b.x - a.x, h: b.y - a.y }; };
-  const lines = [...svg.querySelectorAll("g.line")].map((el) => ({ el, n: +el.dataset.line, b: box(el) })).filter((L) => L.b.w > 0).sort((a, b) => a.n - b.n);
+  // A line is measured by its words alone: a sajdah or hizb mark drawn inside it reaches far above the writing and
+  // would drag the line's middle up with it, and the middle is what says how far the line travels.
+  const lineBox = (el) => {
+    const ws = [...el.querySelectorAll("g.word")]; if (!ws.length) return box(el);
+    const bs = ws.map(box), x0 = Math.min(...bs.map((b) => b.x0)), x1 = Math.max(...bs.map((b) => b.x1)), y0 = Math.min(...bs.map((b) => b.y0)), y1 = Math.max(...bs.map((b) => b.y1));
+    return { x0, y0, x1, y1, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+  };
+  const lines = [...svg.querySelectorAll("g.line")].map((el) => ({ el, n: +el.dataset.line, b: lineBox(el), whole: box(el) })).filter((L) => L.b.w > 0).sort((a, b) => a.n - b.n);
   if (!lines.length) return;
   const marks = [...svg.querySelectorAll("g.ayah-mark,g.division-mark,g.sajdah-mark path")].map((el) => ({ el, b: box(el) })).filter((t) => t.b.w > 0);
-  const freeMarks = marks.filter((t) => !t.el.closest("g.line"));   // a mark drawn inside a line already travels with it; moving it again would tear it from its place
-  const all = lines.concat(marks), x0 = Math.min(...all.map((t) => t.b.x0)), x1 = Math.max(...all.map((t) => t.b.x1)), y0 = Math.min(...all.map((t) => t.b.y0)), y1 = Math.max(...all.map((t) => t.b.y1));
+  const byEl = new Map(lines.map((L) => [L.el, L]));
+  const all = lines.map((L) => ({ b: L.whole })).concat(marks), x0 = Math.min(...all.map((t) => t.b.x0)), x1 = Math.max(...all.map((t) => t.b.x1)), y0 = Math.min(...all.map((t) => t.b.y0)), y1 = Math.max(...all.map((t) => t.b.y1));
   const padX = 3.5, padY = 5, W = x1 - x0 + 2 * padX, s = art.clientWidth / W;   // screen px per drawing unit once the margins are trimmed
   const first = lines[0], last = lines[lines.length - 1], span = last.b.cy - first.b.cy;
   let H = y1 - y0 + 2 * padY, f = 1;
   // only a full page is spread; a short one (the Fatiha, the last pages) keeps its printed spacing
   if (lines.length >= 12 && span > 0 && H * s < room) { f = Math.min(1.6, 1 + (room / s - H) / span); H += span * (f - 1); }
   if (f > 1.002) {
-    const dy = (cy) => (cy - first.b.cy) * (f - 1), moves = lines.map((L) => [L.el, dy(L.b.cy)]);
-    freeMarks.forEach((t) => { const L = lines.reduce((best, x) => (Math.abs(x.b.cy - t.b.cy) < Math.abs(best.b.cy - t.b.cy) ? x : best), first); moves.push([t.el, dy(L.b.cy)]); });
+    const dy = (cy) => (cy - first.b.cy) * (f - 1), moves = lines.map((L) => [L.el, dy(L.b.cy)]), lh = span / Math.max(1, lines.length - 1);
+    // Every mark belongs to one line of writing: the one it overlaps, else the one just beneath it (an overline sits
+    // above its words), else the nearest. A mark drawn inside another line (the sajdah's rule is inside the line where
+    // the sajdah falls, though it is drawn over an earlier line) is moved by the difference between the two.
+    const lineFor = (t) => {
+      const over = (x) => Math.min(x.b.y1, t.b.y1) - Math.max(x.b.y0, t.b.y0);
+      const hit = lines.reduce((a, x) => (over(x) > over(a) ? x : a), first);
+      if (over(hit) > 0) return hit;
+      const below = lines.filter((x) => x.b.y0 >= t.b.y1 - 0.5).sort((a, b) => a.b.y0 - b.b.y0)[0];
+      if (below && below.b.y0 - t.b.y1 < 0.9 * lh) return below;
+      return lines.reduce((a, x) => (Math.abs(x.b.cy - t.b.cy) < Math.abs(a.b.cy - t.b.cy) ? x : a), first);
+    };
+    marks.forEach((t) => {
+      const host = t.el.closest("g.line"), hl = host && byEl.get(host), d = dy(lineFor(t).b.cy) - (hl ? dy(hl.b.cy) : 0);
+      if (Math.abs(d) > 0.01) moves.push([t.el, d]);
+    });
     moves.forEach(([el, d]) => {
       const P = inv.multiply(DOMMatrix.fromMatrix(el.parentNode.getScreenCTM())), M = P.inverse().multiply(new DOMMatrix().translate(0, d)).multiply(P);
       el.setAttribute("transform", `matrix(${[M.a, M.b, M.c, M.d, M.e, M.f].map((v) => +v.toFixed(5)).join(" ")}) ` + (el.getAttribute("transform") || ""));
