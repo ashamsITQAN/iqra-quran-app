@@ -3541,7 +3541,10 @@ function folHeard(d) {   // one chunk of the take: the settled units so far
       const hit = folLocate(since, d.isFinal);
       // the same passage: a little further on, or back within the ayah before; further back (a repeat from earlier ayat)
       // only when the reader has gone on with it long enough for it to be clear
-      if (hit && hit.pos < FOL.pos + 70 && (hit.pos > folFloor() || (hit.pos > FOL.pos - 500 && (since.length >= 40 || d.isFinal)))) { FOL.pos = hit.pos; FOL.from = hit.from; folAway(null); FOL.bad = 0; }
+      // (going back: to the ayah before the one being read on a shorter stretch heard, further back only on a longer one)
+      const prevAyah = hit && FOL.ug[Math.max(0, hit.pos - 1)] >= FOL.ug[Math.max(0, FOL.pos - 1)] - 1;   // (the ayah before the last one read)
+      if (hit && hit.pos < FOL.pos && FOL.take) FOL.take.back = true;
+      if (hit && hit.pos < FOL.pos + 70 && (hit.pos > folFloor() || (hit.pos > FOL.pos - 500 && (since.length >= (prevAyah ? 24 : 40) || d.isFinal)))) { FOL.pos = hit.pos; FOL.from = hit.from; folAway(null); FOL.bad = 0; }
       else if (hit && hit.pos > FOL.pos - 500 && hit.pos < FOL.pos + 70) return;
       // A skip ahead: the reading clearly goes on at an ayah one or two after the one being read, in the same surah. The
       // nearest place forward is taken; the ayat passed over stay unshown and the reader is told which.
@@ -3570,7 +3573,7 @@ function folHeard(d) {   // one chunk of the take: the settled units so far
     let tail = null;
     if (sk > H.length - 28) { tail = H.slice(sk); if (tail.length < 5) return; }   // only what came after the basmala is followed
     const p0 = FOL.pos;
-    if (folTrack(H, tail ? Math.min(fresh, tail.length) : fresh, tail)) { FOL.bad = 0; FOL.walked = (FOL.walked || 0) + fresh; folSkipped(p0); folReveal(); return; }
+    if (folTrack(H, tail ? Math.min(fresh, tail.length) : fresh, tail)) { FOL.bad = 0; FOL.walked = (FOL.walked || 0) + fresh; if (FOL.pos < p0 - 2 && FOL.take) FOL.take.back = true; folSkipped(p0); folReveal(); return; }
   }
   if ((FOL.bad += 1) >= 4) {
     if ((FOL.walked || 0) < 24) { FOL.pos = null; FOL.cut = Math.max(0, H.length - 14); return; }   // hardly begun: find the place afresh
@@ -3684,7 +3687,9 @@ const recPut = (id, blob) => recDo("readwrite", (st) => st.put(blob, id)), recGe
 function takeEnd(judge) {   // end the running take here; it is judged only when it holds whole ayat from a start to a stop
   const tk = FOL.take, ses = qlSession; if (!tk || tk.fin || !ses) return;
   const { ug, n } = FOL, edge = (p) => p != null && (p === 0 || p >= n || ug[p] !== ug[p - 1]);
-  tk.endPos = FOL.pos; tk.judge = judge && tsFb && !tk.away && !tk.extra && edge(tk.startPos) && edge(tk.endPos) && tk.endPos > tk.startPos;
+  // (the engine reads a take as the ayat recited once from a start to a stop: a take that went back, to repeat or restart,
+  //  holds some of it twice and is not judged)
+  tk.endPos = FOL.pos; tk.judge = judge && tsFb && !tk.away && !tk.extra && !tk.back && edge(tk.startPos) && edge(tk.endPos) && tk.endPos > tk.startPos;
   if (tk.endPos > (tk.startPos || 0) && tk.startPos != null) { const a = FOL.rows[ug[tk.startPos]], b = FOL.rows[ug[tk.endPos - 1]]; if (a[0] === b[0]) { try { ses.reportRecited(a[0], a[1], b[1]); } catch (e) {} } }
   if (mic) { mic.sink = null; mic.quietMs = 0; mic.spoke = false; }
   tk.fin = ses.finish();
