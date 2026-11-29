@@ -1,3 +1,15 @@
+# تطبيق «اقرأ – القرآن الكريم»
+
+اقرأ `docs/HANDOFF.md` أول كل جلسة: فيه صاحب المشروع وطريقة العمل معه، والبنية، والقرارات وأسبابها، وما ينتظر قراره.
+
+قواعد ثابتة:
+- كلّم أحمد **بالعربية دائمًا**، بلغة بسيطة. ليس مبرمجًا: نفّذ أنت وانشر، ثم أخبره في سطور قليلة بما تغيّر وكيف يراه وما لم يُختبر.
+- لا تعتمد على اللون وحده لحمل معنى في الواجهة؛ أضف شكلًا أو نصًّا.
+- التطبيق كله في `public/index.html`. قبل كل دفع: `node tests/syntax.js` و`node tests/engine.test.js`. الدفع إلى `main` ينشر على GitHub Pages.
+- لا تكتب سرًّا في المستودع (`QURANLAB_KEY`، `ITQAN_API_KEY`، رمز إعداد Quran Lab، سرّ عميل Google).
+- تطبيقات المتاجر لا تُبنى قبل إذنه الصريح.
+- كل حالة تسميع جديدة يلقّنها تُضاف إلى «سجل حالات التسميع» (الرابط في HANDOFF).
+
 <!-- quranlab-sdk:begin -->
 ## Quran Lab SDK
 This project uses Quran Lab's TajweedFormer SDK. Skill: https://sdk.quranlab.ai/skills/quranlab-sdk/SKILL.md, version 3.1.33, installed at .claude/skills/quranlab-sdk/SKILL.md.

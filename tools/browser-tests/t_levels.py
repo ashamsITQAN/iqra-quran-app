@@ -1,0 +1,17 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':1200,'height':820}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.route('**/api.cms.itqan.dev/**',lambda r:r.fulfill(status=404,body='{}'))
+    pg.goto('http://localhost:8767/#p3'); pg.evaluate("localStorage.clear();localStorage.setItem('iqra-mode','2')"); pg.reload(); pg.wait_for_selector('g.word'); pg.wait_for_timeout(900)
+    head=lambda: pg.inner_text('#sh-big')+' | '+','.join(pg.locator('#levels button').all_inner_texts())+' | pressed '+pg.locator('#levels button[aria-pressed="true"]').inner_text()
+    pg.click('.page[data-page="4"] [data-pnum]'); pg.wait_for_timeout(500); print('page tap:',head())
+    pg.locator('#levels button',has_text='الآية').click(); pg.wait_for_timeout(500); print('→ ayah:',head(), '| sel',pg.evaluate("document.querySelector('g.ayah-mark.sel')?.dataset.ayahKey"))
+    pg.locator('#levels button',has_text='السورة').click(); pg.wait_for_timeout(400); print('→ surah:',head())
+    pg.locator('#levels button',has_text='الصفحة').click(); pg.wait_for_timeout(400); pg.click('#nav-next'); pg.wait_for_timeout(1500); print('next page:',head())
+    pg.locator('#levels button',has_text='الآية').click(); pg.wait_for_timeout(500); print('→ ayah:',head()); pg.keyboard.press('Escape')
+    pg.goto('http://localhost:8767/#p2'); pg.reload(); pg.wait_for_selector('g.word'); pg.wait_for_timeout(900)
+    pg.locator('.page[data-page="2"] .banner, .page[data-page="2"] g.surah-name').first.click(force=True); pg.wait_for_timeout(500); print('banner tap:',head())
+    pg.locator('#levels button',has_text='الآية').click(); pg.wait_for_timeout(500); print('→ ayah:',head())
+    pg.locator('#levels button',has_text='السورة').click(); pg.wait_for_timeout(300); pg.click('#nav-next'); pg.wait_for_timeout(1500); print('next surah:',head())
+    pg.locator('#levels button',has_text='الآية').click(); pg.wait_for_timeout(500); print('→ ayah:',head())
+    print(errs); b.close()

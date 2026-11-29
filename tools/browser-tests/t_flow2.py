@@ -1,0 +1,26 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    for (w,h) in [(1200,820),(390,760)]:
+        cx=b.new_context(viewport={'width':w,'height':h}); pg=cx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+        pg.route('**/api.cms.itqan.dev/**',lambda r:r.fulfill(status=404,body='{}'))
+        pg.goto('http://localhost:8767/#p7'); pg.evaluate("localStorage.clear();localStorage.setItem('iqra-touch','ayah')"); pg.reload(); pg.wait_for_selector('g.word .hit'); pg.wait_for_timeout(700)
+        vb=lambda: pg.evaluate("document.querySelector('.art svg').getAttribute('viewBox')")
+        print(w,'print vb',vb())
+        pg.click('#set-open'); pg.wait_for_timeout(200); print('zoom row hidden',not pg.is_visible('#zoom-row'),'mode row',pg.is_visible('#mode-row'))
+        pg.click('#seg-view button[data-v="flow"]'); pg.wait_for_timeout(900); print('flow vb',vb(),'zoom row',pg.is_visible('#zoom-row'),'mode row hidden',not pg.is_visible('#mode-row'),pg.inner_text('#zoom-val'),'|',pg.inner_text('#view-help')[:40])
+        pg.click('#zoom-in'); pg.wait_for_timeout(700); pg.click('#zoom-in'); pg.wait_for_timeout(900); print('after ++',vb(),pg.inner_text('#zoom-val'))
+        pg.screenshot(path=f'/home/claude/tools/flow-set-{w}.png')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        if pg.is_visible('#settings.open .sh-close'): pg.click('#settings.open .sh-close')
+        pg.wait_for_timeout(300)
+        pg.evaluate("document.querySelector('#stage').scrollTop=600"); 
+        w0=pg.locator('g.word[data-word-key="2:40:3"] .hit').first; w0.scroll_into_view_if_needed(); w0.click(); pg.wait_for_timeout(900)
+        print('sheet',pg.evaluate("({open:document.querySelector('#sheet').classList.contains('open'),strips:document.querySelectorAll('#sh-body .ayah-block svg').length,widths:[...document.querySelectorAll('#sh-body .ayah-block svg')].map(s=>Math.round(s.getBoundingClientRect().width)+'x'+Math.round(s.getBoundingClientRect().height)),sel:document.querySelectorAll('.art g.ayah-fragment.sel').length,ink:document.querySelectorAll('#printdoc').length})"))
+        pg.screenshot(path=f'/home/claude/tools/flow-sheet-{w}.png')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        pg.click('#next'); pg.wait_for_timeout(900); print('next: page',pg.evaluate("location.hash"),'scrollTop',pg.evaluate("document.querySelector('#stage').scrollTop"),vb())
+        pg.set_viewport_size({'width':w-60,'height':h}); pg.wait_for_timeout(700); print('resized vb',vb(), 'art',pg.evaluate("document.querySelector('.art').style.height"))
+        pg.click('#set-open'); pg.click('#seg-view button[data-v="print"]'); pg.wait_for_timeout(900); print('back to print',vb(),pg.evaluate("document.querySelector('.art').style.height"))
+        print('errors',errs); cx.close()
+    b.close()

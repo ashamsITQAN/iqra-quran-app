@@ -1,0 +1,21 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    for vw in [(1200,820),(390,760)]:
+        pg=b.new_page(viewport={'width':vw[0],'height':vw[1]},device_scale_factor=2); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+        pg.route('**/api.cms.itqan.dev/**',lambda r:r.fulfill(status=404,body='{}')); pg.route('**/dev.surahapp.com/**',lambda r:r.fulfill(status=404,body='{}'))
+        pg.goto('http://localhost:8767/#p3'); pg.evaluate("localStorage.clear();localStorage.setItem('iqra-mode','1')"); pg.reload(); pg.wait_for_selector('g.word'); pg.wait_for_timeout(900)
+        print(vw,'off: marked',pg.evaluate("document.querySelectorAll('g.word.mt').length"))
+        pg.click('#set-open'); pg.check('#set-mut'); pg.keyboard.press('Escape'); pg.wait_for_timeout(900)
+        print(' on: marked',pg.evaluate("[...document.querySelectorAll('g.word.mt')].map(g=>g.dataset.wordKey).join(' ')"),'underlines',pg.evaluate("document.querySelectorAll('.mtu').length"),'fill',pg.evaluate("getComputedStyle(document.querySelector('g.word.mt path')).fill"))
+        pg.screenshot(path=f'/home/claude/tools/mut-page-{vw[0]}.png')
+        pg.locator('g.word[data-word-key="2:7:11"] .hit').first.click(force=True); pg.wait_for_timeout(1200)
+        print(' tap phrase →',pg.inner_text('#sh-big'),'| tab',pg.locator('#tabs button[aria-selected="true"], #tabs button.on').all_inner_texts() or pg.evaluate("[...document.querySelectorAll('#tabs button')].filter(b=>b.getAttribute('aria-pressed')==='true'||b.getAttribute('aria-selected')==='true').map(b=>b.textContent)"))
+        print(' card:',pg.inner_text('.mut-ph'),'|',pg.inner_text('#sh-body .proj .note'),'| items',pg.locator('.mut-list li').count(),'| first',pg.locator('.mut-list li').first.inner_text().replace('\n',' | ')[:110],'| bold',pg.locator('.mut-list li').nth(2).locator('b').all_inner_texts())
+        pg.screenshot(path=f'/home/claude/tools/mut-sheet-{vw[0]}.png')
+        pg.locator('.mut-list li:not(.here) button').first.click(); pg.wait_for_timeout(1500); print(' jump →',pg.evaluate("location.hash"))
+        pg.goto('http://localhost:8767/#p3'); pg.reload(); pg.wait_for_selector('g.word'); pg.wait_for_timeout(900)
+        pg.locator('g.word[data-word-key="2:9:1"] .hit').first.click(force=True); pg.wait_for_timeout(700); print(' tap plain word →',pg.inner_text('#sh-big'),'| tabs',pg.locator('#tabs button').all_inner_texts())
+        pg.locator('#tabs button',has_text='المتشابهات').click(); pg.wait_for_timeout(500); print(' no-phrase ayah:',pg.inner_text('#sh-body .proj')[-40:].replace('\n',' '))
+        pg.keyboard.press('Escape'); pg.click('#set-open'); pg.uncheck('#set-mut'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500); print(' off again',pg.evaluate("document.querySelectorAll('g.word.mt,.mtu').length"),errs); pg.close()
+    b.close()
