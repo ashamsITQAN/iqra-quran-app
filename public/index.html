@@ -903,6 +903,7 @@ body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
 <script>
 (() => {
 const RATIO = 345 / 550, FURN = 32 + 38 + 4;
+let dockOn = false, dockTimer;   // the three floating tools (setDock is further down, and the tour calls it early)
 const $ = (s, r = document) => r.querySelector(s);
 // a number as typed, whichever digits the keyboard gives (0-9, ٠-٩, ۰-۹)
 const num = (v) => +String(v).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6f0).replace(/[^0-9]/g, "");
@@ -4154,7 +4155,6 @@ $("#to-surah").addEventListener("change", (e) => { const k = e.target.value; if 
 let down = null;
 // A short tap on the page puts the page-turning bar away and brings it back: on a phone the system's own bottom
 // strip sits over it, and the page number is printed on the page itself, so nothing is lost while it is away.
-let dockOn = false, dockTimer;
 function setDock(on, keep) {
   dockOn = on; document.body.classList.toggle("dock-on", on); clearTimeout(dockTimer);
   if (on && !keep) dockTimer = setTimeout(function later() {   // they step aside again on their own, but not while something of theirs is open
