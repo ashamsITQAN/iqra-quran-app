@@ -190,12 +190,13 @@ body[data-tpi="3"]{--tpo:52%}
 #find .go-row label[hidden],#find .go-row select[hidden]{display:none}
 .find-grab{display:none}
 /* A phone (up to 700px, as the floating search button): the panel rises from the foot of the screen, in reach of the thumb (design 3 of the mockups, Ahmad's choice).
-   Its rows become one grid: the slider with the page and surah over its knob, then previous / index / next, then the
-   search box and recent searches. Results open above the box and the turner steps aside while they are shown. */
+   Its rows become one grid, top to bottom (Ahmad, Nov 2026): the search box first, the recent searches and the help line,
+   the results under them; then the slider with the page and surah over its knob, and a large index button. No previous /
+   next on a phone: the pages turn by touch. While results are shown the slider and the index step aside. */
 @media (max-width:700px){
   #find{top:auto;bottom:var(--kb,0px);max-height:calc(100% - 40px);border-radius:18px 18px 0 0;border-bottom:0;border-top:1px solid var(--line);box-shadow:0 -10px 24px rgba(0,0,0,.2);
     padding:6px max(14px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
-    display:grid;grid-template-columns:1fr 1.3fr 1fr;grid-template-areas:". grab close" "res res res" "sl sl sl" "prev idx next" "q q q" "rec rec rec" "info info info";gap:10px 8px;align-content:end;background:var(--panel)}
+    display:grid;grid-template-columns:1fr 1.3fr 1fr;grid-template-areas:". grab close" "q q q" "rec rec rec" "info info info" "res res res" "sl sl sl" "idx idx idx";gap:10px 8px;align-content:end;background:var(--panel)}
   #find[hidden]{display:none}
   #find .find-top,#find .pager,#find .go-row{display:contents}
   .find-grab{display:block;grid-area:grab;justify-self:center;align-self:center;width:44px;height:5px;border-radius:5px;background:var(--line);touch-action:none;cursor:grab;position:relative}
@@ -204,15 +205,15 @@ body[data-tpi="3"]{--tpo:52%}
   #find #slider{grid-area:sl;margin-top:34px;height:30px}
   #find #where{grid-area:sl;align-self:start;justify-self:start;position:relative;right:calc(var(--pos,0) * 100%);transform:translateX(calc(var(--pos,0) * 100%));
     background:var(--ink);color:var(--paper);border-radius:8px;padding:2px 9px;font-size:12.5px;min-width:0;white-space:nowrap}
-  #find #prev{grid-area:prev}#find #next{grid-area:next}
-  #find #idx-open{grid-area:idx;justify-content:center;background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
-  #find #prev,#find #next,#find #idx-open{padding:9px 8px;font-size:14px;border-radius:10px}
+  #find #prev,#find #next{display:none}
+  #find #idx-open{grid-area:idx;justify-content:center;gap:10px;background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600;padding:14px 12px;font-size:17px;border-radius:12px;width:100%}
+  #find #idx-open svg{width:24px;height:24px}
   #find #q{grid-area:q}
   #find #find-recent{grid-area:rec;padding:0}
   #find #find-info{grid-area:info;margin:0}
   #find #results{grid-area:res;max-height:none;min-height:0;overflow:auto}
   #find:has(#results:not(:empty)) :is(#slider,#where,#prev,#next,#idx-open){display:none}   /* results take the room; the turner returns when the box is cleared */
-  #find:has(#results:not(:empty)){grid-template-rows:auto minmax(0,1fr)}
+  #find:has(#results:not(:empty)){grid-template-rows:auto auto auto auto minmax(0,1fr)}
 }
 .find-top{display:flex;gap:8px;max-width:760px;width:100%;margin-inline:auto}
 #q{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:16px;font-family:inherit}   /* the panel speaks the type of the settings; 16px keeps an iPhone from zooming in */
