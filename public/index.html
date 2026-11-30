@@ -386,9 +386,11 @@ body.ts-on #dock,body:has(#player:not([hidden])) #dock{bottom:calc(64px + env(sa
 .bar .dockb span{display:none}
 #dock #find-open span{display:inline}
 .bar .dockb svg{width:30px;height:30px;flex:none}   /* larger symbols in the same buttons (Ahmad) */
-.bar :is(.btn.ico:not(.findp),.dockb):not([hidden]){width:46px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}   /* one square size for every tool of the bar */
-@media (max-width:366px){.bar :is(.btn.ico:not(.findp),.dockb):not([hidden]){width:40px;height:38px}}
+.bar :is(.btn.ico:not(.findp):not(#sync-chip),.dockb):not([hidden]){width:46px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}   /* one square size for every tool of the bar */
+@media (max-width:366px){.bar :is(.btn.ico:not(.findp):not(#sync-chip),.dockb):not([hidden]){width:40px;height:38px}}
 .bar .btn.findp{height:42px}   /* the search box stands as tall as the tools beside it */
+.bar #sync-chip:not([hidden]){height:42px;padding:0 10px;flex:none}   /* the sync tool keeps its word beside the symbol on a wide screen */
+@media (max-width:620px){.bar #sync-chip:not([hidden]){width:46px;padding:0;justify-content:center}}@media (max-width:366px){.bar #sync-chip:not([hidden]){width:40px;height:38px}}   /* where the word is hidden, a square like the rest */
 @media (max-width:366px){.bar .dockb svg{width:26px;height:26px}}
 @media (pointer:coarse){   /* on a screen one touches they come and go with a tap; with a mouse they stay */
   #dock{opacity:0;pointer-events:none;transition:opacity .16s}
