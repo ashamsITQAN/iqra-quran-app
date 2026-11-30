@@ -895,7 +895,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       <label for="hz-r1">تلقين المقطع منفردًا</label><input id="hz-r1" type="text" inputmode="numeric" pattern="[0-9٠-٩۰-۹]*" autocomplete="off" class="num" dir="ltr" min="0" max="50">
       <label for="hz-r2">وصله بما قبله</label><input id="hz-r2" type="text" inputmode="numeric" pattern="[0-9٠-٩۰-۹]*" autocomplete="off" class="num" dir="ltr" min="0" max="50">
       <label for="hz-r3">سرد الكل في الختام</label><input id="hz-r3" type="text" inputmode="numeric" pattern="[0-9٠-٩۰-۹]*" autocomplete="off" class="num" dir="ltr" min="0" max="50">
-      <label for="hz-link">طريقة الوصل</label><select id="hz-link"><option value="cum">تراكمي: من أول المقطع إلى الجديد</option><option value="prev">بالمقطع السابق فقط</option><option value="deep">عميق: يوصل الجديد بما قبله خطوة خطوة إلى أول المقطع</option></select>
+      <label for="hz-link">نوع التكرار</label><select id="hz-link"><option value="none">عادي: كل مقطع وحده بلا وصل</option><option value="prev">بالمقطع السابق فقط</option><option value="cum">تراكمي: من أول المقطع إلى الجديد</option><option value="deep">عميق: يوصل الجديد بما قبله خطوة خطوة إلى أول المقطع</option></select>
     </fieldset>
     <fieldset><legend>الترديد</legend>
       <label for="hz-mode">الطريقة</label><select id="hz-mode"><option value="repeat">أستمع ثم أردّد</option><option value="listen">أستمع فقط</option></select>
@@ -972,7 +972,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       <li><b>اختر المقطع:</b> السورة، ومن أي آية إلى أي آية، والقارئ.</li>
       <li><b>حدّد مقدار التلقين:</b> آية آية للمبتدئ أو للآيات الطويلة، وآيتان أو أكثر للآيات القصيرة.</li>
       <li><b>اضبط عدد المرات</b> لكل مرحلة: التلقين منفردًا، الوصل بما قبله، سرد الكل. زدها إن كان الحفظ جديدًا عليك، وضع صفرًا لمرحلة لا تريدها.</li>
-      <li><b>اختر طريقة الوصل:</b> «تراكمي» يعيد من أول المقطع كل مرة وهو الأثبت، و«بالمقطع السابق فقط» أسرع للمقاطع الطويلة، و«عميق» يكرّر الجديد ثم يوصله بالذي قبله، ثم بالاثنين قبله، وهكذا حتى أول المقطع (٣، ثم ٢–٣، ثم ١–٣): أطول وقتًا وأمتن ربطًا.</li>
+      <li><b>اختر نوع التكرار:</b> «عادي» يكرّر كل مقطع وحده بلا وصل ثم يسرد الكل، و«بالمقطع السابق فقط» يوصل الجديد بالذي قبله، و«تراكمي» يعيد من أول المقطع كل مرة وهو الأثبت، و«عميق» يكرّر الجديد ثم يوصله بالذي قبله، ثم بالاثنين قبله، وهكذا حتى أول المقطع (٣، ثم ٢–٣، ثم ١–٣): أطولها وقتًا وأمتنها ربطًا.</li>
       <li><b>اختر «أستمع ثم أردّد»:</b> يتلو القارئ ثم يترك لك مهلة لتردّد بصوتك. فعّل «إخفاء الآيات وقت الترديد» لتختبر نفسك من غير نظر.</li>
       <li><b>اضغط «ابدأ الحفظ»</b> وتابع؛ المدة التقديرية للجلسة تظهر بجانب الزر.</li>
     </ol>
@@ -2346,7 +2346,7 @@ function wordsIn(fine, surah, a, b, st, en) {
    only finds the units in the recitation's timings, plays the audio and follows it on the page. */
 let tikrarLib = null;
 const tikrar = () => tikrarLib || (tikrarLib = import("./tikrar.js" + VQ).catch((e) => { tikrarLib = null; throw e; }));
-const tkOpts = (c) => ({ talqin: c.r1, wasl: c.r2, sard: c.r3, link: c.link === "cum" ? "cumulative" : c.link === "deep" ? "deep" : "previous", mode: c.mode, gap: c.gap === "manual" ? "manual" : +c.gap, speed: +c.speed });
+const tkOpts = (c) => ({ talqin: c.r1, wasl: c.r2, sard: c.r3, link: { none: "none", prev: "previous", cum: "cumulative", deep: "deep" }[c.link] || "cumulative", mode: c.mode, gap: c.gap === "manual" ? "manual" : +c.gap, speed: +c.speed });
 const tkSteps = (steps) => steps.map((s) => ({ start: s.st, end: s.en, reps: s.reps }));
 /* The plan: a list of steps, each a run of ayahs repeated some number of times. */
 const KIND = { talqin: "تلقين", wasl: "وصل", sard: "سرد", listen: "استماع" };
@@ -2387,6 +2387,7 @@ function writeForm() {
   F("unit").value = hz.unit; F("r1").value = hz.r1; F("r2").value = hz.r2; F("r3").value = hz.r3;
   F("link").value = hz.link; F("mode").value = hz.mode; F("gap").value = hz.gap; F("speed").value = hz.speed; F("hide").checked = hz.hide;
   F("gap").disabled = F("hide").disabled = hz.mode !== "repeat";
+  F("r2").disabled = hz.link === "none";   // normal repetition joins nothing
   $("#hz-max").textContent = `من ${ar(max)}`;
 }
 // «حفظي»: named sets of the repetition settings (not the passage), chosen from the top of the window
@@ -4219,7 +4220,7 @@ appTour(0);
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
   { n: 3, d: "٣٠ نوفمبر ٢٠٢٦", items: [
-    ["التكرار العميق", "في الحفظ بالتكرار طريقة وصل جديدة «عميق»: تُكرَّر الجملة الجديدة، ثم توصل بالتي قبلها، ثم بالاثنتين قبلها، وهكذا حتى أول المقطع. اخترها من نافذة الحفظ ← طريقة الوصل."],
+    ["أنواع التكرار", "في الحفظ بالتكرار أربعة أنواع: عادي (كل مقطع وحده)، وبالمقطع السابق، وتراكمي، والجديد «عميق»: تُكرَّر الجملة الجديدة، ثم توصل بالتي قبلها، ثم بالاثنتين قبلها، وهكذا حتى أول المقطع. اخترها من نافذة الحفظ ← نوع التكرار."],
   ] },
   { n: 2, d: "٣٠ نوفمبر ٢٠٢٦", items: [
     ["مقدمات السور", "في نافذة السورة تبويب «مقدمة السورة» لكل السور: أسماؤها، وفضائلها وخصائصها، والمكي والمدني، ومقاصدها، وموضوعاتها، من موسوعة التفسير في موقع الدرر السنية. افتحه بالضغط على اسم السورة في أعلى الصفحة."],
