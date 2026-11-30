@@ -19,7 +19,7 @@
 [ashamsITQAN/tikrar](https://github.com/ashamsITQAN/tikrar)، «تلقين الحفظ وتصحيح التلاوة من خلال الاستماع للقرّاء المتقنين».
 هو منطق فقط بست لغات، والتطبيق يستعمل نسخته JavaScript في نافذة الحفظ (`public/tikrar.js`).
 
-- صفحة التجربة: [ashamsitqan.github.io/iqra-quran-app/tikrar/demo](https://ashamsitqan.github.io/iqra-quran-app/tikrar/demo/)
+- صفحة التجربة: [ashamsitqan.github.io/tikrar/demo](https://ashamsitqan.github.io/tikrar/demo/) (وتعمل أيضًا على العنوان القديم داخل موقع التطبيق)
 - موضوع الفكرة: [community.itqan.dev/d/432](https://community.itqan.dev/d/432)
 
 ## التشغيل محليًا
