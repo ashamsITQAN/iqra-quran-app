@@ -3049,7 +3049,8 @@ function notesCard(lv, key) {
     };
     rec.start(1000); dpaint("");
   });
-  dbox.append(dbtn, dlab); dpaint();
+  if (KEY_DICT) { const t = para("🎙 للإملاء بصوتك: اضغط في خانة التعليق، ثم اضغط الميكروفون في لوحة المفاتيح وتكلّم، فيُكتب كلامك وأنت تتكلم."); t.className = "note"; dbox.append(t); }
+  else { dbox.append(dbtn, dlab); dpaint(); }
   paintTags(); when(); row.append(st, acts); el.append(h, ti, ta, dbox, vbox, meta2, row);
   setTimeout(() => { if (el.isConnected && el.getClientRects().length) noteTour(); }, 450);
   return el;
@@ -3946,9 +3947,12 @@ const SET_TOURS = {
 };
 function setTour(sec) { if (SET_TOURS[sec] && settings.classList.contains("open")) tour("settour-" + sec, SET_TOURS[sec]); }
 // The first comment: a round of the whole service, once.
+// A phone's keyboard has its own dictation, live and good at Arabic: there the comment points to it; a computer gets the app's own.
+const KEY_DICT = matchMedia("(pointer:coarse)").matches && !matchMedia("(any-pointer:fine)").matches;
 const NOTE_STEPS = [
     [".mynote textarea", "تعليقاتك وتدبراتك: اكتب هنا ما تريد على هذه الآية أو الكلمة أو الصفحة أو السورة. يُحفظ وحده أثناء الكتابة، ولا يراه أحد غيرك إلا إذا شاركته."],
-    [".mynote .ndict button", "الإملاء بصوتك: اضغط وتكلّم، ثم اضغط «أنهِ الإملاء» فيُكتب ما قلته في التعليق مكان المؤشر، وتراجعه وتصحّحه. في أول مرة يُنزَّل نموذج الإملاء (نحو ٥٥ ميغابايت) ثم يعمل على جهازك دون إرسال صوتك لأحد.", 2],
+    KEY_DICT ? [".mynote .ndict", "الإملاء بصوتك: اضغط في خانة التعليق ثم الميكروفون في لوحة مفاتيح جوالك، فيُكتب كلامك وأنت تتكلم، ثم راجعه وصحّحه.", 2]
+      : [".mynote .ndict button", "الإملاء بصوتك: اضغط وتكلّم، ثم اضغط «أنهِ الإملاء» فيُكتب ما قلته في التعليق مكان المؤشر، وتراجعه وتصحّحه. في أول مرة يُنزَّل نموذج الإملاء (نحو ٥٥ ميغابايت) ثم يعمل على جهازك دون إرسال صوتك لأحد.", 2],
     [".mynote .nrec button", "تعليق صوتي: سجّل بصوتك تدبرك أو ملاحظتك على الآية ومحتواها، حتى ٣ دقائق، فيُحفظ مع التعليق، ويُرفع إلى Drive إن ربطته. وعند المشاركة يمكن إرساله فيديو: بطاقة الآية والتعليق وصوتك معها.", 2],
     [".mynote .ntitle", "عنوان اختياري يظهر في قائمة تعليقاتك."],
     [".mynote .nmeta", "لون يميّز الموضع في المصحف، ووسوم تجمع بها التعليقات المتشابهة (ولكل وسم لونه)."],
