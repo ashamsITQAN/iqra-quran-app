@@ -398,6 +398,12 @@ body.ts-on #dock,body:has(#player:not([hidden])) #dock{bottom:calc(64px + env(sa
 #sheet{height:min(84%,780px)}   /* the ayah window keeps one height from ayah to ayah: its content scrolls, and the buttons at its foot stay where the finger left them (Ahmad) */
 #sheet .sh-body{flex:1 1 auto;min-height:0}   /* (the content takes the room left, so the bar at the foot stays at the foot) */
 .modal.open{display:flex}
+#news{width:min(560px,calc(100% - 24px))}
+.news-d{margin:4px 0 8px;font-size:13px;color:var(--muted);font-weight:600}
+.news-l{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
+.news-l li{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:9px 12px}
+.news-l b{display:block;font-size:15px;color:var(--accent)}
+.news-l p{margin:2px 0 0;font-size:14px;line-height:1.7}
 #sheet.docked{transform:none;max-height:none;border-radius:10px;box-shadow:0 2px 14px rgba(0,0,0,.14);z-index:3}   /* in the place of the facing page */
 body.kb .modal{top:calc(var(--vvt,0px) + var(--vvh,100vh) / 2);max-height:calc(var(--vvh,100vh) - 10px)}
 #settings{width:min(520px,calc(100% - 24px));height:min(70%,560px)}
@@ -818,9 +824,9 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <div class="opt"><h3><label for="set-awake">إبقاء الشاشة مفتوحة أثناء القراءة</label></h3><input id="set-awake" type="checkbox" class="sw"></div>
     <p class="note" id="awake-note" style="margin:-4px 0 10px"></p>
     <div class="opt"><h3>التلميحات</h3>
-      <div class="seg"><button type="button" id="tour-app" class="btn">تلميحات التطبيق</button><button type="button" id="tour-ts" class="btn">تلميحات التسميع</button></div>
+      <div class="seg"><button type="button" id="tour-app" class="btn">تلميحات التطبيق</button><button type="button" id="tour-ts" class="btn">تلميحات التسميع</button><button type="button" id="news-open" class="btn">جديد التطبيق</button></div>
     </div>
-    <p class="note" style="margin:-4px 0 0">تعيد عرض جولة التعريف بخدمات التطبيق، أو بأدوات شريط التسميع.</p>
+    <p class="note" style="margin:-4px 0 0">تعيد عرض جولة التعريف بخدمات التطبيق، أو بأدوات شريط التسميع، أو ما أُضيف إلى التطبيق مؤخرًا.</p>
   </div>
   <div class="sh-body" id="set-look" hidden>
     <div class="opt"><h3>المظهر</h3>
@@ -926,6 +932,14 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div class="sh-nav"><button type="button" id="nav-prev">السابق</button><button type="button" id="sh-report" hidden>إبلاغ عن خطأ</button><button type="button" id="sh-share" hidden>مشاركة</button><button type="button" id="nav-next">التالي</button></div>
 </section>
 
+<section id="news" class="modal" role="dialog" aria-label="جديد التطبيق" aria-hidden="true">
+  <div class="sh-top">
+    <div class="sh-title"><p class="big plain">جديد في «اقرأ»</p><p class="sub" id="news-sub"></p></div>
+    <button class="sh-close" id="news-close" type="button" aria-label="إغلاق">×</button>
+  </div>
+  <div class="sh-body" id="news-body"></div>
+  <div class="sh-nav"><span></span><button type="button" id="news-ok" class="btn main">حسنًا</button></div>
+</section>
 <section id="whoami" class="modal" role="dialog" aria-label="اسمك في التعليقات" aria-hidden="true">
   <div class="sh-top">
     <div class="sh-title"><p class="big plain">اسمك في تعليقاتك</p><p class="sub">يُوقَّع به ما تنشره أو تشاركه من تعليقاتك وتدبراتك</p></div>
@@ -1784,7 +1798,7 @@ spread.addEventListener("pointerover", (e) => {
 });
 spread.addEventListener("pointerleave", () => hoverAyah(""));
 function open(c, lv) { ctx = c; level = lv; show(settings, false); show(indexBox, false); show(sheet, true); paintSheet(); applySelection(); }
-function close() { found = []; ctx = null; show(sheet, false); show(settings, false); show(indexBox, false); show(hifzBox, false); show(reportBox, false); show(shareBox, false); show($("#activity"), false); show($("#fb"), false); show($("#tsguide"), false); show($("#hzguide"), false); applySelection(); }
+function close() { found = []; ctx = null; show(sheet, false); show($("#news"), false); show(settings, false); show(indexBox, false); show(hifzBox, false); show(reportBox, false); show(shareBox, false); show($("#activity"), false); show($("#fb"), false); show($("#tsguide"), false); show($("#hzguide"), false); applySelection(); }
 veil.addEventListener("click", close);
 $("#nav-prev").addEventListener("click", () => step(-1));
 $("#nav-next").addEventListener("click", () => step(1));
@@ -2961,7 +2975,7 @@ function mergeMine(d, fromFile) {
   return n;
 }
 // The settings go into the copy too (not sign-ins, keys, caches or what belongs to one device's link with Drive).
-const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|recbk-sig|recentq|surah-api|page|apptour|tstour|ghtip|mttip|qrtip|notetour|settour-.*|hzguide|presshint|author-asked)$/;
+const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|recbk-sig|recentq|surah-api|page|apptour|tstour|ghtip|mttip|qrtip|notetour|news|settour-.*|hzguide|presshint|author-asked)$/;
 function prefsOut() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("iqra-") && !PREF_SKIP.test(k.slice(5))) o[k.slice(5)] = localStorage.getItem(k); } } catch (e) {} return o; }
 const exportObj = () => ({ app: "iqra-quran-app", version: 1, exported: new Date().toISOString(), marks: rawMarks, notes: rawNotes, activity: rawAct, prefs: prefsOut() });
 function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
@@ -4195,7 +4209,44 @@ function appTour(tries) {
   ]);
 }
 placeTools();   // the three tools find their place before anything else is drawn
+const firstVisit = !+store.get("apptour", "0");   // (read before the app's round marks itself seen)
 appTour(0);
+/* What is new: a short window, once, for a returning reader when the app has gained something since the last visit.
+   A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
+   know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
+const NEWS = [
+  { n: 1, d: "٣٠ نوفمبر ٢٠٢٦", items: [
+    ["صفحة وصفحة", "على الحاسب والجهاز اللوحي، حين تظهر صفحتان: اضغط آية فيظهر تفسيرها ومحتواها مكان الصفحة المقابلة، وتبقى صفحتك ظاهرة. يُغيَّر من الإعدادات ← عرض المصحف."],
+    ["فهرس جديد", "كل جزء قسم بعنوانه، وكل سورة بطاقة فيها عدد آياتها وصفحتها، وعلى الحاسب صار الفهرس بجانب مربع البحث."],
+    ["مشغّل التلاوة", "صار شريطًا رفيعًا أسفل الشاشة، أزراره رموز: السابقة، إعادة، تشغيل وإيقاف، التالية، إنهاء."],
+    ["زر «؟» في النوافذ", "في نافذة الآية والإعدادات و«مساحتي»: اضغطه لترى تلميحات ما هو مفتوح أمامك متى شئت."],
+    ["تعليقات بصوتك", "سجّل تعليقًا صوتيًا حتى ٣ دقائق على أي آية أو كلمة أو صفحة أو سورة، وشاركه فيديو. وعلى الحاسب زر إملاء يكتب ما تقول، وعلى الجوال ميكروفون لوحة المفاتيح."],
+    ["تبويبات أوضح", "في نافذة الآية لا يظهر تبويب خدمة ليس لها شيء في هذا الموضع، كالمتشابهات في آية لا متشابهات لها."],
+  ] },
+];
+function newsShow(all) {
+  const seen = +store.get("news", "0") || 0, list = all ? NEWS : NEWS.filter((x) => x.n > seen);
+  store.set("news", String(NEWS[0].n));
+  if (!list.length) return;
+  const body = $("#news-body"); body.replaceChildren();
+  list.forEach((x) => {
+    const h = document.createElement("h3"), ul = document.createElement("ul");
+    h.className = "news-d"; h.textContent = x.d; ul.className = "news-l";
+    x.items.forEach(([t, d]) => { const li = document.createElement("li"), b = document.createElement("b"), p = document.createElement("p"); b.textContent = t; p.textContent = d; li.append(b, p); ul.append(li); });
+    body.append(h, ul);
+  });
+  $("#news-sub").textContent = all ? "كل ما أُضيف مؤخرًا" : "ما أُضيف منذ زيارتك الأخيرة";
+  show($("#news"), true); $("#news-ok").focus();
+}
+function newsDue(tries) {
+  if (firstVisit) { store.set("news", String(NEWS[0].n)); return; }
+  if ((+store.get("news", "0") || 0) >= NEWS[0].n || navigator.webdriver && !/[?&]tour\b/.test(location.search)) return;
+  if (!spread.querySelector(".art svg g.word") || document.querySelector(".modal.open") || !$("#tour").hidden) { if (tries < 40) setTimeout(() => newsDue(tries + 1), 600); return; }
+  newsShow(false);
+}
+setTimeout(() => newsDue(0), 1200);
+["#news-close", "#news-ok"].forEach((k) => $(k).addEventListener("click", () => show($("#news"), false)));
+$("#news-open").addEventListener("click", () => { close(); newsShow(true); });
 if (matchMedia("(pointer:coarse)").matches && phoneTools.matches) setDock(true);   // the tools show themselves once at the start, so a reader knows where they are
 $("#tour-app").addEventListener("click", () => { ["apptour", "ghtip", "mttip", "qrtip", "notetour", ...Object.keys(SET_TOURS).map((k) => "settour-" + k)].forEach((k) => store.set(k, "0")); close(); appTour(0); });
 $("#tour-ts").addEventListener("click", () => { store.set("tstour", "0"); close(); if (FOL.on) folStop(); folStart(); });
