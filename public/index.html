@@ -590,6 +590,24 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .idx-list .t small{display:block;font-family:var(--ui);font-size:12px;color:var(--muted)}
 .idx-list .pg{font-size:12px;color:var(--muted);white-space:nowrap}
 .idx-list .t small{font-family:var(--naskh);font-size:13.5px}
+/* The index window: each juz a section whose title stays in view, a card for each surah, juz and hizb (Ahmad: designs 1 and 3 together) */
+#idx-list{display:flex;flex-direction:column;gap:8px;padding:8px 12px 14px}
+#idx-list .jsec{display:flex;flex-direction:column;gap:8px}
+#idx-list .jsec>ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#idx-list .jh{position:sticky;top:-8px;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--mark) 45%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--mark) 12%,var(--panel));color:var(--mark);font:600 14.5px var(--ui)}
+#idx-list .jh small{color:var(--muted);font-weight:400;font-size:12px}
+#idx-list .jsec:first-child .jh{top:-8px}
+#idx-list .cont{display:block;padding:0 6px;font-size:12.5px;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}
+#idx-list>li>button:not(.jh):not(.cont),#idx-list .sc{grid-template-columns:auto 1fr auto;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px 10px}
+#idx-list>li>button:not(.jh):not(.cont):hover,#idx-list .sc:hover{background:var(--tint)}
+#idx-list button.here{border:2px solid var(--accent);background:var(--tint)}
+#idx-list .n{width:34px;height:34px;display:grid;place-items:center;border:1.5px solid var(--mark);border-radius:50%;background:var(--banner);font-size:15px}
+#idx-list .t{font-size:19px;line-height:1.45}
+#idx-list .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+#idx-list .pill{font:12px var(--ui);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;white-space:nowrap}
+#idx-list .pill.now{color:var(--accent);border:1.5px solid var(--accent);font-weight:600}
+#idx-list .pg{border:1px solid var(--line);border-radius:6px;padding:1px 8px;background:var(--panel)}
+#idx-list .rubs button .pg{border:0;background:none}#idx-list .rubs .t{font-size:13px;line-height:1.5}#idx-list .rubs button.here{border:0}
 .rubs{list-style:none;margin:0 0 6px;padding:0 2.4em 0 0;display:flex;flex-direction:column;gap:2px}
 .rubs button{display:grid;grid-template-columns:1.6em 1fr auto;align-items:center;gap:8px;width:100%;text-align:start;background:none;border:0;border-inline-start:0;border-radius:8px;padding:5px 8px}
 .rubs button:hover,.rubs button.here{background:var(--tint)}
@@ -2796,7 +2814,23 @@ function paintIndex(into, tab) {   // into, tab: one of my own lists (marks, not
     }
     rows.forEach((li) => { const n = li.querySelector(".n"); if (n) n.style.fontSize = "12px"; });
   } else
-  if (T === "surah") rows = Object.entries(meta.surahs).map(([n, s]) => row(n, "سورة " + s.name, `${s.place} · ${ar(s.ayahs)} آية`, s.page, here.surahs.includes(+n), () => jump(s.page)));
+  if (T === "surah" && !into) {   // each juz a section, and under it a card for each surah that begins in it (Ahmad's choice of designs 1 and 3)
+    const startOf = (d) => d.ayah.split(":").map(Number), juzOf = (n) => { let j = meta.juz[0].n; meta.juz.forEach((d) => { const [s, a] = startOf(d); if (s < n || (s === n && a <= 1)) j = d.n; }); return j; };
+    const pill = (t, cls) => { const e = document.createElement("span"); e.className = cls || "pill"; e.textContent = t; return e; };
+    rows = meta.juz.map((d) => {
+      const li = document.createElement("li"), h = document.createElement("button"), ol = document.createElement("ol"), [s0, a0] = startOf(d);
+      li.className = "jsec"; h.type = "button"; h.className = "jh"; h.append("الجزء " + ar(d.n)); const hs = document.createElement("small"); hs.textContent = "من ص " + ar(d.page); h.append(hs);
+      h.addEventListener("click", () => jump(d.page, d.ayah)); li.append(h);
+      if (a0 > 1) { const c = document.createElement("button"); c.type = "button"; c.className = "cont"; c.textContent = `يبدأ في أثناء ${surahName(s0)} من الآية ${ar(a0)}`; c.addEventListener("click", () => jump(d.page, d.ayah)); li.append(c); }
+      Object.entries(meta.surahs).filter(([n]) => juzOf(+n) === d.n).forEach(([n, su]) => {
+        const r = row(n, "سورة " + su.name, "", su.page, here.surahs.includes(+n), () => jump(su.page)), b = r.querySelector("button"), t = b.querySelector(".t"), chips = document.createElement("span");
+        b.classList.add("sc"); chips.className = "chips"; chips.append(pill(su.place), pill(ar(su.ayahs) + " آية")); if (b.classList.contains("here")) chips.append(pill("أنت هنا", "pill now"));
+        t.append(chips); ol.append(r);
+      });
+      if (ol.children.length) li.append(ol);
+      return li;
+    });
+  } else if (T === "surah") rows = Object.entries(meta.surahs).map(([n, s]) => row(n, "سورة " + s.name, `${s.place} · ${ar(s.ayahs)} آية`, s.page, here.surahs.includes(+n), () => jump(s.page)));
   else {
     needAyat();
     const hereRub = (meta.rub || []).filter((r) => r.page <= cur).pop();
