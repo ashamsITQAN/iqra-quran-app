@@ -1595,6 +1595,17 @@ function ctxAt(page, surah) {
 // writing does nothing; a mouse opens it by a click. Buttons (page number, surah name) answer a plain tap either way.
 let lastTouch = 0, press = null;
 const onInk = (el) => !!(el.closest && el.closest(".art svg"));
+// The long press opens the window while the finger is still down: the finger's lifting, and the click a browser makes
+// of it, would land on whatever of the window is now under it (a tab, a button). They are swallowed (Ahmad).
+function ghostBlock() {
+  let until = Date.now() + 1500;
+  const stop = (e) => { if (Date.now() < until) { e.preventDefault(); e.stopPropagation(); } };
+  const lift = (e) => { stop(e); until = Math.min(until, Date.now() + 400); off(); };   // the lifting itself, then a moment for its click
+  const off = () => { ["pointerup", "touchend", "mouseup"].forEach((n) => document.removeEventListener(n, lift, true)); setTimeout(() => ["click", "contextmenu"].forEach((n) => document.removeEventListener(n, stop, true)), 450); };
+  ["click", "contextmenu"].forEach((n) => document.addEventListener(n, stop, true));
+  ["pointerup", "touchend", "mouseup"].forEach((n) => document.addEventListener(n, lift, { capture: true, passive: false }));
+  setTimeout(off, 2500);   // (a lifting that never comes)
+}
 const pressEnd = () => { spread.querySelectorAll(".prs").forEach((n) => n.classList.remove("prs")); if (press) { clearTimeout(press.t); clearTimeout(press.mark); press = null; } };
 const pressMark = (target) => {   // shade what the press will open: the whole ayah, or the one word
   const w = target.closest("g.word"), mk = target.closest("g.ayah-mark"), bn = target.closest(".banner");
@@ -1611,7 +1622,7 @@ spread.addEventListener("pointerdown", (e) => {
   if (!onInk(e.target) || !e.target.closest("g.word, g.ayah-mark, .banner, g.surah-name")) return;
   const target = e.target, x = e.clientX, y = e.clientY;
   const mark = setTimeout(() => pressMark(target), 300);   // only a finger that stays is shown what it will open; one that slides turns the page (0.3 s: a swipe begun slowly shades nothing, Ahmad)
-  press = { x, y, mark, t: setTimeout(() => { pressEnd(); try { navigator.vibrate && navigator.vibrate(12); } catch (err) {} down = null; tapAt(target); }, 450) };
+  press = { x, y, mark, t: setTimeout(() => { pressEnd(); try { navigator.vibrate && navigator.vibrate(12); } catch (err) {} down = null; ghostBlock(); tapAt(target); }, 450) };
 });
 spread.addEventListener("pointermove", (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) pressEnd(); });
 ["pointerup", "pointercancel", "pointerleave"].forEach((n) => spread.addEventListener(n, pressEnd));
