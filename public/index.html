@@ -604,6 +604,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sh-title .big.plain{font-family:var(--ui);font-size:18px;font-weight:600;line-height:1.5}
 .sh-title .sub{color:var(--muted);font-size:13px;margin:0}
 .sh-close{background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;flex:none;font-size:18px;line-height:1}
+.sh-help{margin-inline-start:auto;color:var(--accent);font-weight:700;font-size:17px}.sh-help+.sh-close{margin-inline-start:0}
 .levels{display:flex;gap:6px;padding:0 16px 10px;flex-wrap:wrap}
 .levels button{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:13px}
 .levels button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:500}
@@ -631,7 +632,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   #stage{padding:6px 16px}
   .modal{max-height:calc(100% - 12px)}
   #sheet{width:calc(100% - 16px);height:calc(100% - 12px)}
-  #sheet.open{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;column-gap:8px}
+  #sheet.open{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;column-gap:8px}
   #sheet .sh-top{display:contents}
   #sheet .sh-title{grid-column:1;padding-inline-start:12px;max-width:34vw}
   #sheet .sh-title .big{font-size:20px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -644,7 +645,8 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   #sheet .subtabs{grid-column:4;padding:0;flex-wrap:nowrap;overflow-x:auto;max-width:30vw;scrollbar-width:thin}
   #sheet .subtabs select{min-width:110px;padding:3px 8px}
   #sheet .subtabs button{white-space:nowrap;padding:2px 10px}
-  #sheet .sh-close{grid-column:5;grid-row:1;margin:4px 0;margin-inline-end:10px;width:30px;height:30px}
+  #sheet .sh-close{grid-column:6;grid-row:1;margin:4px 0;margin-inline-end:10px;width:30px;height:30px}
+  #sheet .sh-help{grid-column:5;margin-inline-end:0}
   #sheet .sh-body{grid-column:1/-1;grid-row:2;align-self:stretch;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px;overflow:hidden;padding:8px 12px}
   #sheet .sh-body>*{overflow:auto;max-height:100%;min-height:0;align-self:start}
   #sheet .sh-body>:only-child{grid-column:1/-1}
@@ -722,6 +724,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 <section id="settings" class="modal" role="dialog" aria-label="الإعدادات" aria-hidden="true">
   <div class="sh-top">
     <div class="sh-title"><p class="big plain">الإعدادات</p></div>
+    <button class="sh-close sh-help" id="set-help" type="button" aria-label="تلميحات هذا القسم" title="تلميحات هذا القسم">؟</button>
     <button class="sh-close" id="set-close" type="button" aria-label="إغلاق الإعدادات">×</button>
   </div>
   <div class="tabs" id="set-tabs" role="tablist">
@@ -865,6 +868,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 <section id="sheet" class="modal" role="dialog" aria-label="مشروعات المحتوى" aria-hidden="true">
   <div class="sh-top">
     <div class="sh-title"><p class="big" id="sh-big"></p><p class="sub" id="sh-sub"></p></div>
+    <button class="sh-close sh-help" id="sh-help" type="button" aria-label="تلميحات هذا القسم" title="تلميحات هذا القسم">؟</button>
     <button class="sh-close" id="sh-close" type="button" aria-label="إغلاق">×</button>
   </div>
   <div class="levels" id="levels"></div>
@@ -944,6 +948,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 <section id="activity" class="modal" role="dialog" aria-label="مساحتي" aria-hidden="true">
   <div class="sh-top">
     <div class="sh-title"><p class="big plain">مساحتي</p><p class="sub" id="ac-sub"></p></div>
+    <button class="sh-close sh-help" id="ac-help" type="button" aria-label="تلميحات هذا القسم" title="تلميحات هذا القسم">؟</button>
     <button class="sh-close" id="ac-close" type="button" aria-label="إغلاق">×</button>
   </div>
   <div class="tabs" id="ac-tabs" role="tablist"><button type="button" role="tab" data-v="home">نظرة عامة</button><button type="button" role="tab" data-v="goals">أهدافي</button><button type="button" role="tab" data-v="log">الجلسات</button><button type="button" role="tab" data-v="khatma">الختمة</button><button type="button" role="tab" data-v="hifz">الحفظ</button><button type="button" role="tab" data-v="stats">الإحصائيات</button><button type="button" role="tab" data-v="marks">علاماتي</button><button type="button" role="tab" data-v="notes">تعليقاتي</button></div>
@@ -3903,11 +3908,13 @@ async function folTake() {   // one sitting: the microphone until the reader end
 // A step may carry a third item, the update that brought it (1 when absent). The device keeps the last update it saw of
 // each round: a new reader sees the whole round, and one who saw it before sees only what came after, marked «جديد».
 // When a service gains something, add its step with the next number; never renumber old steps.
-function tour(key, steps) {
+// again: the reader asked for it with «؟», so the whole round is shown whatever was seen.
+function tour(key, steps, again) {
   const forced = /[?&]tour\b/.test(location.search);
   const seen = +store.get(key, "0") || 0, top = Math.max(...steps.map((x) => x[2] || 1));
-  if (seen >= top || (navigator.webdriver && !forced) || !$("#tour").hidden) return;
-  if (seen) steps = steps.filter((x) => (x[2] || 1) > seen).map(([sel, text]) => [sel, "جديد: " + text]);
+  if (!$("#tour").hidden) return;
+  if (!again && (seen >= top || (navigator.webdriver && !forced))) return;
+  if (seen && !again) steps = steps.filter((x) => (x[2] || 1) > seen).map(([sel, text]) => [sel, "جديد: " + text]);
   steps = steps.filter(([s]) => { const el = $(s); return el && el.getClientRects().length; });
   if (!steps.length) return;
   store.set(key, String(top));
@@ -3939,16 +3946,53 @@ const SET_TOURS = {
 };
 function setTour(sec) { if (SET_TOURS[sec] && settings.classList.contains("open")) tour("settour-" + sec, SET_TOURS[sec]); }
 // The first comment: a round of the whole service, once.
-function noteTour() {
-  tour("notetour", [
+const NOTE_STEPS = [
     [".mynote textarea", "تعليقاتك وتدبراتك: اكتب هنا ما تريد على هذه الآية أو الكلمة أو الصفحة أو السورة. يُحفظ وحده أثناء الكتابة، ولا يراه أحد غيرك إلا إذا شاركته."],
     [".mynote .ndict button", "الإملاء بصوتك: اضغط وتكلّم، ثم اضغط «أنهِ الإملاء» فيُكتب ما قلته في التعليق مكان المؤشر، وتراجعه وتصحّحه. في أول مرة يُنزَّل نموذج الإملاء (نحو ٥٥ ميغابايت) ثم يعمل على جهازك دون إرسال صوتك لأحد.", 2],
     [".mynote .nrec button", "تعليق صوتي: سجّل بصوتك تدبرك أو ملاحظتك على الآية ومحتواها، حتى ٣ دقائق، فيُحفظ مع التعليق، ويُرفع إلى Drive إن ربطته. وعند المشاركة يمكن إرساله فيديو: بطاقة الآية والتعليق وصوتك معها.", 2],
     [".mynote .ntitle", "عنوان اختياري يظهر في قائمة تعليقاتك."],
     [".mynote .nmeta", "لون يميّز الموضع في المصحف، ووسوم تجمع بها التعليقات المتشابهة (ولكل وسم لونه)."],
     ["#me-open", "تجد تعليقاتك كلها في «مساحتي» ← تعليقاتي، مرتبة ومصنفة بالوسوم. وما عليه تعليق يُظلَّل في المصحف (يُغيَّر من الإعدادات). وتستطيع مشاركة التعليق أو نسخه بعد كتابته، ويُحفظ في النسخة الاحتياطية ومزامنة Drive."],
-  ]);
+];
+function noteTour() { tour("notetour", NOTE_STEPS); }
+// «؟» in each window: the hints of what is open now, again, whenever asked.
+const TAB_HELP = {
+  mokhtasar: "المختصر في تفسير القرآن: تفسير موجز للآية، وله ترجمات بلغات كثيرة تختارها من تحت التبويب.",
+  tafsir: "التفسير: عدة تفاسير للآية (الميسر والطبري وابن كثير والسعدي والبغوي والوجيز). اختر منها من تحت التبويب، ويبقى اختيارك للمرة القادمة.",
+  lugha: "اللغة: معاني الكلمات والغريب والإعراب والصرف، تختار بينها من تحت التبويب. تظهر كلمات الآية صفًّا صفًّا، فاضغط كلمة لتُضاء في نص الآية.",
+  tajweed: "التجويد: أحكام التجويد في هذه الآية.",
+  mutashabihat: "المتشابهات: عبارات من هذه الآية تتكرر بلفظ قريب في مواضع أخرى من القرآن، مع تلك المواضع والفرق بينها، لينتبه الحافظ لما قد يخلط بينه.",
+  "qiraat-word": "القراءات: الكلمات التي قرأها بعض القرّاء بوجه غير رواية حفص المكتوبة في هذا المصحف، ومن قرأ بكل وجه.",
+  "ayah-audio": "التلاوة والحفظ: استمع إلى الآية أو من هنا إلى آخر السورة بصوت القارئ الذي تختاره، أو احفظ ابتداءً من هذه الآية بالتكرار.",
+  "surah-audio": "التلاوة: استمع إلى السورة بصوت القارئ الذي تختاره.",
+};
+function sheetHelp() {
+  const p = shown, steps = [];
+  if (p && p.notes) steps.push(...NOTE_STEPS);
+  else if (p) steps.push(["#sh-body .proj", TAB_HELP[p.id] || TAB_HELP[p.group] || `«${p.name}»${p.credit ? ". المصدر: " + p.credit : ""}.`]);
+  steps.push(
+    ["#levels", "اختر ما تريد خدماته: الكلمة أو الآية أو السورة أو الصفحة."],
+    ["#tabs", "خدمات هذا الموضع. الخدمة التي ليس لها شيء هنا لا يظهر تبويبها."],
+    ["#subtabs", "اختيارات داخل الخدمة، كالتفاسير أو اللغات."],
+    ["#nav-next", "انتقل إلى التالي أو السابق وأنت على الخدمة نفسها."],
+    ["#sh-share", "شارك هذا المحتوى صورةً أو نصًّا."],
+    ["#sh-report", "أبلغ عن خطأ في هذا المحتوى."],
+  );
+  tour("sheettour", steps, true);
 }
+const AC_HELP = {
+  home: "نظرة عامة: أكمل من حيث توقفت، وخلاصة نشاطك وأهدافك.",
+  goals: "أهدافي: ضع لنفسك هدفًا في القراءة أو الحفظ أو المراجعة، وتابع تقدّمك فيه.",
+  log: "الجلسات: كل جلسة قراءة أو تسميع بتاريخها، تفتح موضعها، وتشغّل تسجيلها أو تنزّله إن احتفظت به، ومواضع المراجعة التي أشار إليها التسميع.",
+  khatma: "الختمة: ما قرأته من كل سورة، وما بقي عليك لتختم.",
+  hifz: "الحفظ: كل آية خانة، تزداد قتامتها كلما سمّعتها وأنت تُخفي الكلمات، فترى ما ثبت في حفظك وما لم تسمّعه بعد.",
+  stats: "الإحصائيات: زمن التلاوة، والآيات، والجلسات، والأيام المتتالية، والختمات، في المدة التي تختارها.",
+  marks: "علاماتي: المواضع التي علّمتها للحفظ أو القراءة أو المراجعة.",
+  notes: "تعليقاتي: كل تعليقاتك وتدبراتك، مرتبة ومصنفة بالوسوم.",
+};
+$("#sh-help").addEventListener("click", sheetHelp);
+$("#set-help").addEventListener("click", () => SET_TOURS[setSec] ? tour("settour-" + setSec, SET_TOURS[setSec], true) : toast("لا تلميحات لهذا القسم بعد."));
+$("#ac-help").addEventListener("click", () => tour("actour", [["#ac-tabs", "مساحتي: نشاطك وما تحفظه لنفسك. لكل تبويب هنا عمله."], ["#ac-body", AC_HELP[acTab] || "هنا تفاصيل هذا التبويب."]], true));
 // the record button: "wait" while the model is made ready (shown, but not yet to be pressed), "go", or "" for hidden
 function tsBegin(st) { const b = $("#ts-begin"); b.hidden = !st; b.disabled = st === "wait"; $("#ts-begin-t").textContent = st === "wait" ? "انتظر التجهيز…" : "ابدأ التلاوة"; if (st) $("#ts-bar").classList.remove("live"); }
 async function folStart() {
