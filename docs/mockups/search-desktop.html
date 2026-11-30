@@ -1,0 +1,140 @@
+<title>لوحة البحث على الحاسب</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: two desktop-window mockups stacked, each the search panel dropped from the top bar with the index beside the search box. Tokens are the app's own. */
+:root{
+  --bg:#e4ebe8;--paper:#fbfcf8;--ink:#1b2321;--muted:#5d6b67;--line:#cfd9d5;--accent:#0d6858;--mark:#a17a22;
+  --tint:rgba(13,104,88,.13);--panel:#ffffff;--banner:rgba(161,122,34,.10);--frame:#1b2321;--shade:rgba(0,0,0,.25);--hl:rgba(230,190,60,.35);
+  --ui:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;--naskh:"Amiri","Traditional Arabic",serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1413;--paper:#171f1d;--ink:#e7ece8;--muted:#9aa9a4;--line:#2b3835;--accent:#62cdb6;--mark:#d3b067;--tint:rgba(98,205,182,.16);--panel:#1c2624;--banner:rgba(211,176,103,.12);--frame:#3a4845;--shade:rgba(0,0,0,.5);--hl:rgba(211,176,103,.3);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1413;--paper:#171f1d;--ink:#e7ece8;--muted:#9aa9a4;--line:#2b3835;--accent:#62cdb6;--mark:#d3b067;--tint:rgba(98,205,182,.16);--panel:#1c2624;--banner:rgba(211,176,103,.12);--frame:#3a4845;--shade:rgba(0,0,0,.5);--hl:rgba(211,176,103,.3);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.6;direction:rtl;padding-block:28px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header,.opt{max-width:1080px;margin:0 auto}
+header{margin-bottom:24px}
+h1{font-size:24px;font-weight:600;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:70ch}
+.opt{display:flex;flex-direction:column;gap:10px;margin-bottom:36px}
+.opt h2{font-size:17px;font-weight:600;margin:0;display:flex;gap:8px;align-items:center}
+.tag{font-size:12px;font-weight:600;border:1.5px solid var(--accent);color:var(--accent);border-radius:999px;padding:0 9px}
+.opt ul{margin:0;padding:0 18px 0 0;font-size:13.5px;color:var(--muted)}
+.scroll{overflow-x:auto}
+.desk{width:1000px;height:560px;border:8px solid var(--frame);border-radius:14px;background:var(--paper);position:relative;overflow:hidden;font-size:13px}
+.mushaf{position:absolute;inset:0;padding:120px 40px 0;font-family:var(--naskh);font-size:24px;line-height:2.3;text-align:justify;column-count:2;column-gap:50px;color:var(--ink)}
+.dim{position:absolute;inset:0;background:var(--shade)}
+.panel{position:absolute;top:0;inset-inline:0;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.2);padding:14px 24px 16px;height:440px;display:grid;gap:16px}
+.a .panel{grid-template-columns:minmax(0,1fr) 340px}
+.b .panel{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr) auto}
+.b .strip{grid-column:1/-1}
+/* the search side */
+.srch{display:flex;flex-direction:column;gap:10px;min-width:0}
+.qrow{display:flex;gap:8px}
+.q{flex:1;border:2px solid var(--accent);border-radius:12px;background:var(--panel);padding:9px 14px;color:var(--muted);font-size:14px;display:flex;gap:8px;align-items:center}
+.q svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;flex:none}
+.x{width:40px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;background:var(--panel)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:1px 11px;font-size:12.5px}
+.muted{color:var(--muted);font-size:12px;margin:0}
+.res{display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.hit{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px 12px}
+.hit .w{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.hit .ay{font-family:var(--naskh);font-size:18px;line-height:1.8}
+.hit mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 2px}
+/* the index side, as in the index window */
+.idx{border:1px solid var(--line);border-radius:14px;background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ih{display:flex;align-items:center;gap:6px;padding:8px 10px 4px}
+.ih b{font-size:15px;margin-inline-end:auto}
+.ih .lb{font-size:12px;color:var(--muted)}
+.box{border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12px;padding:2px 8px}
+.tabs{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--line);font-size:12.5px}
+.tabs span{padding:5px 9px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs span.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.il{padding:8px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.jh{display:flex;justify-content:space-between;padding:4px 10px;border:1px solid color-mix(in srgb,var(--mark) 45%,var(--line));border-radius:9px;background:color-mix(in srgb,var(--mark) 12%,var(--panel));color:var(--mark);font-weight:600;font-size:13px}
+.jh small{color:var(--muted);font-weight:400}
+.sc{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:11px;background:var(--paper);padding:5px 8px}
+.sc.now{border:2px solid var(--accent);background:var(--tint)}
+.no{width:28px;height:28px;flex:none;display:grid;place-items:center;font-family:var(--naskh);font-size:13px;color:var(--mark);border:1.5px solid var(--mark);border-radius:50%;background:var(--banner)}
+.sc .mid{flex:1;min-width:0}
+.nm{font-family:var(--naskh);font-size:16px;line-height:1.3;display:block}
+.pill{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;white-space:nowrap}
+.here{font-size:10.5px;font-weight:600;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:0 6px}
+.pg{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--panel);white-space:nowrap}
+/* B: the page strip */
+.strip{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:10px}
+.btn{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:3px 12px;font-size:12.5px}
+.track{flex:1;height:6px;border-radius:3px;background:var(--line);position:relative}
+.track i{position:absolute;inset-block:0;right:0;width:2%;background:var(--accent);border-radius:3px}
+.track b{position:absolute;top:50%;right:2%;width:16px;height:16px;border-radius:50%;background:var(--accent);transform:translate(50%,-50%)}
+</style>
+
+<header>
+  <h1>لوحة البحث على الحاسب، والفهرس بجانبها</h1>
+  <p>تنزل اللوحة من الشريط العلوي كما الآن. الفهرس يأخذ جانبها الأيسر بالتصميم الجديد (أقسام الأجزاء وبطاقات السور)، وبقية العرض لمربع البحث ونتائجه. الرسم الأول قبل الكتابة، والنتائج تظهر في مكان الكلمات الأخيرة حين تكتب.</p>
+</header>
+
+<section class="opt a">
+  <h2><span class="tag">١</span> البحث والفهرس جنبًا إلى جنب، بلا شريط التقليب</h2>
+  <div class="scroll"><div class="desk">
+    <div class="mushaf">وَبَشِّرِ ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّٰلِحَٰتِ أَنَّ لَهُمۡ جَنَّٰتٖ تَجۡرِي مِن تَحۡتِهَا ٱلۡأَنۡهَٰرُۖ كُلَّمَا رُزِقُواْ مِنۡهَا مِن ثَمَرَةٖ رِّزۡقٗا قَالُواْ هَٰذَا ٱلَّذِي رُزِقۡنَا مِن قَبۡلُۖ وَأُتُواْ بِهِۦ مُتَشَٰبِهٗاۖ وَلَهُمۡ فِيهَآ أَزۡوَٰجٞ مُّطَهَّرَةٞۖ وَهُمۡ فِيهَا خَٰلِدُونَ إِنَّ ٱللَّهَ لَا يَسۡتَحۡيِۦٓ أَن يَضۡرِبَ مَثَلٗا مَّا بَعُوضَةٗ فَمَا فَوۡقَهَاۚ</div>
+    <div class="dim"></div>
+    <div class="panel">
+      <div class="srch">
+        <div class="qrow"><div class="q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>كلمة أو جزء من آية، أو اسم سورة، أو رقم جزء أو حزب أو صفحة</div><span class="x">×</span></div>
+        <p class="muted">بحثت مؤخرًا:</p>
+        <div class="chips"><span class="chip">مثلهم</span><span class="chip">والفلك</span><span class="chip">وإذا قيل لهم</span><span class="chip">غنمتم</span><span class="chip">كفروا به</span><span class="chip">فأكلا</span><span class="chip">مسح السابق ×</span></div>
+        <p class="muted">يتسامح البحث مع الهمزات والتاء المربوطة والألف المقصورة والأخطاء الإملائية القريبة.</p>
+        <p class="muted" style="margin-top:8px">وحين تكتب «جنات تجري» تظهر النتائج هنا:</p>
+        <div class="res">
+          <div class="hit"><div class="w"><span>سورة البقرة · الآية ٢٥</span><span>ص ٥</span></div><div class="ay">أَنَّ لَهُمۡ <mark>جَنَّٰتٖ تَجۡرِي</mark> مِن تَحۡتِهَا ٱلۡأَنۡهَٰرُ</div></div>
+          <div class="hit"><div class="w"><span>سورة آل عمران · الآية ١٥</span><span>ص ٥١</span></div><div class="ay">لِلَّذِينَ ٱتَّقَوۡاْ عِندَ رَبِّهِمۡ <mark>جَنَّٰتٞ تَجۡرِي</mark></div></div>
+        </div>
+      </div>
+      <div class="idx">
+        <div class="ih"><b>الفهرس</b><span class="lb">صفحة</span><span class="box">٥</span><span class="box">انتقال</span></div>
+        <div class="tabs"><span class="on">السور</span><span>الأجزاء</span><span>الأحزاب</span></div>
+        <div class="il">
+          <div class="jh">الجزء ١ <small>من ص ١</small></div>
+          <div class="sc"><span class="no">١</span><div class="mid"><span class="nm">سورة الفاتحة</span><span class="pill">مكية</span> <span class="pill">٧ آيات</span></div><span class="pg">ص ١</span></div>
+          <div class="sc now"><span class="no">٢</span><div class="mid"><span class="nm">سورة البقرة</span><span class="pill">مدنية</span> <span class="pill">٢٨٦ آية</span> <span class="here">أنت هنا</span></div><span class="pg">ص ٢</span></div>
+          <div class="jh">الجزء ٢ <small>من ص ٢٢</small></div>
+          <p class="muted" style="padding:0 6px">يبدأ في أثناء سورة البقرة من الآية ١٤٢</p>
+          <div class="jh">الجزء ٣ <small>من ص ٤٢</small></div>
+          <p class="muted" style="padding:0 6px">يبدأ في أثناء سورة البقرة من الآية ٢٥٣</p>
+          <div class="sc"><span class="no">٣</span><div class="mid"><span class="nm">سورة آل عمران</span><span class="pill">مدنية</span> <span class="pill">٢٠٠ آية</span></div><span class="pg">ص ٥٠</span></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <ul><li>الفهرس ظاهر دائمًا بجانب البحث، فلا حاجة لزر «الفهرس» ولا لنافذة فوق نافذة.</li><li>يزول شريط التقليب «السابقة · التالية» من اللوحة: التقليب على الحاسب بالأسهم أو بسحب الصفحة أو بخانة «صفحة» في الفهرس.</li></ul>
+</section>
+
+<section class="opt b">
+  <h2><span class="tag">٢</span> مثل الأول، ويبقى شريط التقليب رفيعًا في أسفل اللوحة</h2>
+  <div class="scroll"><div class="desk">
+    <div class="mushaf">وَبَشِّرِ ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّٰلِحَٰتِ أَنَّ لَهُمۡ جَنَّٰتٖ تَجۡرِي مِن تَحۡتِهَا ٱلۡأَنۡهَٰرُۖ كُلَّمَا رُزِقُواْ مِنۡهَا مِن ثَمَرَةٖ رِّزۡقٗا قَالُواْ هَٰذَا ٱلَّذِي رُزِقۡنَا مِن قَبۡلُۖ وَأُتُواْ بِهِۦ مُتَشَٰبِهٗاۖ</div>
+    <div class="dim"></div>
+    <div class="panel">
+      <div class="srch">
+        <div class="qrow"><div class="q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>كلمة أو جزء من آية، أو اسم سورة، أو رقم جزء أو حزب أو صفحة</div><span class="x">×</span></div>
+        <p class="muted">بحثت مؤخرًا:</p>
+        <div class="chips"><span class="chip">مثلهم</span><span class="chip">والفلك</span><span class="chip">وإذا قيل لهم</span><span class="chip">غنمتم</span><span class="chip">كفروا به</span><span class="chip">مسح السابق ×</span></div>
+        <p class="muted">يتسامح البحث مع الهمزات والتاء المربوطة والألف المقصورة والأخطاء الإملائية القريبة.</p>
+      </div>
+      <div class="idx">
+        <div class="ih"><b>الفهرس</b><span class="lb">صفحة</span><span class="box">٥</span><span class="box">انتقال</span></div>
+        <div class="tabs"><span class="on">السور</span><span>الأجزاء</span><span>الأحزاب</span></div>
+        <div class="il">
+          <div class="jh">الجزء ١ <small>من ص ١</small></div>
+          <div class="sc"><span class="no">١</span><div class="mid"><span class="nm">سورة الفاتحة</span><span class="pill">مكية</span> <span class="pill">٧ آيات</span></div><span class="pg">ص ١</span></div>
+          <div class="sc now"><span class="no">٢</span><div class="mid"><span class="nm">سورة البقرة</span><span class="pill">مدنية</span> <span class="pill">٢٨٦ آية</span> <span class="here">أنت هنا</span></div><span class="pg">ص ٢</span></div>
+          <div class="jh">الجزء ٢ <small>من ص ٢٢</small></div>
+        </div>
+      </div>
+      <div class="strip"><span class="btn">السابقة</span><span class="track"><i></i><b></b></span><span class="muted">٥–٦ من ٦٠٤ · البقرة</span><span class="btn">التالية</span></div>
+    </div>
+  </div></div>
+  <ul><li>كل ما في الأول، مع بقاء شريط التقليب لمن يحب القفز بالسحب إلى موضع تقريبي.</li></ul>
+</section>
