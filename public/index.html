@@ -386,7 +386,8 @@ body.kb .modal{top:calc(var(--vvt,0px) + var(--vvh,100vh) / 2);max-height:calc(v
 #ts-bar .tsi{flex:none;width:36px;height:36px;padding:0;display:inline-grid;place-items:center}
 #ts-bar .tsi svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ts-bar #ts-fb,#ts-bar #ts-jump{flex:none;padding:5px 8px;font-size:12.5px}
-#ts-eye .e-open,#ts-eye.show .e-shut{display:none}#ts-eye.show .e-open{display:inline}
+#ts-eye .e-open,#ts-eye.show .e-shut{display:none}#ts-eye.show .e-open{display:inline}   /* the eye shows the state: open while the ayat are shown, shut while hidden (Ahmad) */
+body.ts-on #dock{display:none}   /* while reciting, the floating search button steps aside: the page is the reader's */
 /* the hints shown the first time: a ring round the thing spoken of, and a few words beside it */
 #tour{position:fixed;inset:0;z-index:9999}#tour[hidden]{display:none}
 #tour-ring{position:fixed;border-radius:12px;box-shadow:0 0 0 3px var(--accent),0 0 0 9999px rgba(0,0,0,.5);pointer-events:none;transition:all .18s}
@@ -3620,7 +3621,7 @@ function folReveal() {   // the words between where this stretch began and the p
   const g = ug[last]; FOL.now = rows[g][0] + ":" + rows[g][1] + ":" + Math.max(1, uw[last] + (endsWord ? 1 : 0));
   folPaint(true);
 }
-function tsClasses() { document.body.classList.toggle("ts-hide", tsHide); document.body.classList.toggle("ts-nomark", tsHide && tsNoMark); { const b = $("#ts-eye"), l = tsHide ? "أظهر الآيات" : "أخفِ الآيات"; b.classList.toggle("show", tsHide); b.setAttribute("aria-label", l); b.title = l; } if (FOL.on) FOL.kind = tsHide ? "h" : "r"; }
+function tsClasses() { document.body.classList.toggle("ts-hide", tsHide); document.body.classList.toggle("ts-nomark", tsHide && tsNoMark); { const b = $("#ts-eye"), l = tsHide ? "أظهر الآيات" : "أخفِ الآيات"; b.classList.toggle("show", !tsHide); b.setAttribute("aria-label", l); b.title = l; } if (FOL.on) FOL.kind = tsHide ? "h" : "r"; }
 tsClasses();
 function folPaint(move) {
   if (!FOL.on) return;
