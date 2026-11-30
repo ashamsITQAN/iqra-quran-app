@@ -2094,6 +2094,7 @@ const surahText = (t) => String(t || "").replace(/\r\n?/g, "\n").replace(/\*([^*
 let surahSite = null;   // which ayahs of the Surah site's projects the app holds as its own files (data/surah-site.json)
 const ayahIndex = (s, a) => { let g = 0; for (let k = 1; k < s; k++) g += meta.surahs[k].ayahs; return g + a - 1; };   // an ayah's place in mushaf order
 function entriesOf(p) {
+  if (p.field) return getJSON(p.file).then((j) => p.view || (p.view = Object.fromEntries(Object.entries(j).filter(([, v]) => v[p.field]).map(([k, v]) => [k, { "النص": v[p.field] }]))));   // one file, a section of it per project (the surah introductions)
   if (!p.surah) return getJSON(p.file.replace("{page}", pad(ctx.page)));
   const [s, a] = ctx.ayah.split(":"), pre = `${s}:${a}`, word = p.level === "word";
   const shape = (raw) => ({ "النص": word ? (p.qiraat ? String(raw).replace(/\r\n?/g, "\n").trim() : surahText(raw).replace(/^\{[^{}]*\}:\s*/, "")) : surahText(raw) });
@@ -4063,6 +4064,7 @@ const TAB_HELP = {
   tafsir: "التفسير: عدة تفاسير للآية (الميسر والطبري وابن كثير والسعدي والبغوي والوجيز). اختر منها من تحت التبويب، ويبقى اختيارك للمرة القادمة.",
   lugha: "اللغة: معاني الكلمات والغريب والإعراب والصرف، تختار بينها من تحت التبويب. تظهر كلمات الآية صفًّا صفًّا، فاضغط كلمة لتُضاء في نص الآية.",
   tajweed: "التجويد: أحكام التجويد في هذه الآية.",
+  "surah-intro": "مقدمة السورة من موسوعة التفسير في موقع الدرر السنية: أسماء السورة، وفضائلها وخصائصها إن وردت فيها، والمكي والمدني، ومقاصدها، وموضوعاتها. تختار بينها من الأزرار تحت التبويب، والأرقام في النص حواشٍ تضغطها لتراها.",
   mutashabihat: "المتشابهات: عبارات من هذه الآية تتكرر بلفظ قريب في مواضع أخرى من القرآن، مع تلك المواضع والفرق بينها، لينتبه الحافظ لما قد يخلط بينه.",
   "qiraat-word": "القراءات: الكلمات التي قرأها بعض القرّاء بوجه غير رواية حفص المكتوبة في هذا المصحف، ومن قرأ بكل وجه.",
   "ayah-audio": "التلاوة والحفظ: استمع إلى الآية أو من هنا إلى آخر السورة بصوت القارئ الذي تختاره، أو احفظ ابتداءً من هذه الآية بالتكرار.",
@@ -4215,6 +4217,9 @@ appTour(0);
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 2, d: "٣٠ نوفمبر ٢٠٢٦", items: [
+    ["مقدمات السور", "في نافذة السورة تبويب «مقدمة السورة» لكل السور: أسماؤها، وفضائلها وخصائصها، والمكي والمدني، ومقاصدها، وموضوعاتها، من موسوعة التفسير في موقع الدرر السنية. افتحه بالضغط على اسم السورة في أعلى الصفحة."],
+  ] },
   { n: 1, d: "٣٠ نوفمبر ٢٠٢٦", items: [
     ["صفحة وصفحة", "على الحاسب والجهاز اللوحي، حين تظهر صفحتان: اضغط آية فيظهر تفسيرها ومحتواها مكان الصفحة المقابلة، وتبقى صفحتك ظاهرة. يُغيَّر من الإعدادات ← عرض المصحف."],
     ["فهرس جديد", "كل جزء قسم بعنوانه، وكل سورة بطاقة فيها عدد آياتها وصفحتها، وعلى الحاسب صار الفهرس بجانب مربع البحث."],
