@@ -61,9 +61,9 @@ button{cursor:pointer}
 .bar .btn.ico{padding:5px 9px;display:inline-flex;align-items:center;gap:6px}
 .bar .btn.ico[hidden]{display:none}
 #sync-chip span{font-size:14px}
-@media (max-width:620px){#sync-chip span{display:none}}.bar .btn.ico svg{width:23px;height:23px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+@media (max-width:620px){#sync-chip span{display:none}}.bar .btn.ico svg{width:30px;height:30px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .bar .btn.ico svg *{vector-effect:non-scaling-stroke}   /* every icon is drawn to the same optical size by its own viewBox; the line stays as thick */
-@media (max-width:366px){.bar .btn.ico svg{width:20px;height:20px}.bar .btn.ico{padding:4px}}   /* a narrow phone: the row of tools stays on one line */
+@media (max-width:366px){.bar .btn.ico svg{width:26px;height:26px}.bar .btn.ico{padding:4px}}   /* a narrow phone: the row of tools stays on one line */
 @media (max-width:640px){.bar .chip{display:none}.bar h1{font-size:15px}.bar select{max-width:34vw}.bar{gap:6px;padding-inline:10px}}
 .chip{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
 .bar .grow{flex:1}
@@ -385,8 +385,11 @@ body.ts-on #dock,body:has(#player:not([hidden])) #dock{bottom:calc(64px + env(sa
 @media (max-width:520px){.bar .dockb{padding:4px 5px}}
 .bar .dockb span{display:none}
 #dock #find-open span{display:inline}
-.bar .dockb svg{width:23px;height:23px;flex:none}
-@media (max-width:366px){.bar .dockb svg{width:20px;height:20px}}
+.bar .dockb svg{width:30px;height:30px;flex:none}   /* larger symbols in the same buttons (Ahmad) */
+.bar :is(.btn.ico:not(.findp),.dockb):not([hidden]){width:46px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}   /* one square size for every tool of the bar */
+@media (max-width:366px){.bar :is(.btn.ico:not(.findp),.dockb):not([hidden]){width:40px;height:38px}}
+.bar .btn.findp{height:42px}   /* the search box stands as tall as the tools beside it */
+@media (max-width:366px){.bar .dockb svg{width:26px;height:26px}}
 @media (pointer:coarse){   /* on a screen one touches they come and go with a tap; with a mouse they stay */
   #dock{opacity:0;pointer-events:none;transition:opacity .16s}
   body.dock-on #dock{opacity:1;pointer-events:auto}
@@ -713,7 +716,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <button type="button" id="full-open" class="btn ico" aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0.71 0.71 22.59 22.59" aria-hidden="true"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg></button>
   <button type="button" id="find-open" class="btn ico findp" aria-label="البحث والتنقل" title="البحث، والتنقل بين الصفحات والسور"><svg viewBox="0.5 0.5 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>بحث وتنقّل</span></button>
   <button type="button" id="theme-go" class="btn ico" aria-label="الوضع الليلي" title="التبديل بين الوضع الليلي والنهاري"><svg viewBox="1.43 0.83 21.74 21.74" aria-hidden="true"><path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g></svg></button>
-  <button type="button" id="set-open" class="btn ico" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="-3.53 -3.53 31.06 31.06" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.900 2.900l-.1-.1a1.7 1.7 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.900-2.900l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.900-2.900l.1.1a1.700 1.700 0 0 0 1.800.3h.1a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.900 2.900l-.1.1a1.700 1.700 0 0 0-.3 1.800v.1a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></svg></button>
+  <button type="button" id="set-open" class="btn ico" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="-2.4 -2.4 28.8 28.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.900 2.900l-.1-.1a1.7 1.7 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.900-2.900l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.900-2.900l.1.1a1.700 1.700 0 0 0 1.800.3h.1a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.900 2.900l-.1.1a1.700 1.700 0 0 0-.3 1.800v.1a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></svg></button>
 </header>
 
 <main id="stage"><div id="spread"></div></main>
