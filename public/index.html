@@ -399,11 +399,12 @@ body.ts-on #dock,body:has(#player:not([hidden])) #dock{bottom:calc(64px + env(sa
 #sheet .sh-body{flex:1 1 auto;min-height:0}   /* (the content takes the room left, so the bar at the foot stays at the foot) */
 .modal.open{display:flex}
 #news{width:min(560px,calc(100% - 24px))}
-.news-d{margin:4px 0 8px;font-size:13px;color:var(--muted);font-weight:600}
-.news-l{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
-.news-l li{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:9px 12px}
-.news-l b{display:block;font-size:15px;color:var(--accent)}
-.news-l p{margin:2px 0 0;font-size:14px;line-height:1.7}
+#news .sh-body{min-height:190px}
+.news-one{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.news-one small{color:var(--muted);font-size:12.5px}
+.news-one b{font-size:18px;color:var(--accent)}
+.news-one p{margin:0;font-size:15.5px;line-height:1.85}
+#news .sh-nav{align-items:center}#news-prev[hidden]{visibility:hidden;display:inline-block}
 #sheet.docked{transform:none;max-height:none;border-radius:10px;box-shadow:0 2px 14px rgba(0,0,0,.14);z-index:3}   /* in the place of the facing page */
 body.kb .modal{top:calc(var(--vvt,0px) + var(--vvh,100vh) / 2);max-height:calc(var(--vvh,100vh) - 10px)}
 #settings{width:min(520px,calc(100% - 24px));height:min(70%,560px)}
@@ -938,7 +939,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <button class="sh-close" id="news-close" type="button" aria-label="إغلاق">×</button>
   </div>
   <div class="sh-body" id="news-body"></div>
-  <div class="sh-nav"><span></span><button type="button" id="news-ok" class="btn main">حسنًا</button></div>
+  <div class="sh-nav"><button type="button" id="news-prev" class="btn">السابق</button><span id="news-n" class="note"></span><button type="button" id="news-ok" class="btn main">التالي</button></div>
 </section>
 <section id="whoami" class="modal" role="dialog" aria-label="اسمك في التعليقات" aria-hidden="true">
   <div class="sh-top">
@@ -4229,19 +4230,21 @@ const NEWS = [
     ["تبويبات أوضح", "في نافذة الآية لا يظهر تبويب خدمة ليس لها شيء في هذا الموضع، كالمتشابهات في آية لا متشابهات لها."],
   ] },
 ];
+// One thing new to a page, «التالي» to the next and «تم» on the last (Ahmad)
+let newsList = [], newsAt = 0;
 function newsShow(all) {
-  const seen = +store.get("news", "0") || 0, list = all ? NEWS : NEWS.filter((x) => x.n > seen);
+  const seen = +store.get("news", "0") || 0;
   store.set("news", String(NEWS[0].n));
-  if (!list.length) return;
-  const body = $("#news-body"); body.replaceChildren();
-  list.forEach((x) => {
-    const h = document.createElement("h3"), ul = document.createElement("ul");
-    h.className = "news-d"; h.textContent = x.d; ul.className = "news-l";
-    x.items.forEach(([t, d]) => { const li = document.createElement("li"), b = document.createElement("b"), p = document.createElement("p"); b.textContent = t; p.textContent = d; li.append(b, p); ul.append(li); });
-    body.append(h, ul);
-  });
-  $("#news-sub").textContent = all ? "كل ما أُضيف مؤخرًا" : "ما أُضيف منذ زيارتك الأخيرة";
-  show($("#news"), true); $("#news-ok").focus();
+  newsList = (all ? NEWS : NEWS.filter((x) => x.n > seen)).flatMap((x) => x.items.map(([t, d]) => ({ t, d, when: x.d })));
+  if (!newsList.length) return;
+  newsAt = 0; newsPaint(); show($("#news"), true); $("#news-ok").focus();
+}
+function newsPaint() {
+  const it = newsList[newsAt], body = $("#news-body"), card = document.createElement("div"), b = document.createElement("b"), p = document.createElement("p"), w = document.createElement("small");
+  card.className = "news-one"; b.textContent = it.t; p.textContent = it.d; w.textContent = it.when; card.append(w, b, p); body.replaceChildren(card);
+  $("#news-sub").textContent = newsList.length > 1 ? "ما أُضيف إلى التطبيق مؤخرًا" : "أُضيف إلى التطبيق";
+  $("#news-n").textContent = newsList.length > 1 ? `${ar(newsAt + 1)} من ${ar(newsList.length)}` : "";
+  $("#news-prev").hidden = newsAt === 0; $("#news-ok").textContent = newsAt < newsList.length - 1 ? "التالي" : "تم";
 }
 function newsDue(tries) {
   if (firstVisit) { store.set("news", String(NEWS[0].n)); return; }
@@ -4250,7 +4253,9 @@ function newsDue(tries) {
   newsShow(false);
 }
 setTimeout(() => newsDue(0), 1200);
-["#news-close", "#news-ok"].forEach((k) => $(k).addEventListener("click", () => show($("#news"), false)));
+$("#news-close").addEventListener("click", () => show($("#news"), false));
+$("#news-ok").addEventListener("click", () => { if (newsAt < newsList.length - 1) { newsAt += 1; newsPaint(); } else show($("#news"), false); });
+$("#news-prev").addEventListener("click", () => { if (newsAt > 0) { newsAt -= 1; newsPaint(); } });
 $("#news-open").addEventListener("click", () => { close(); newsShow(true); });
 if (matchMedia("(pointer:coarse)").matches && phoneTools.matches) setDock(true);   // the tools show themselves once at the start, so a reader knows where they are
 $("#tour-app").addEventListener("click", () => { ["apptour", "ghtip", "mttip", "qrtip", "notetour", ...Object.keys(SET_TOURS).map((k) => "settour-" + k)].forEach((k) => store.set(k, "0")); close(); appTour(0); });
