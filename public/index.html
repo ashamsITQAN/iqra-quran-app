@@ -217,6 +217,22 @@ body[data-tpi="3"]{--tpo:52%}
   #find:has(#results:not(:empty)){grid-template-rows:auto auto auto auto minmax(0,1fr)}
 }
 .find-top{display:flex;gap:8px;max-width:760px;width:100%;margin-inline:auto}
+#find-idx{display:none}
+/* A computer (Ahmad's design 2): the search on the right, the index on the left, the page strip along the foot */
+@media (min-width:701px){
+  #find{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-areas:"top fi" "rec fi" "info fi" "res fi" "pg pg";gap:10px 22px;height:min(600px,calc(100% - 24px));padding:14px max(24px,calc((100% - 1120px) / 2)) 12px}
+  #find[hidden]{display:none}
+  #find .find-top{grid-area:top;max-width:none}
+  #find #find-recent{grid-area:rec;padding:0}
+  #find #find-info{grid-area:info;margin:0;max-width:none}
+  #find #results{grid-area:res;max-height:none;min-height:0;max-width:none;align-self:stretch}
+  #find .go-row{display:none}
+  #find .pager{grid-area:pg;max-width:none;border-top:1px solid var(--line);padding-top:10px}
+  #find-idx{grid-area:fi;display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+  .fi-top{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}.fi-top b{font-size:16px;margin-inline-end:auto}
+  #fi-tabs{padding:0 8px}
+  #fi-list{flex:1;min-height:0;overflow:auto}
+}
 #q{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:16px;font-family:inherit}   /* the panel speaks the type of the settings; 16px keeps an iPhone from zooming in */
 #find .note{max-width:760px;width:100%;margin-inline:auto}
 #results{list-style:none;margin:0 auto;padding:0;overflow:auto;flex:0 1 auto;max-width:760px;width:100%;display:flex;flex-direction:column;gap:8px}
@@ -591,23 +607,23 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .idx-list .pg{font-size:12px;color:var(--muted);white-space:nowrap}
 .idx-list .t small{font-family:var(--naskh);font-size:13.5px}
 /* The index window: each juz a section whose title stays in view, a card for each surah, juz and hizb (Ahmad: designs 1 and 3 together) */
-#idx-list{display:flex;flex-direction:column;gap:8px;padding:8px 12px 14px}
-#idx-list .jsec{display:flex;flex-direction:column;gap:8px}
-#idx-list .jsec>ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-#idx-list .jh{position:sticky;top:-8px;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--mark) 45%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--mark) 12%,var(--panel));color:var(--mark);font:600 14.5px var(--ui)}
-#idx-list .jh small{color:var(--muted);font-weight:400;font-size:12px}
-#idx-list .jsec:first-child .jh{top:-8px}
-#idx-list .cont{display:block;padding:0 6px;font-size:12.5px;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}
-#idx-list>li>button:not(.jh):not(.cont),#idx-list .sc{grid-template-columns:auto 1fr auto;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px 10px}
-#idx-list>li>button:not(.jh):not(.cont):hover,#idx-list .sc:hover{background:var(--tint)}
-#idx-list button.here{border:2px solid var(--accent);background:var(--tint)}
-#idx-list .n{width:34px;height:34px;display:grid;place-items:center;border:1.5px solid var(--mark);border-radius:50%;background:var(--banner);font-size:15px}
-#idx-list .t{font-size:19px;line-height:1.45}
-#idx-list .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
-#idx-list .pill{font:12px var(--ui);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;white-space:nowrap}
-#idx-list .pill.now{color:var(--accent);border:1.5px solid var(--accent);font-weight:600}
-#idx-list .pg{border:1px solid var(--line);border-radius:6px;padding:1px 8px;background:var(--panel)}
-#idx-list .rubs button .pg{border:0;background:none}#idx-list .rubs .t{font-size:13px;line-height:1.5}#idx-list .rubs button.here{border:0}
+:is(#idx-list,#fi-list){display:flex;flex-direction:column;gap:8px;padding:8px 12px 14px}
+:is(#idx-list,#fi-list) .jsec{display:flex;flex-direction:column;gap:8px}
+:is(#idx-list,#fi-list) .jsec>ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+:is(#idx-list,#fi-list) .jh{position:sticky;top:-8px;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--mark) 45%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--mark) 12%,var(--panel));color:var(--mark);font:600 14.5px var(--ui)}
+:is(#idx-list,#fi-list) .jh small{color:var(--muted);font-weight:400;font-size:12px}
+:is(#idx-list,#fi-list) .jsec:first-child .jh{top:-8px}
+:is(#idx-list,#fi-list) .cont{display:block;padding:0 6px;font-size:12.5px;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}
+:is(#idx-list,#fi-list)>li>button:not(.jh):not(.cont),:is(#idx-list,#fi-list) .sc{grid-template-columns:auto 1fr auto;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px 10px}
+:is(#idx-list,#fi-list)>li>button:not(.jh):not(.cont):hover,:is(#idx-list,#fi-list) .sc:hover{background:var(--tint)}
+:is(#idx-list,#fi-list) button.here{border:2px solid var(--accent);background:var(--tint)}
+:is(#idx-list,#fi-list) .n{width:34px;height:34px;display:grid;place-items:center;border:1.5px solid var(--mark);border-radius:50%;background:var(--banner);font-size:15px}
+:is(#idx-list,#fi-list) .t{font-size:19px;line-height:1.45}
+:is(#idx-list,#fi-list) .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+:is(#idx-list,#fi-list) .pill{font:12px var(--ui);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;white-space:nowrap}
+:is(#idx-list,#fi-list) .pill.now{color:var(--accent);border:1.5px solid var(--accent);font-weight:600}
+:is(#idx-list,#fi-list) .pg{border:1px solid var(--line);border-radius:6px;padding:1px 8px;background:var(--panel)}
+:is(#idx-list,#fi-list) .rubs button .pg{border:0;background:none}:is(#idx-list,#fi-list) .rubs .t{font-size:13px;line-height:1.5}:is(#idx-list,#fi-list) .rubs button.here{border:0}
 .rubs{list-style:none;margin:0 0 6px;padding:0 2.4em 0 0;display:flex;flex-direction:column;gap:2px}
 .rubs button{display:grid;grid-template-columns:1.6em 1fr auto;align-items:center;gap:8px;width:100%;text-align:start;background:none;border:0;border-inline-start:0;border-radius:8px;padding:5px 8px}
 .rubs button:hover,.rubs button.here{background:var(--tint)}
@@ -731,6 +747,11 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div id="find-recent"></div>
   <p class="note" id="find-info">يتسامح البحث مع الهمزات والتاء المربوطة والألف المقصورة والأخطاء الإملائية القريبة.</p>
   <ol id="results"></ol>
+  <aside id="find-idx" aria-label="الفهرس">   <!-- a computer: the index beside the search box (Ahmad's design 2) -->
+    <div class="fi-top"><b>الفهرس</b><form id="fi-page" class="pagejump"><label for="fi-num">صفحة</label><input id="fi-num" type="text" inputmode="numeric" pattern="[0-9٠-٩۰-۹]*" autocomplete="off" class="num" dir="ltr"><button type="submit" class="btn">انتقال</button></form></div>
+    <div class="tabs" id="fi-tabs" role="tablist"><button type="button" role="tab" data-v="surah">السور</button><button type="button" role="tab" data-v="juz">الأجزاء</button><button type="button" role="tab" data-v="hizb">الأحزاب</button></div>
+    <ol class="idx-list" id="fi-list"></ol>
+  </aside>
 </section>
 
 <div id="ts-bar" hidden><button type="button" id="ts-begin" class="btn" hidden aria-label="ابدأ التلاوة" title="ابدأ التلاوة"><i class="dot" aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><span id="ts-begin-t">ابدأ التلاوة</span></button><button type="button" id="ts-end" class="btn tsi" aria-label="إيقاف التسميع" title="إيقاف التسميع"><i class="sq" aria-hidden="true"></i></button><span id="ts-status" role="status"></span><button type="button" id="ts-fb" class="btn" hidden></button><button type="button" id="ts-jump" class="btn" hidden>انتقل إليه</button><button type="button" id="ts-eye" class="btn tsi"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="e-open"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="e-shut"><path d="M3 10c2 3.200 5.200 5 9 5s7-1.800 9-5M12 15v3.500M7.500 14.200 6 17.200M16.500 14.200l1.500 3M4.300 11.800 2.500 14M19.700 11.800l1.800 2.200"/></g></svg></button><button type="button" id="ts-act" class="btn tsi" aria-label="نشاطي" title="نشاطي: جلساتي وختمتي وإحصاءاتي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg></button><button type="button" id="ts-help" class="btn tsi" aria-label="كيف أستعمل التسميع؟ والخصوصية" title="كيف أستعمل التسميع؟ والخصوصية">؟</button><progress id="ts-prog" max="1" value="0" hidden></progress></div>
@@ -2814,7 +2835,7 @@ function paintIndex(into, tab) {   // into, tab: one of my own lists (marks, not
     }
     rows.forEach((li) => { const n = li.querySelector(".n"); if (n) n.style.fontSize = "12px"; });
   } else
-  if (T === "surah" && !into) {   // each juz a section, and under it a card for each surah that begins in it (Ahmad's choice of designs 1 and 3)
+  if (T === "surah") {   // each juz a section, and under it a card for each surah that begins in it (Ahmad's choice of designs 1 and 3)
     const startOf = (d) => d.ayah.split(":").map(Number), juzOf = (n) => { let j = meta.juz[0].n; meta.juz.forEach((d) => { const [s, a] = startOf(d); if (s < n || (s === n && a <= 1)) j = d.n; }); return j; };
     const pill = (t, cls) => { const e = document.createElement("span"); e.className = cls || "pill"; e.textContent = t; return e; };
     rows = meta.juz.map((d) => {
@@ -2830,7 +2851,7 @@ function paintIndex(into, tab) {   // into, tab: one of my own lists (marks, not
       if (ol.children.length) li.append(ol);
       return li;
     });
-  } else if (T === "surah") rows = Object.entries(meta.surahs).map(([n, s]) => row(n, "سورة " + s.name, `${s.place} · ${ar(s.ayahs)} آية`, s.page, here.surahs.includes(+n), () => jump(s.page)));
+  }
   else {
     needAyat();
     const hereRub = (meta.rub || []).filter((r) => r.page <= cur).pop();
@@ -4704,6 +4725,17 @@ async function runSearch() {
 qInput.addEventListener("input", () => { clearTimeout(findTimer); findTimer = setTimeout(runSearch, 180); });
 const findSheet = matchMedia("(max-width:700px)");   // on a phone the panel rises from the foot (see the CSS)
 $("#find-open").addEventListener("click", () => { findBox.hidden = false; findBox.style.transform = ""; if (!findSheet.matches) qInput.focus(); paintRecent(); loadCorpus().catch(() => {}); });
+// A computer: the index beside the search box, its tabs and its page box; choosing a place closes the panel
+let fiTab = "surah";
+function paintFindIdx() {
+  if (findSheet.matches || findBox.hidden) return;
+  document.querySelectorAll("#fi-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === fiTab));
+  $("#fi-num").value = cur; paintIndex($("#fi-list"), fiTab);
+}
+$("#find-open").addEventListener("click", paintFindIdx);
+$("#fi-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; fiTab = b.dataset.v; paintFindIdx(); });
+$("#fi-list").addEventListener("click", (e) => { if (e.target.closest("button")) findBox.hidden = true; });
+$("#fi-page").addEventListener("submit", (e) => { e.preventDefault(); const n = Math.round(num($("#fi-num").value)); if (n >= meta.first && n <= meta.last) { findBox.hidden = true; jump(n); } });
 // The handle: a tap, or a pull downwards, puts the panel away.
 { const g = $(".find-grab"); let y0 = null;
   g.addEventListener("pointerdown", (e) => { y0 = e.clientY; g.setPointerCapture(e.pointerId); findBox.style.transition = "none"; });
