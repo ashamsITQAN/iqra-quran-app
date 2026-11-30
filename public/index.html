@@ -4452,6 +4452,8 @@ function searchPlaces(query) {
   return out;
 }
 const recentQ = () => { try { return JSON.parse(store.get("recentq", "[]")) || []; } catch (e) { return []; } };
+// After a result is chosen the box is emptied for the next search; what was searched stays among the recent searches under it.
+function findClear() { qInput.value = ""; resultsEl.replaceChildren(); findInfo.textContent = HELP; paintRecent(); }
 function keepQuery(q) { q = q.trim(); if (q.length < 2) return; store.set("recentq", JSON.stringify([q, ...recentQ().filter((x) => x !== q)].slice(0, 8))); }
 function paintRecent() {
   const box = $("#find-recent"), list = qInput.value.trim() ? [] : recentQ();
@@ -4469,7 +4471,7 @@ async function runSearch() {
   resultsEl.replaceChildren(...places.map(([title, sub, go]) => {
     const li = document.createElement("li"), b = document.createElement("button"), where = document.createElement("span"), ay = document.createElement("span");
     li.className = "place"; b.type = "button"; where.className = "where"; ay.className = "ay"; where.textContent = sub; ay.textContent = title; b.append(ay, where);
-    b.addEventListener("click", () => { keepQuery(query); findBox.hidden = true; go(); }); li.append(b); return li;
+    b.addEventListener("click", () => { keepQuery(query); findBox.hidden = true; findClear(); go(); }); li.append(b); return li;
   }), ...hits.slice(0, MAX).map(({ r, idx }) => {
     const li = document.createElement("li"), b = document.createElement("button"), where = document.createElement("span"), ay = document.createElement("span");
     b.type = "button"; where.className = "where"; ay.className = "ay";
@@ -4479,7 +4481,7 @@ async function runSearch() {
     r.words.forEach((w, i) => { if (on.has(i)) { const m = document.createElement("mark"); m.textContent = w; ay.append(m, " "); } else ay.append(w + " "); });
     b.append(where, ay);
     b.addEventListener("click", async () => {
-      keepQuery(query); findBox.hidden = true;
+      keepQuery(query); findBox.hidden = true; findClear();
       cur = r.page; ctx = null; show(sheet, false);
       found = idx.map((i) => `${r.s}:${r.a}:${i + 1}`);
       await render();
