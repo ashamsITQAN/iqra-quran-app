@@ -412,9 +412,7 @@ body.ts-on #dock{display:none}   /* while reciting, the floating search button s
 body.ts-on.ts-hide .art svg g.word:not(.rd):not(.hint):not(.pre) path{opacity:0}   /* .pre: before where the reading began, left in sight (Ahmad) */
 body.ts-on.ts-hide .art svg g.word.hint .hit{fill:var(--tint-strong)}   /* the prompted word, for a moment */
 body.ts-on.ts-nomark .art svg g.ayah-mark:not(.rdm):not(.pre){opacity:0}
-body.ts-on:not(.ts-hide) .art svg g.ayah-fragment.rda g.word .hit,body.ts-on:not(.ts-hide) .art svg g.ayah-mark.rda .hit{fill:var(--tint)}   /* words shown: what has been read is tinted, the word reached more strongly */
-body.ts-on:not(.ts-hide) .art svg g.word.rdnow .hit{fill:var(--tint-strong)}
-body.ts-on .art svg g.word.fb path{fill:var(--gharib)}body.ts-on .art svg g.word.fb .hit{fill:var(--tint-strong)}   /* a place to look at again */
+body.ts-on .art svg g.word.fb .hit{fill:color-mix(in srgb,var(--gharib) 34%,transparent)}   /* a place to look at again: a red highlight, the writing left in its ink (Ahmad); the review list names it in words */   /* a place to look at again */
 #fb-list small{display:block;margin-top:2px}
 .ac-fl{margin-top:6px}.ac-fl summary{cursor:pointer;font-size:13px;color:var(--accent)}.ac-fl ol{margin:6px 0;padding-inline-start:22px;display:flex;flex-direction:column;gap:4px}.ac-fl li{border:0;padding:0;background:none}.ac-fl .btn{padding:1px 8px}
 .hz-sets{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.hz-sets label{font-size:13px;color:var(--muted)}.hz-sets select{flex:1 1 130px;min-width:0}.hz-sets input{flex:1 1 130px;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit}
@@ -454,15 +452,15 @@ body.ts-on .art svg g.word.fb path{fill:var(--gharib)}body.ts-on .art svg g.word
 .ac-strip i.n0{background:transparent}.ac-strip i.n1{opacity:.35}.ac-strip i.n2{opacity:.65}
 .ac-kind{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
 .ac-filter{display:flex;gap:12px;flex-wrap:wrap;font-size:13.5px;margin:0 0 8px}.ac-filter input{accent-color:var(--accent)}
-body.ts-on .art svg g.word.rdnow .hit{fill:var(--tint)}
 /* Recitation colours only what the engine gives for review (Ahmad, Nov 2026): the colours of reading mode (gharib, similar
    phrases, readings, subjects, notes) step aside, and what has been read is not tinted, so no colour reads as right or wrong.
-   The word reached keeps a thin dotted frame: where the reader is, not a verdict. */
+   The word reached is highlighted yellow: where the reader is, not a verdict. A place for review is highlighted red (below). */
 body.ts-on .art svg g.word:is(.gh,.mt,.qr) path{fill:var(--ink)}
 body.ts-on .art svg :is(.mtu,.qru,.tpbar){display:none}
 body.ts-on .art svg :is(g.word.tpA,g.word.tpB,g.ayah-mark.tpA,g.ayah-mark.tpB,g.ayah-fragment.noted g.word,g.ayah-mark.noted,g.word.notedw) .hit,body.ts-on .art svg .banner.noted{fill:transparent}
 body.ts-on .art svg g.ayah-fragment.rda g.word .hit,body.ts-on .art svg g.ayah-mark.rda .hit,body.ts-on .art svg g.word.rdnow .hit{fill:transparent}
-body.ts-on .art svg g.word.rdnow .hit{stroke:var(--muted);stroke-width:1.2px;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}
+body.ts-on .art svg g.word.rdnow .hit,body.ts-on .art svg g.ayah-fragment.rda g.word.rdnow .hit{fill:color-mix(in srgb,#f2c200 48%,transparent)}   /* the word reached: a yellow highlight that moves with the reading (Ahmad) */
+body.ts-on .art svg g.ayah-fragment.rda g.word.fb .hit,body.ts-on .art svg g.ayah-fragment g.word.fb .hit{fill:color-mix(in srgb,var(--gharib) 34%,transparent)}   /* (over the rules above that clear the ayah being read) */
 @media (max-width:480px){header .btn{padding-inline:8px}}
 .zoomer{display:flex;align-items:center;gap:8px;flex:1;min-width:220px;max-width:360px}
 .zoomer input{flex:1;min-width:0;accent-color:var(--accent)}
@@ -3453,7 +3451,27 @@ function folTrack(H, fresh, tail, limit) {
   return true;
 }
 // Is unit u in the next one or two ayat after the one being read, in the same surah?
-function folAhead(u) { const { ug, rows, n } = FOL, g0 = ug[Math.min(n - 1, FOL.pos)], g = ug[u]; return g > g0 && g <= g0 + 2 && rows[g][0] === rows[g0][0]; }
+function folAhead(u) { const { ug, rows, n } = FOL, g0 = ug[Math.min(n - 1, FOL.pos)], g = ug[u]; return g >= g0 && g <= g0 + 2 && rows[g][0] === rows[g0][0]; }   // (the same ayah too: a phrase passed over)
+// Back on the text further on: align what was heard since the reading left its place (from a little before that place
+// to where it was found) and look for a stretch of text with nothing heard in it, a phrase passed over inside the ayah.
+// What was heard before it is shown, the stretch is not, and the reader is told (a skip needs the same evidence as above).
+function folGapSkip(T, p0, end) {
+  const { U } = FOL, a = Math.max(0, p0 - 30), m = end - a, N = T.length; if (m <= 0 || N < 6) return false;
+  const cost = (x, y) => (x === y ? 0 : x > 30 && y > 30 && Math.abs(x - y) === 3 ? 0.4 : 1);
+  const D = [new Float32Array(m + 1)];
+  for (let i = 1; i <= N; i++) { const prev = D[i - 1], row = new Float32Array(m + 1); row[0] = i; for (let j = 1; j <= m; j++) row[j] = Math.min(prev[j - 1] + cost(T[i - 1], U[a + j - 1]), prev[j] + 1, row[j - 1] + 1); D.push(row); }
+  let i = N, j = m, run = 0, best = null;
+  while (i > 0 && j > 0) {
+    if (Math.abs(D[i - 1][j - 1] + cost(T[i - 1], U[a + j - 1]) - D[i][j]) < 1e-4) { i--; j--; run = 0; }
+    else if (Math.abs(D[i - 1][j] + 1 - D[i][j]) < 1e-4) { i--; run = 0; }
+    else { j--; run++; if (!best || run > best.n) best = { n: run, from: a + j, to: a + j + run }; }
+  }
+  if (!best || best.from < p0 - 2) return false;
+  const keep = FOL.from; FOL.pos = Math.max(best.from, FOL.from); FOL.from = Math.min(keep, FOL.pos); folReveal();   // what was heard before the stretch
+  FOL.heardFrom = best.to; folSkipped(best.from);
+  // (a stretch too short to be a skip leaves FOL.from where it was: the caller shows it as read)
+  FOL.pos = end; return true;
+}
 // Whole words of the text in units [p, q): the words passed over with nothing heard in them.
 function folWordsIn(p, q) {
   const { ug, uw, rows } = FOL, out = [];
@@ -3469,6 +3487,7 @@ function folSkipped(p0) {
   const whole = (g) => !FOL.done.has(rows[g][0] + ":" + rows[g][1]) && ws.filter((x) => x[0] === g).length >= rows[g][3].length;
   if (ws.length < 3 && !ws.some((x) => whole(x[0]))) return;
   FOL.from = q; (FOL.skips = FOL.skips || []).push([p0, q]);
+  FOL.skipW = FOL.skipW || new Set(); ws.forEach(([g, w]) => FOL.skipW.add(rows[g][0] + ":" + rows[g][1] + ":" + w));   // shown only once they are read
   const byG = new Map(); ws.forEach(([g, w]) => { (byG.get(g) || byG.set(g, []).get(g)).push(w); });
   const parts = [...byG].map(([g, w]) => (!FOL.done.has(rows[g][0] + ":" + rows[g][1]) ? `الآية ${ar(rows[g][1])}` : `${ar(w.length)} من كلمات الآية ${ar(rows[g][1])}`));
   tsSay(`لم أسمع ${parts.join(" و")}. ارجع إليها إن شئت، أو تابع.`); FOL.notes = (FOL.notes || 0) + 1;
@@ -3545,11 +3564,11 @@ function folHeard(d) {   // one chunk of the take: the settled units so far
       // (going back: to the ayah before the one being read on a shorter stretch heard, further back only on a longer one)
       const prevAyah = hit && FOL.ug[Math.max(0, hit.pos - 1)] >= FOL.ug[Math.max(0, FOL.pos - 1)] - 1;   // (the ayah before the last one read)
       if (hit && hit.pos < FOL.pos && FOL.take) FOL.take.back = true;
-      if (hit && hit.pos < FOL.pos + 70 && (hit.pos > folFloor() || (hit.pos > FOL.pos - 500 && (since.length >= (prevAyah ? 24 : 40) || d.isFinal)))) { FOL.pos = hit.pos; FOL.from = hit.from; folAway(null); FOL.bad = 0; }
+      if (hit && hit.pos < FOL.pos + 70 && (hit.pos > folFloor() || (hit.pos > FOL.pos - 500 && (since.length >= (prevAyah ? 24 : 40) || d.isFinal)))) { const p0 = FOL.pos; FOL.pos = hit.pos; FOL.from = hit.from; folAway(null); FOL.bad = 0; if (hit.pos > p0) folGapSkip(since, p0, hit.pos); else if (FOL.take) FOL.take.low = Math.min(FOL.take.low == null ? Infinity : FOL.take.low, hit.from); }
       else if (hit && hit.pos > FOL.pos - 500 && hit.pos < FOL.pos + 70) return;
       // A skip ahead: the reading clearly goes on at an ayah one or two after the one being read, in the same surah. The
       // nearest place forward is taken; the ayat passed over stay unshown and the reader is told which.
-      else if (hit && hit.from > FOL.pos && (since.length >= 30 || d.isFinal) && folAhead(hit.from)) { const p0 = FOL.pos; FOL.heardFrom = hit.from; FOL.pos = hit.pos; FOL.from = hit.from; FOL.away = null; $("#ts-bar").classList.remove("away"); $("#ts-jump").hidden = true; FOL.bad = 0; folSkipped(p0); FOL.from = hit.from; }
+      else if (hit && hit.from > FOL.pos && (since.length >= 30 || d.isFinal) && folAhead(hit.from)) { const p0 = FOL.pos; FOL.pos = hit.pos; FOL.from = hit.from; FOL.away = null; $("#ts-bar").classList.remove("away"); $("#ts-jump").hidden = true; FOL.bad = 0; if (!folGapSkip(since, p0, hit.pos)) { FOL.heardFrom = hit.from; FOL.pos = hit.pos; folSkipped(p0); } }
       else if (hit && hit.from > FOL.pos && folAhead(hit.from)) return;   // a skip ahead not yet clear: wait for more of it, silently
       else { if (hit && FOL.ug[hit.pos - 1] !== 0 && (!FOL.away.hit || FOL.ug[FOL.away.hit.pos - 1] !== FOL.ug[hit.pos - 1])) folAway(hit); else if (!FOL.away.shown && since.length >= 24) folAway(undefined); return; }
     }
@@ -3575,7 +3594,7 @@ function folHeard(d) {   // one chunk of the take: the settled units so far
     let tail = null;
     if (sk > H.length - 28) { tail = H.slice(sk); if (tail.length < 5) return; }   // only what came after the basmala is followed
     const p0 = FOL.pos;
-    if (folTrack(H, tail ? Math.min(fresh, tail.length) : fresh, tail)) { FOL.bad = 0; FOL.walked = (FOL.walked || 0) + fresh; if (FOL.pos < p0 - 2 && FOL.take) FOL.take.back = true; folSkipped(p0); folReveal(); return; }
+    if (folTrack(H, tail ? Math.min(fresh, tail.length) : fresh, tail)) { FOL.bad = 0; FOL.walked = (FOL.walked || 0) + fresh; if (FOL.pos < p0 - 2 && FOL.take) { FOL.take.back = true; FOL.take.low = Math.min(FOL.take.low == null ? Infinity : FOL.take.low, FOL.pos); } folSkipped(p0); folReveal(); return; }
   }
   if ((FOL.bad += 1) >= 4) {
     if ((FOL.walked || 0) < 24) { FOL.pos = null; FOL.cut = Math.max(0, H.length - 14); return; }   // hardly begun: find the place afresh
@@ -3583,7 +3602,7 @@ function folHeard(d) {   // one chunk of the take: the settled units so far
     // place, a skip or a step back found in the meantime goes on with no alert.
     FOL.away = { cut: Math.max(0, H.length - 14), hit: null, shown: false }; if (FOL.take) FOL.take.away = true; return;
   }
-  if (FOL.bad >= 2) folHint();   // the reading does not go on from the place: prompt the next word
+  // (no prompt here: a reader who said something else is let correct themselves; the prompt comes after a pause)
 }
 // The prompt: when the reader stops or goes astray with the ayat hidden, the next word is shown for a moment and hidden
 // again, as a teacher would say it, so that the reading can go on.
@@ -3595,7 +3614,7 @@ function folHint() {
   FOL.hintAt = now; FOL.hints = (FOL.hints || 0) + 1;
   el.classList.add("hint"); setTimeout(() => el.classList.remove("hint"), 1800);
 }
-setInterval(() => { if (FOL.on && mic && FOL.pos != null && !FOL.away && mic.loudAt && performance.now() - mic.loudAt >= 3000) folHint(); }, 500);
+setInterval(() => { if (FOL.on && mic && FOL.pos != null && !FOL.away && mic.loudAt && performance.now() - mic.loudAt >= 6000) folHint(); }, 500);   // (six seconds: time to think before the next word is shown, Ahmad)
 if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), folHint: () => folHint(), drive: (t) => { gToken = t; gExp = Date.now() + 3e6; }, recPut: (id, b) => recPut(id, b), recKeys: () => recKeys(), act: () => rawAct, sync: () => syncNow(true) };   // for the automated tests only
 const folName = (g) => `${surahName(FOL.rows[g][0])}، الآية ${ar(FOL.rows[g][1])}`;
 function folAway(hit) {   // null: back on track; undefined: off the place, the other place not known yet; else the other place
@@ -3615,7 +3634,9 @@ function folReveal() {   // the words between where this stretch began and the p
   for (let g = ug[FOL.from]; g <= ug[last]; g++) {
     const key = rows[g][0] + ":" + rows[g][1], lo = g === ug[FOL.from] ? uw[FOL.from] + 1 : 1, hi = g < ug[last] ? rows[g][3].length : uw[last] + (endsWord ? 1 : 0);
     const r = FOL.done.get(key), nr = r ? [Math.min(r[0], lo), Math.max(r[1], hi)] : [lo, hi]; FOL.done.set(key, nr);
-    if (nr[0] <= 1 && nr[1] >= rows[g][3].length && !FOL.full.has(key)) { FOL.full.add(key); FOL.gs.add(g); }   // the whole ayah has been read
+    if (FOL.skipW) for (let w = lo; w <= hi; w++) FOL.skipW.delete(key + ":" + w);
+    const gap = FOL.skipW && [...FOL.skipW].some((k) => k.startsWith(key + ":"));
+    if (!gap && nr[0] <= 1 && nr[1] >= rows[g][3].length && !FOL.full.has(key)) { FOL.full.add(key); FOL.gs.add(g); }   // the whole ayah has been read
     if (FOL.g1 == null || g < FOL.g1) FOL.g1 = g; if (FOL.g2 == null || g > FOL.g2) FOL.g2 = g;
   }
   const g = ug[last]; FOL.now = rows[g][0] + ":" + rows[g][1] + ":" + Math.max(1, uw[last] + (endsWord ? 1 : 0));
@@ -3633,7 +3654,7 @@ function folPaint(move) {
   spread.querySelectorAll(".art svg g.ayah-mark").forEach((m) => { const r = FOL.done.get(m.dataset.ayahKey); m.classList.toggle("rdm", !!r && FOL.full.has(m.dataset.ayahKey)); m.classList.toggle("pre", before(m.dataset.ayahKey, Infinity)); });
   spread.querySelectorAll(".art svg g.word").forEach((w) => {
     const k = w.dataset.wordKey, i = k.lastIndexOf(":"), r = FOL.done.get(k.slice(0, i)), num = +k.slice(i + 1);
-    w.classList.toggle("rd", !!r && num >= r[0] && num <= r[1]); w.classList.toggle("rdnow", k === FOL.now); w.classList.toggle("pre", before(k.slice(0, i), num));
+    w.classList.toggle("rd", !!r && num >= r[0] && num <= r[1] && !(FOL.skipW && FOL.skipW.has(k))); w.classList.toggle("rdnow", k === FOL.now); w.classList.toggle("pre", before(k.slice(0, i), num));
   });
   const nowAyah = FOL.now ? FOL.now.slice(0, FOL.now.lastIndexOf(":")) : "";   // the ayah that holds the word reached
   spread.querySelectorAll(".art svg g.ayah-fragment,.art svg g.ayah-mark").forEach((f) => f.classList.toggle("rda", !!nowAyah && f.dataset.ayahKey === nowAyah));
@@ -3696,6 +3717,11 @@ function takeEnd(judge) {   // end the running take here; it is judged only when
   //  holds some of it twice and is not judged)
   tk.endPos = FOL.pos; tk.judge = judge && tsFb && !tk.away && !tk.extra && !tk.back && edge(tk.startPos) && edge(tk.endPos) && tk.endPos > tk.startPos;
   if (tk.endPos > (tk.startPos || 0) && tk.startPos != null) { const a = FOL.rows[ug[tk.startPos]], b = FOL.rows[ug[tk.endPos - 1]]; if (a[0] === b[0]) { try { ses.reportRecited(a[0], a[1], b[1]); } catch (e) {} } }
+  // An ayah that was read but cannot be looked over (a part repeated, or the reading left its place) is said so, with how to have it looked over.
+  if (judge && tsFb && !tk.judge && (tk.back || tk.away) && tk.startPos != null && tk.endPos > tk.startPos) {
+    const a = FOL.rows[ug[Math.min(tk.startPos, tk.low == null ? Infinity : tk.low)]], b = FOL.rows[ug[tk.endPos - 1]];   // (from the furthest back the reading went in this take)
+    tsSay(`لم تُراجَع ${a === b ? "الآية " + ar(a[1]) : `الآيات ${ar(a[1])}–${ar(b[1])}`} لأنك أعدت جزءًا منها أو خرجت عن موضعها. اقرأها مرة واحدة من أولها إلى آخرها لتُراجَع.`);
+  }
   if (mic) { mic.sink = null; mic.quietMs = 0; mic.spoke = false; }
   tk.fin = ses.finish();
 }
@@ -3705,7 +3731,7 @@ function folCut() {
   if (FOL.edge && FOL.edge.said && FOL.edge.take === tk && FOL.pos === FOL.edge.pos && mic.quietMs >= 350) takeEnd(false);   // a pause after the basmala: the surah begins a take of its own
   else if (FOL.open && FOL.open.said && FOL.open.take === tk && FOL.pos == null && FOL.seen - (FOL.cut || 0) < 5 && mic.quietMs >= 350) takeEnd(false);   // a pause after the opening isti'adha or basmala: the ayat begin a take of their own
   else if (atEnd && FOL.pos !== tk.startPos && mic.quietMs >= 450) takeEnd(true);
-  else if (mic.spoke && FOL.seen > 0 && mic.quietMs >= 5000) takeEnd(false);   // a long silence in the middle: begin afresh
+  else if (mic.spoke && FOL.seen > 0 && mic.quietMs >= 10000) takeEnd(false);   // a long silence in the middle (ten seconds: a reader thinking is let think): begin afresh
 }
 let fbWorker = null, fbSeq = 0; const fbWait = new Map();
 function fbRun(job) {   // the documented engine, in a worker of its own so that the page stays responsive
@@ -3833,7 +3859,7 @@ function noteTour() {
 function tsBegin(st) { const b = $("#ts-begin"); b.hidden = !st; b.disabled = st === "wait"; $("#ts-begin-t").textContent = st === "wait" ? "انتظر التجهيز…" : "ابدأ التلاوة"; if (st) $("#ts-bar").classList.remove("live"); }
 async function folStart() {
   if (FOL.on) return folStop();
-  close(); FOL.on = true; FOL.done = new Map(); FOL.full = new Set(); FOL.gs = new Set(); FOL.now = ""; FOL.g1 = FOL.g2 = null;
+  close(); FOL.on = true; FOL.done = new Map(); FOL.skipW = new Set(); FOL.full = new Set(); FOL.gs = new Set(); FOL.now = ""; FOL.g1 = FOL.g2 = null;
   document.body.classList.add("ts-on"); $("#ts-go").setAttribute("aria-pressed", "true"); $("#ts-bar").hidden = false; tsBegin("wait"); folPaint(false);
   tour("tstour", [   // the first time: what each tool of the bar is
     ["#ts-begin", "زر التسجيل. في أول مرة انتظر حتى يكتمل تنزيل نموذج التسميع ويصير الزر أحمر، ثم اضغطه واسمح بالميكروفون واقرأ من أي موضع."],
@@ -3855,7 +3881,7 @@ function folStop() {
   spread.querySelectorAll(".art svg g.word.rd,.art svg g.word.rdnow,.art svg g.word.fb,.art svg .pre").forEach((w) => w.classList.remove("rd", "rdnow", "fb", "pre")); spread.querySelectorAll(".rda").forEach((f) => f.classList.remove("rda"));
 }
 $("#ts-go").addEventListener("click", folStart);
-$("#ts-begin").addEventListener("click", () => { if (FOL.on && qlModel && !qlSession) { FOL.done = new Map(); FOL.now = ""; FOL.g1 = FOL.g2 = null; folPaint(false); folTake(); } });   // the microphone needs a tap
+$("#ts-begin").addEventListener("click", () => { if (FOL.on && qlModel && !qlSession) { FOL.done = new Map(); FOL.skipW = new Set(); FOL.now = ""; FOL.g1 = FOL.g2 = null; folPaint(false); folTake(); } });   // the microphone needs a tap
 $("#ts-end").addEventListener("click", folStop);
 $("#ts-help").addEventListener("click", () => show($("#tsguide"), true));
 ["#tsg-close", "#tsg-ok"].forEach((s) => $(s).addEventListener("click", () => show($("#tsguide"), false)));
