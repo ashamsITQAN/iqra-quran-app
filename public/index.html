@@ -374,6 +374,8 @@ body.ts-on #dock{bottom:calc(64px + env(safe-area-inset-bottom,0px))}   /* the r
 #veil[hidden]{display:none}
 .modal{position:fixed;z-index:5;top:50%;left:50%;transform:translate(-50%,-50%);width:min(720px,calc(100% - 24px));max-height:min(84%,780px);
   background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);display:none;flex-direction:column}
+#sheet{height:min(84%,780px)}   /* the ayah window keeps one height from ayah to ayah: its content scrolls, and the buttons at its foot stay where the finger left them (Ahmad) */
+#sheet .sh-body{flex:1 1 auto;min-height:0}   /* (the content takes the room left, so the bar at the foot stays at the foot) */
 .modal.open{display:flex}
 body.kb .modal{top:calc(var(--vvt,0px) + var(--vvh,100vh) / 2);max-height:calc(var(--vvh,100vh) - 10px)}
 #settings{width:min(520px,calc(100% - 24px));height:min(70%,560px)}
@@ -1607,10 +1609,10 @@ spread.addEventListener("pointerdown", (e) => {
   lastTouch = Date.now();
   if (!onInk(e.target) || !e.target.closest("g.word, g.ayah-mark, .banner, g.surah-name")) return;
   const target = e.target, x = e.clientX, y = e.clientY;
-  const mark = setTimeout(() => pressMark(target), 170);   // only a finger that stays is shown what it will open; one that slides turns the page
+  const mark = setTimeout(() => pressMark(target), 300);   // only a finger that stays is shown what it will open; one that slides turns the page (0.3 s: a swipe begun slowly shades nothing, Ahmad)
   press = { x, y, mark, t: setTimeout(() => { pressEnd(); try { navigator.vibrate && navigator.vibrate(12); } catch (err) {} down = null; tapAt(target); }, 450) };
 });
-spread.addEventListener("pointermove", (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) pressEnd(); });
+spread.addEventListener("pointermove", (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) pressEnd(); });
 ["pointerup", "pointercancel", "pointerleave"].forEach((n) => spread.addEventListener(n, pressEnd));
 spread.addEventListener("contextmenu", (e) => { if (Date.now() - lastTouch < 1500 && onInk(e.target)) e.preventDefault(); });
 spread.addEventListener("click", (e) => {
@@ -2985,7 +2987,37 @@ function notesCard(lv, key) {
   });
   vdel.addEventListener("click", () => { if (!voice) return; vnDel(voice.id); voice = null; flush(); vpaint(); });
   vbox.append(vbtn, vlab, vdel); vpaint();
-  paintTags(); when(); row.append(st, acts); el.append(h, ti, ta, vbox, meta2, row);
+  // Dictation: speak, then the words are written into the comment where the cursor is, to be read over and corrected.
+  const dbox = document.createElement("div"), dbtn = document.createElement("button"), dlab = document.createElement("span"); let dr = null;
+  dbox.className = "nvoice"; dbtn.type = "button"; dbtn.className = "btn"; dlab.className = "note"; dlab.setAttribute("role", "status");
+  const dpaint = (t) => { dbtn.textContent = dr ? "■ أنهِ الإملاء" : "🖉 إملاء: تكلّم وأكتب ما تقول"; if (t != null) dlab.textContent = t; };
+  const dput = (text) => { text = text.trim(); if (!text) return; const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a, pre = ta.value.slice(0, a), post = ta.value.slice(b); const sep = pre && !/\s$/.test(pre) ? " " : ""; ta.value = pre + sep + text + (post && !/^\s/.test(post) ? " " : "") + post; const at = (pre + sep + text).length; ta.setSelectionRange(at, at); flush(); };
+  dbtn.addEventListener("click", async () => {
+    if (dr) { if (dr.rec.state !== "inactive") dr.rec.stop(); return; }
+    if (FOL.on) return toast("أنهِ التسميع أولًا، ثم أملِ تعليقك.");
+    if (askName(() => dbtn.click())) return;
+    dictModel().catch(() => {});   // the model starts downloading while the reader speaks
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); } catch (e) { return toast("لم يُسمح باستعمال الميكروفون."); }
+    const ty = REC_TYPES.find((x) => window.MediaRecorder && MediaRecorder.isTypeSupported(x)); if (!ty) { stream.getTracks().forEach((x) => x.stop()); return toast("هذا المتصفح لا يسجّل الصوت."); }
+    const rec = new MediaRecorder(stream, { mimeType: ty }), parts = [], t0 = Date.now();
+    dr = { rec }; rec.ondataavailable = (e) => { if (e.data && e.data.size) parts.push(e.data); };
+    const tick = setInterval(() => { const ms = Date.now() - t0; dpaint(`● أسمعك: ${clockMs(ms)} من ${clockMs(DICT_MAX)}. تكلّم ثم اضغط «أنهِ الإملاء».`); if (ms >= DICT_MAX) rec.stop(); }, 250);
+    rec.onstop = async () => {
+      clearInterval(tick); stream.getTracks().forEach((x) => x.stop()); dr = null; dbtn.disabled = true; dpaint("جارٍ تحويل كلامك إلى نص…");
+      try {
+        const buf = await new Blob(parts, { type: rec.mimeType || ty.split(";")[0] }).arrayBuffer(), pcm = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(buf)).getChannelData(0);
+        const asr = await dictModel((f) => dpaint(`تنزيل نموذج الإملاء لأول مرة (مرة واحدة فقط): ${ar(Math.round(f * 100))}٪`));
+        const pieces = dictPieces(pcm, 16000), said = [];
+        for (let i = 0; i < pieces.length; i++) { dpaint(pieces.length > 1 ? `جارٍ تحويل كلامك إلى نص: ${ar(i + 1)} من ${ar(pieces.length)}…` : "جارٍ تحويل كلامك إلى نص…"); said.push((await asr(pieces[i], { max_new_tokens: 160 })).text); }
+        const text = dictTidy(said.join(" ").replace(/\s+/g, " ").trim());
+        dput(text); dpaint(text ? "كُتب ما قلته في التعليق. راجعه وصحّح ما يلزم." : "لم أتبيّن كلامًا. حاول مرة أخرى وقرّب الجوال.");
+      } catch (e) { dpaint("تعذّر الإملاء الآن (" + (e && e.message ? e.message.slice(0, 60) : "خطأ") + "). تحتاج اتصالًا في أول مرة لتنزيل النموذج."); }
+      dbtn.disabled = false; dpaint();
+    };
+    rec.start(1000); dpaint("");
+  });
+  dbox.append(dbtn, dlab); dpaint();
+  paintTags(); when(); row.append(st, acts); el.append(h, ti, ta, dbox, vbox, meta2, row);
   if (store.get("notetour", "0") !== "1") setTimeout(() => { if (el.isConnected && el.getClientRects().length) noteTour(); }, 450);
   return el;
 }
@@ -3257,6 +3289,31 @@ async function voiceSync() {
     if (local.includes(id) && !remote.has(id)) { const b = await vnGet(id); if (b) await driveUpload(`iqra-vn-${id}.${recExt(b.type)}`, b); }
     else if (!local.includes(id) && remote.has(id)) { const b = await (await driveRaw("GET", `${GAPI}/drive/v3/files/${remote.get(id).id}?alt=media`)).blob(); await vnPut(id, new Blob([b], { type: want.get(id).type || b.type })); }
   }
+}
+/* Dictation for comments: Moonshine Tiny Arabic (Moonshine AI; its community licence lets a non-commercial app use it free,
+   and Iqra is non-profit), run in the reader's own browser by transformers.js: the voice never leaves the device. Chosen
+   by measurement on 40 FLEURS Arabic sentences (tools/browser-tests/asr-bench.html): 15.9% of words wrong at fp16 (about
+   55 MB, downloaded once), against 21% at q8, 26.5% for Whisper Small and 51% for Whisper Base. */
+const DICT_MODEL = "onnx-community/moonshine-tiny-ar-ONNX", DICT_LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2", DICT_MAX = 180000;
+let dictP = null;
+function dictModel(onProg) {
+  const files = {};
+  return dictP || (dictP = import(DICT_LIB).then(({ pipeline }) => pipeline("automatic-speech-recognition", DICT_MODEL, { dtype: "fp16",
+    progress_callback: (e) => { if (e && e.status === "progress" && e.total) { files[e.file] = [e.loaded, e.total]; const v = Object.values(files), d = v.reduce((t, x) => t + x[0], 0), all = v.reduce((t, x) => t + x[1], 0); onProg && onProg(d / all); } } }))
+    .catch((e) => { dictP = null; throw e; }));
+}
+// A speech model given speech cut off mid-word may say one word over and over: a word or phrase said three times or more
+// in a row is kept once (twice in a row is left, as speech may have it). Measured: no change on 40 complete sentences.
+function dictTidy(t) { let s = t; for (let n = 4; n >= 1; n--) s = s.replace(new RegExp("((?:\\S+\\s+){" + (n - 1) + "}\\S+)(?:\\s+\\1){2,}", "g"), "$1"); return s; }
+// Long speech in pieces of at most 20 seconds, each cut at the quietest tenth of a second near its end, so no word is split.
+function dictPieces(pcm, rate) {
+  const out = [], max = 20 * rate, win = Math.round(rate / 10); let s = 0;
+  while (pcm.length - s > max) {
+    let best = s + max, low = Infinity;
+    for (let q = s + Math.round(max * 0.6); q + win < s + max; q += win) { let e = 0; for (let k = q; k < q + win; k++) e += pcm[k] * pcm[k]; if (e < low) { low = e; best = q + (win >> 1); } }
+    out.push(pcm.subarray(s, best)); s = best;
+  }
+  out.push(pcm.subarray(s)); return out;
 }
 /* Several consecutive ayahs in one share (ayah, its text, the link, the next ayah, its text…), for short per-ayah content. */
 // (laid out unseen inside a clipped box of no size: a box parked far off the side would widen the page on a phone)
