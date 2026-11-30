@@ -1,0 +1,131 @@
+<title>فهرس السور</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: three phone mockups side by side (stacked on a phone), each the app's index window over a dimmed mushaf page. Tokens are the app's own. */
+:root{
+  --bg:#e4ebe8;--paper:#fbfcf8;--ink:#1b2321;--muted:#5d6b67;--line:#cfd9d5;--accent:#0d6858;--mark:#a17a22;
+  --tint:rgba(13,104,88,.13);--panel:#ffffff;--banner:rgba(161,122,34,.10);--frame:#1b2321;--shade:rgba(0,0,0,.28);
+  --ui:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;--naskh:"Amiri","Traditional Arabic",serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1413;--paper:#171f1d;--ink:#e7ece8;--muted:#9aa9a4;--line:#2b3835;--accent:#62cdb6;--mark:#d3b067;--tint:rgba(98,205,182,.16);--panel:#1c2624;--banner:rgba(211,176,103,.12);--frame:#3a4845;--shade:rgba(0,0,0,.5);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1413;--paper:#171f1d;--ink:#e7ece8;--muted:#9aa9a4;--line:#2b3835;--accent:#62cdb6;--mark:#d3b067;--tint:rgba(98,205,182,.16);--panel:#1c2624;--banner:rgba(211,176,103,.12);--frame:#3a4845;--shade:rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.6;direction:rtl;padding-block:28px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{max-width:1100px;margin:0 auto 24px}
+h1{font-size:24px;font-weight:600;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:68ch}
+.grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;align-items:start}
+.opt{display:flex;flex-direction:column;gap:12px;min-width:0}
+.opt h2{font-size:17px;font-weight:600;margin:0;display:flex;gap:8px;align-items:center}
+.tag{font-size:12px;font-weight:600;border:1.5px solid var(--accent);color:var(--accent);border-radius:999px;padding:0 9px}
+.opt ul{margin:0;padding:0 18px 0 0;font-size:13.5px;color:var(--muted)}
+.phone{width:100%;max-width:330px;margin-inline:auto;aspect-ratio:330/660;border:9px solid var(--frame);border-radius:34px;background:var(--paper);position:relative;overflow:hidden}
+.dim{position:absolute;inset:0;background:var(--shade)}
+.win{position:absolute;inset:14px 8px 14px;background:var(--panel);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.top{display:flex;align-items:center;gap:6px;padding:12px 12px 6px}
+.top b{font-size:17px;margin-inline-end:auto}
+.top .lb{font-size:12px;color:var(--muted)}
+.box{border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12px;padding:3px 8px;min-width:30px;text-align:center}
+.x{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;font-size:15px}
+.tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);font-size:13px}
+.tabs span{padding:6px 10px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs span.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.list{flex:1;overflow:hidden;padding:10px;display:flex;flex-direction:column;gap:8px}
+/* the surah number in the ayah-mark ornament's colour */
+.no{width:34px;height:34px;flex:none;display:grid;place-items:center;font-family:var(--naskh);font-size:15px;color:var(--mark);border:1.5px solid var(--mark);border-radius:50%;background:var(--banner);font-variant-numeric:tabular-nums}
+.nm{font-family:var(--naskh);font-size:18px;line-height:1.4}
+.pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;white-space:nowrap}
+.here{font-size:11px;font-weight:600;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:0 8px;white-space:nowrap}
+.pg{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 8px;background:var(--paper);white-space:nowrap}
+/* A: one card per surah */
+.a .card{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px 10px}
+.a .card .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.a .card .chips{display:flex;gap:4px;flex-wrap:wrap}
+.card.now{border:2px solid var(--accent);background:var(--tint)}
+/* B: two columns */
+.b .list{display:grid;grid-template-columns:1fr 1fr;align-content:start}
+.b .card{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.b .card .row{display:flex;justify-content:space-between;align-items:center}
+.b .no{width:28px;height:28px;font-size:13px}
+.b .nm{font-size:17px}
+.b small{font-size:11px;color:var(--muted)}
+/* C: sections by juz */
+.c .sec{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.c .sec h3{margin:0;font-size:12.5px;font-weight:600;color:var(--mark);background:var(--banner);border-bottom:1px solid var(--line);padding:5px 10px;display:flex;justify-content:space-between}
+.c .sec h3 span{color:var(--muted);font-weight:400}
+.c .r{display:flex;align-items:center;gap:10px;padding:7px 10px}
+.c .r + .r{border-top:1px solid var(--line)}
+.c .r .mid{flex:1;min-width:0}
+.c .r small{display:block;font-size:11px;color:var(--muted)}
+.c .no{width:30px;height:30px;font-size:14px}
+.c .r.now{background:var(--tint);box-shadow:inset -3px 0 0 var(--accent)}
+.note{font-size:13px;color:var(--muted);max-width:1100px;margin:28px auto 0}
+</style>
+
+<header>
+  <h1>الفهرس: كل سورة في قسم</h1>
+  <p>ثلاثة تصاميم بألوان التطبيق وخطوطه. الرقم في دائرة بلون علامة الآية، والصفحة في مربع مثل رقم الصفحة أسفل المصحف، والسورة التي أنت فيها عليها «أنت هنا» مكتوبة لا باللون وحده. اختر رقمًا، أو اجمع من أكثر من تصميم.</p>
+</header>
+
+<div class="grid">
+
+<section class="opt a">
+  <h2><span class="tag">١</span> بطاقة لكل سورة</h2>
+  <div class="phone"><div class="dim"></div><div class="win">
+    <div class="top"><b>الفهرس</b><span class="lb">صفحة</span><span class="box">٥٨٩</span><span class="box">انتقال</span><span class="x">×</span></div>
+    <div class="tabs"><span class="on">السور</span><span>الأجزاء</span><span>الأحزاب</span></div>
+    <div class="list">
+      <div class="card"><span class="no">٨١</span><div class="mid"><span class="nm">سورة التكوير</span><div class="chips"><span class="pill">مكية</span><span class="pill">٢٩ آية</span></div></div><span class="pg">ص ٥٨٦</span></div>
+      <div class="card"><span class="no">٨٢</span><div class="mid"><span class="nm">سورة الانفطار</span><div class="chips"><span class="pill">مكية</span><span class="pill">١٩ آية</span></div></div><span class="pg">ص ٥٨٧</span></div>
+      <div class="card"><span class="no">٨٣</span><div class="mid"><span class="nm">سورة المطففين</span><div class="chips"><span class="pill">مكية</span><span class="pill">٣٦ آية</span></div></div><span class="pg">ص ٥٨٧</span></div>
+      <div class="card now"><span class="no">٨٤</span><div class="mid"><span class="nm">سورة الانشقاق</span><div class="chips"><span class="pill">مكية</span><span class="pill">٢٥ آية</span><span class="here">أنت هنا</span></div></div><span class="pg">ص ٥٨٩</span></div>
+      <div class="card"><span class="no">٨٥</span><div class="mid"><span class="nm">سورة البروج</span><div class="chips"><span class="pill">مكية</span><span class="pill">٢٢ آية</span></div></div><span class="pg">ص ٥٩٠</span></div>
+      <div class="card"><span class="no">٨٦</span><div class="mid"><span class="nm">سورة الطارق</span><div class="chips"><span class="pill">مكية</span><span class="pill">١٧ آية</span></div></div><span class="pg">ص ٥٩١</span></div>
+      <div class="card"><span class="no">٨٧</span><div class="mid"><span class="nm">سورة الأعلى</span><div class="chips"><span class="pill">مكية</span><span class="pill">١٩ آية</span></div></div><span class="pg">ص ٥٩١</span></div>
+    </div>
+  </div></div>
+  <ul><li>كل سورة بطاقة مستقلة بإطار، مثل بطاقات المحتوى في نافذة الآية.</li><li>نحو سبع سور في الشاشة (الآن نحو ستّ).</li></ul>
+</section>
+
+<section class="opt b">
+  <h2><span class="tag">٢</span> بطاقات في عمودين</h2>
+  <div class="phone"><div class="dim"></div><div class="win">
+    <div class="top"><b>الفهرس</b><span class="lb">صفحة</span><span class="box">٥٨٩</span><span class="box">انتقال</span><span class="x">×</span></div>
+    <div class="tabs"><span class="on">السور</span><span>الأجزاء</span><span>الأحزاب</span></div>
+    <div class="list">
+      <div class="card"><div class="row"><span class="no">٧٩</span><span class="pg">ص ٥٨٣</span></div><span class="nm">النازعات</span><small>مكية · ٤٦ آية</small></div>
+      <div class="card"><div class="row"><span class="no">٨٠</span><span class="pg">ص ٥٨٥</span></div><span class="nm">عبس</span><small>مكية · ٤٢ آية</small></div>
+      <div class="card"><div class="row"><span class="no">٨١</span><span class="pg">ص ٥٨٦</span></div><span class="nm">التكوير</span><small>مكية · ٢٩ آية</small></div>
+      <div class="card"><div class="row"><span class="no">٨٢</span><span class="pg">ص ٥٨٧</span></div><span class="nm">الانفطار</span><small>مكية · ١٩ آية</small></div>
+      <div class="card"><div class="row"><span class="no">٨٣</span><span class="pg">ص ٥٨٧</span></div><span class="nm">المطففين</span><small>مكية · ٣٦ آية</small></div>
+      <div class="card now"><div class="row"><span class="no">٨٤</span><span class="here">أنت هنا</span></div><span class="nm">الانشقاق</span><small>مكية · ٢٥ آية · ص ٥٨٩</small></div>
+      <div class="card"><div class="row"><span class="no">٨٥</span><span class="pg">ص ٥٩٠</span></div><span class="nm">البروج</span><small>مكية · ٢٢ آية</small></div>
+      <div class="card"><div class="row"><span class="no">٨٦</span><span class="pg">ص ٥٩١</span></div><span class="nm">الطارق</span><small>مكية · ١٧ آية</small></div>
+    </div>
+  </div></div>
+  <ul><li>ضعف ما يظهر في الشاشة: نحو ثماني سور.</li><li>أسماء السور بلا كلمة «سورة» لتتسع البطاقة.</li></ul>
+</section>
+
+<section class="opt c">
+  <h2><span class="tag">٣</span> أقسام بحسب الجزء</h2>
+  <div class="phone"><div class="dim"></div><div class="win">
+    <div class="top"><b>الفهرس</b><span class="lb">صفحة</span><span class="box">٥٨٩</span><span class="box">انتقال</span><span class="x">×</span></div>
+    <div class="tabs"><span class="on">السور</span><span>الأجزاء</span><span>الأحزاب</span></div>
+    <div class="list">
+      <div class="sec"><h3>الجزء الثلاثون <span>من ص ٥٨٢</span></h3>
+        <div class="r"><span class="no">٨١</span><div class="mid"><span class="nm">سورة التكوير</span><small>مكية · ٢٩ آية</small></div><span class="pg">ص ٥٨٦</span></div>
+        <div class="r"><span class="no">٨٢</span><div class="mid"><span class="nm">سورة الانفطار</span><small>مكية · ١٩ آية</small></div><span class="pg">ص ٥٨٧</span></div>
+        <div class="r"><span class="no">٨٣</span><div class="mid"><span class="nm">سورة المطففين</span><small>مكية · ٣٦ آية</small></div><span class="pg">ص ٥٨٧</span></div>
+        <div class="r now"><span class="no">٨٤</span><div class="mid"><span class="nm">سورة الانشقاق</span><small>مكية · ٢٥ آية · <b style="color:var(--accent)">أنت هنا</b></small></div><span class="pg">ص ٥٨٩</span></div>
+        <div class="r"><span class="no">٨٥</span><div class="mid"><span class="nm">سورة البروج</span><small>مكية · ٢٢ آية</small></div><span class="pg">ص ٥٩٠</span></div>
+        <div class="r"><span class="no">٨٦</span><div class="mid"><span class="nm">سورة الطارق</span><small>مكية · ١٧ آية</small></div><span class="pg">ص ٥٩١</span></div>
+        <div class="r"><span class="no">٨٧</span><div class="mid"><span class="nm">سورة الأعلى</span><small>مكية · ١٩ آية</small></div><span class="pg">ص ٥٩١</span></div>
+      </div>
+    </div>
+  </div></div>
+  <ul><li>السور مجموعة تحت أجزائها، وكل جزء قسم بإطار وعنوان.</li><li>ترى في أي جزء أنت دون أن تفتح تبويب الأجزاء.</li></ul>
+</section>
+
+</div>
+<p class="note">في كل التصاميم: تبويبا «الأجزاء» و«الأحزاب» يتبعان التصميم نفسه، والضغط على أي بطاقة ينقلك إلى صفحتها كما الآن.</p>
