@@ -269,6 +269,7 @@ body[data-tpi="3"]{--tpo:52%}
 #printdoc p.fn a{font:600 .85em "IBM Plex Sans Arabic","Amiri",sans-serif}
 #printdoc .rabt{break-inside:avoid;background:#f5eeda;border-inline-start:3pt solid #a67c2e;border-radius:4pt;color:#4a3a12;padding:4pt 10pt;margin:0 0 12pt}
 #printdoc .end{font:9.5pt "IBM Plex Sans Arabic","Amiri",sans-serif;color:#6b7773;border-top:.75pt solid #d9ddd6;margin-top:12pt;padding-top:6pt}
+#printdoc .end.app{border-top:0;margin-top:2pt;padding-top:0;text-align:center;color:#0f6b55;font-weight:600}
 .pm{color:var(--muted);font-size:.62em;font-family:var(--ui);border:1px solid var(--line);border-radius:4px;padding:0 4px;white-space:nowrap}
 .ref{background:none;border:0;padding:0 1px;color:var(--accent);font-family:var(--ui);font-size:.62em;vertical-align:super;line-height:1}
 .notes{margin:10px 0 4px;padding:8px 0 0 0;border-top:1px solid var(--line);font-family:var(--naskh);font-size:14px;line-height:1.9;color:var(--muted);list-style:none}
@@ -3190,8 +3191,10 @@ async function paintDoc(d, pageH) {
     if (d.sections) items.push({ h: 30, draw: () => {} });
   }
   const lines = { length: count };
-  const foot = [d.foot, "تطبيق اقرأ القرآن الكريم"].filter(Boolean).join(" · ");
-  items.push({ h: 84, draw: (g, y) => { g.fillStyle = "#6b7773"; g.font = "24px " + UI; g.fillText(foot.length > 78 ? foot.slice(0, 77) + "…" : foot, W - P, y + 62); } });
+  // the name and date on their own line, and the app's name under them in the middle, so neither is cut short
+  const foot = d.foot || "";
+  if (foot) items.push({ h: 84, draw: (g, y) => { g.fillStyle = "#6b7773"; g.font = "24px " + UI; g.fillText(foot.length > 78 ? foot.slice(0, 77) + "…" : foot, W - P, y + 62); } });
+  items.push({ h: foot ? 50 : 84, draw: (g, y) => { g.save(); g.fillStyle = "#0f6b55"; g.font = "600 25px " + UI; g.textAlign = "center"; g.fillText("تطبيق اقرأ القرآن الكريم", W / 2, y + (foot ? 34 : 62)); g.restore(); } });
   const total = items.reduce((n, x) => n + x.h, 0), room = pageH ? pageH - 2 * P : total, pages = [[]];
   let used = 0;
   items.forEach((it) => { if (used + it.h > room && used) { pages.push([]); used = 0; } pages[pages.length - 1].push(it); used += it.h; });
@@ -3248,7 +3251,8 @@ function printDoc(d) {
     const body = mk("div", "body"); String(sec.body || "").split(/\n/).forEach((line) => para(body, line)); cell.append(body);
     if (sec.rabt) { const r = mk("div", "rabt"); String(sec.rabt).split(/\n/).forEach((line) => para(r, line)); cell.append(r); }
   }
-  cell.append(mk("p", "end", [d.foot, "تطبيق اقرأ القرآن الكريم"].filter(Boolean).join(" · ")));
+  if (d.foot) cell.append(mk("p", "end", d.foot));
+  cell.append(mk("p", "end app", "تطبيق اقرأ القرآن الكريم"));
   // Margins come from a repeating table head and foot, so the page itself has none and the browser adds no address or date line.
   const gap = () => { const tr = mk("tr", "gap"); tr.append(mk("td")); return tr; };
   const head = mk("thead"), foot = mk("tfoot"), tb = mk("tbody"), row = mk("tr");
@@ -3707,7 +3711,7 @@ function folHint() {
   el.classList.add("hint"); setTimeout(() => el.classList.remove("hint"), 1800);
 }
 setInterval(() => { if (FOL.on && mic && FOL.pos != null && !FOL.away && mic.loudAt && performance.now() - mic.loudAt >= 6000) folHint(); }, 500);   // (six seconds: time to think before the next word is shown, Ahmad)
-if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), folHint: () => folHint(), drive: (t) => { gToken = t; gExp = Date.now() + 3e6; }, recPut: (id, b) => recPut(id, b), recKeys: () => recKeys(), act: () => rawAct, sync: () => syncNow(true) };   // for the automated tests only
+if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), folHint: () => folHint(), drive: (t) => { gToken = t; gExp = Date.now() + 3e6; }, recPut: (id, b) => recPut(id, b), recKeys: () => recKeys(), act: () => rawAct, sync: () => syncNow(true), paintDoc: (d, h) => paintDoc(d, h) };   // for the automated tests only
 const folName = (g) => `${surahName(FOL.rows[g][0])}، الآية ${ar(FOL.rows[g][1])}`;
 function folAway(hit) {   // null: back on track; undefined: off the place, the other place not known yet; else the other place
   const bar = $("#ts-bar"), jump = $("#ts-jump");
