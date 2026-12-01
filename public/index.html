@@ -2653,8 +2653,15 @@ async function playSeg() {
     if (audio.dataset.url !== S.t.url) { audio.src = S.t.url; audio.dataset.url = S.t.url; await once(audio, "loadedmetadata"); }
     if (S !== me) return;
     if (!s.en && isFinite(audio.duration)) s.en = audio.duration * 1000;
+    // Some files in Fanar have no Xing/Info header and every frame is 417 bytes: a browser then takes their length from the
+    // size at 128 kbps, 0.23% short, and a seek lands that much further into the audio than it reports (Dec 2026, 17
+    // recitations; the timings themselves are right). Seen when the ayahs "end" after the length the browser gives: then
+    // the seek aims short by that ratio and the position is read back with it, so the highlight stays with the reciter.
+    // A file given its header reports its true length, and this does nothing.
+    if (S.t.at && S.t.r == null) { const lastEnd = Math.max(...Object.values(S.t.at).map((x) => x[1])), dur = audio.duration * 1000; S.t.r = isFinite(dur) && lastEnd > dur * 1.0015 && lastEnd < dur * 1.004 ? lastEnd / dur : 1; }
     audio.playbackRate = +S.c.speed;
-    audio.currentTime = s.st / 1000;
+    const r = S.t.r || 1; S.seekX = s.st / r;
+    audio.currentTime = S.seekX / 1000;
     await audio.play();
   } catch (e) {
     if (S !== me) return;
@@ -2668,7 +2675,7 @@ function tick() {
   if (!S || S.paused) return;
   const s = S.steps[S.i];
   if (S.phase === "play") {
-    const ms = audio.currentTime * 1000, st = s.st, en = s.en || Infinity;
+    const ms = audio.currentTime * 1000 + (S.seekX || 0) * ((S.t.r || 1) - 1), st = s.st, en = s.en || Infinity;   // (see playSeg)
     if (!S.t.at) {
       if (s.en) { $("#pl-fill").style.width = Math.min(100, (ms / s.en) * 100) + "%"; const left = Math.ceil((s.en - ms) / 60000); if (left !== S.leftMin) { S.leftMin = left; $("#pl-left").textContent = `تلاوة غير مزمّنة · الباقي ${clock(s.en - ms)}`; } }
       if (audio.ended || (s.en && ms >= s.en - 30)) { audio.pause(); act(S.tk.ended()); }
@@ -3944,7 +3951,7 @@ function folHint() {
   el.classList.add("hint"); setTimeout(() => el.classList.remove("hint"), 1800);
 }
 setInterval(() => { if (FOL.on && mic && FOL.pos != null && !FOL.away && mic.loudAt && performance.now() - mic.loudAt >= 6000) folHint(); }, 500);   // (six seconds: time to think before the next word is shown, Ahmad)
-if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), folHint: () => folHint(), drive: (t) => { gToken = t; gExp = Date.now() + 3e6; }, recPut: (id, b) => recPut(id, b), recKeys: () => recKeys(), act: () => rawAct, sync: () => syncNow(true), paintDoc: (d, h) => paintDoc(d, h), track: (r, s) => loadTrack(r, s) };   // for the automated tests only
+if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), folHint: () => folHint(), drive: (t) => { gToken = t; gExp = Date.now() + 3e6; }, recPut: (id, b) => recPut(id, b), recKeys: () => recKeys(), act: () => rawAct, sync: () => syncNow(true), paintDoc: (d, h) => paintDoc(d, h), track: (r, s) => loadTrack(r, s), audio: () => audio };   // for the automated tests only
 const folName = (g) => `${surahName(FOL.rows[g][0])}، الآية ${ar(FOL.rows[g][1])}`;
 function folAway(hit) {   // null: back on track; undefined: off the place, the other place not known yet; else the other place
   const bar = $("#ts-bar"), jump = $("#ts-jump");
