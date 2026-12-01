@@ -2296,8 +2296,7 @@ const recLabel = (r) => r.name.replace(/ · حفص عن عاصم/, "") + (!r.tim
 const recTimed = (r, surah) => !!r && (r.tset ? r.tset.includes(+surah) : !!r.timed);
 function loadReciters() {
   if (recitersP) return recitersP;
-  try { const c = JSON.parse(store.get("reciters3", "null")); if (c && Date.now() - c.t < 864e5 && c.list.length) return (recitersP = Promise.resolve(c.list)); } catch (e) {}
-  recitersP = (async () => {
+  recitersP = (async () => {   // the site's list is read at every start (each build brings a fresh one); the copy kept on the device is only for when it cannot be read
     // The site's own list (scripts/recitations.py, rebuilt every day): every surah each recitation has timed
     try {
       const rows = await getJSON("data/recitations.json"), seen = {};
@@ -2310,7 +2309,8 @@ function loadReciters() {
       list.sort((a, b) => b.timed - a.timed || !!a.part - !!b.part || a.name.localeCompare(b.name, "ar"));
       if (list.length) { store.set("reciters3", JSON.stringify({ t: Date.now(), list })); return list; }
     } catch (e) {}
-    // Without it: Fanar asked directly, each recitation judged by its first surah
+    try { const c = JSON.parse(store.get("reciters3", "null")); if (c && c.list.length) return c.list; } catch (e) {}
+    // Without either: Fanar asked directly, each recitation judged by its first surah
     const all = (await api("/recitations/?page_size=200", true)).results.filter((x) => x.riwayah && /حفص/.test(x.riwayah.name) && x.surahs_count > 0);
     const seen = {};
     all.forEach((x) => { seen[x.reciter.name] = (seen[x.reciter.name] || 0) + 1; });
@@ -4257,7 +4257,7 @@ const NEWS = [
     ["المختصر مع التفاسير", "صار المختصر أول التفاسير في تبويب «التفسير»، والتفاسير مرتبة من الأحدث: المختصر، الميسر، الوجيز، السعدي، ابن كثير، البغوي، الطبري. ولغة المختصر من الإعدادات ← المحتوى ← المختصر."],
   ] },
   { n: 4, d: "١ ديسمبر ٢٠٢٦", items: [
-    ["تلاوات مزمّنة أكثر", "صار في قائمة القرّاء كل تلاوة زُمّنت في فنار، ومنها الحصري وعبد الباسط ومصطفى إسماعيل والبنا وغيرهم، فتستطيع أن تحفظ بها وتستمع إلى آية بعينها. والقائمة تتجدد كل يوم، وما زُمّن في بعض السور فقط يُكتب بجانبه عدد سوره المزمّنة."],
+    ["تلاوات مزمّنة أكثر", "صار في قائمة القرّاء كل تلاوة زُمّنت في فنار (٣٤ تلاوة اليوم)، ومنها الحصري وعبد الباسط ومصطفى إسماعيل والبنا وبصفر وغيرهم، فتستطيع أن تحفظ بها وتستمع إلى آية بعينها. والقائمة تتجدد كل يوم، وما زُمّن في بعض السور فقط يُكتب بجانبه عدد سوره المزمّنة."],
   ] },
   { n: 3, d: "٣٠ نوفمبر ٢٠٢٦", items: [
     ["أنواع التكرار", "في الحفظ بالتكرار أربعة أنواع: اعتيادي (كل مقطع ثم التالي)، وتراكمي (ثم جمع الكل)، وبالوصل (يوصل الجديد من أول المقطع)، والجديد «عميق»: تُكرَّر الجملة الجديدة، ثم توصل بالتي قبلها، ثم بالاثنتين قبلها، وهكذا حتى أول المقطع. اخترها من نافذة الحفظ ← نوع التكرار، وتحتها مثال لما تختار."],
