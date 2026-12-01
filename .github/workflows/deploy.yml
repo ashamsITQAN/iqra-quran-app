@@ -56,6 +56,11 @@ jobs:
       - name: Surah site content
         continue-on-error: true
         run: python3 scripts/surah_site.py export surah-site public
+      # Every Hafs recitation in Fanar with the surahs it has timed, read each day (the build runs daily), so a recitation timed
+      # in Fanar can be memorised in the app the next morning. Without it the app asks Fanar itself.
+      - name: Recitations and their timings from Fanar
+        continue-on-error: true
+        run: python3 scripts/recitations.py public/data/recitations.json
       # What a reader may keep for use without a connection, with a hash per file: devices fetch only what changed.
       - name: Offline list
         run: python3 scripts/offline.py public

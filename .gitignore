@@ -13,6 +13,8 @@ node_modules/
 dist/
 # متشابهات QUL تُنزَّل وقت البناء
 public/data/mutashabihat.json
+# قائمة التلاوات وتزميناتها تُبنى كل يوم من فنار
+public/data/recitations.json
 # فهرس كلمات الخلاف بين القراءات يُبنى وقت النشر
 public/data/qiraat.json
 qiraat-index.json
