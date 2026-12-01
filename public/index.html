@@ -4330,6 +4330,9 @@ if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || 
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 7, d: "١ ديسمبر ٢٠٢٦", items: [
+    ["عدد الحروف", "في «مساحتي» ← الإحصائيات بطاقة «حروف مقروءة»: عدد حروف الآيات التي قرأتها في المدة التي تختارها، كما كُتبت في هذا المصحف."],
+  ] },
   { n: 6, d: "١ ديسمبر ٢٠٢٦", items: [
     ["جولة الترحيب", "جولة قصيرة بصفحات تعرّف بما يقدر عليه التطبيق، وفي كل صفحة زر «جرّبه». يراها من يفتح التطبيق أول مرة، وتستطيع أن تفتحها من الإعدادات ← عرض المصحف ← «جولة الترحيب»."],
   ] },
@@ -4466,7 +4469,11 @@ async function paintActivity() {
     const now = Date.now(), from = { day: new Date().setHours(0, 0, 0, 0), week: now - 7 * 864e5, month: now - 30 * 864e5, year: now - 365 * 864e5, all: 0 }[acPeriod], inP = all.filter((x) => x.t >= from);
     const days = new Set(all.map((x) => acDay(x.t))); let streak = 0; for (let t = now; days.has(acDay(t)) || (streak === 0 && t === now && days.has(acDay(now - 864e5))); t -= 864e5) { if (days.has(acDay(t))) streak += 1; else if (t !== now) break; }
     const cards = acEl("div", "ac-grid"), card = (v, t) => { const c = acEl("div", "ac-card"); c.append(acEl("b", "", v), acEl("span", "", t)); cards.append(c); };
-    card(acDur(inP.reduce((t, x) => t + x.d, 0)), "زمن التلاوة"); card(ar(inP.reduce((t, x) => t + spanCount(x.r), 0)), "آيات تمت تلاوتها"); card(ar(inP.length), "عدد الجلسات");
+    card(acDur(inP.reduce((t, x) => t + x.d, 0)), "زمن التلاوة"); card(ar(inP.reduce((t, x) => t + spanCount(x.r), 0)), "آيات تمت تلاوتها");
+    // the letters of the ayat read, as written in this mushaf (scripts/letters.py); a plain count, with no reckoning of reward
+    const letters = await getJSON("data/letters.json").catch(() => null);
+    if (letters) { const n = inP.reduce((t, x) => t + x.r.reduce((m, [a, b]) => { for (let g = a; g <= b; g++) m += letters[g] || 0; return m; }, 0), 0); card(ar(n.toLocaleString("en").replace(/,/g, "٬")), "حروف مقروءة"); }
+    card(ar(inP.length), "عدد الجلسات");
     card(ar(inP.filter((x) => x.k === "h").length), "جلسات تسميع (مع الإخفاء)"); card(ar(streak), "أيام متتالية"); card(ar(rawAct.kh.n || 0), "ختمات مكتملة");
     const week = acEl("div", "ac-week"), mins = []; for (let i = 6; i >= 0; i--) { const day = acDay(now - i * 864e5); mins.push([now - i * 864e5, Math.round(all.filter((x) => acDay(x.t) === day).reduce((t, x) => t + x.d, 0) / 60)]); }
     const top = Math.max(1, ...mins.map((x) => x[1]));
