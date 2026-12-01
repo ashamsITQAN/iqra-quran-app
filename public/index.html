@@ -97,6 +97,12 @@ body.grabbing,body.grabbing *{cursor:grabbing !important;user-select:none}   /* 
 @media (prefers-reduced-motion:reduce){#spread.turn-next,#spread.turn-prev{animation:turnFade .25s linear}}
 /* full screen: only the mushaf, with small floating controls */
 body.full>.bar{display:none}
+/* A phone: a swipe up on the page enters full screen and a swipe down leaves it (Ahmad), so the index takes the full-screen
+   button's place in the top bar; in full screen, when a tap brings the bar, that place holds the way out */
+.bar #bar-idx{display:none !important}
+@media (max-width:700px){.bar #bar-idx{display:inline-flex !important}}
+@media (max-width:700px){body.full .bar #bar-idx,body:not(.full) .bar #full-open{display:none !important}}   /* (above the one-size rule of the bar's tools) */
+html,body{overscroll-behavior:none}   /* (a swipe down is not the browser's pull-to-refresh)
 /* In full screen a tap (or, with a mouse, the pointer at the top edge) brings the top bar back over the page for a while,
    with the floating search; its full-screen button, now drawn inward, leaves full screen (Ahmad) */
 body.full.dock-on>.bar,body.full.peek>.bar{display:flex;position:fixed;top:0;left:0;right:0;z-index:6;padding-top:calc(8px + env(safe-area-inset-top,0px));box-shadow:0 6px 18px rgba(0,0,0,.18);animation:barDown .2s ease-out}
@@ -739,6 +745,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <span class="chip">نسخة تجريبية</span>
   <span class="grow"></span>
   <button type="button" id="sync-chip" class="btn ico" hidden title="المزامنة مع Google Drive تحتاج ضغطة" aria-label="مزامنة"><svg viewBox="0.71 0.71 22.59 22.59" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4.5v4.2h-4.2"/></svg><span>مزامنة</span></button>
+  <button type="button" id="bar-idx" class="btn ico" aria-label="الفهرس" title="الفهرس"><svg viewBox="0.69 0.64 22.73 22.73" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h11"/><circle cx="19.5" cy="6" r=".6"/><circle cx="19.5" cy="12" r=".6"/><circle cx="19.5" cy="18" r=".6"/></svg></button>
   <button type="button" id="full-open" class="btn ico" aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0.71 0.71 22.59 22.59" aria-hidden="true"><path class="fo-in" d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/><path class="fo-out" d="M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20"/></svg></button>
   <button type="button" id="find-open" class="btn ico findp" aria-label="البحث والتنقل" title="البحث، والتنقل بين الصفحات والسور"><svg viewBox="0.5 0.5 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>بحث وتنقّل</span></button>
   <button type="button" id="theme-go" class="btn ico" aria-label="الوضع الليلي" title="التبديل بين الوضع الليلي والنهاري"><svg viewBox="1.43 0.83 21.74 21.74" aria-hidden="true"><path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g></svg></button>
@@ -1105,6 +1112,7 @@ function placeTools() {
   const dock = document.getElementById("dock"), bar = document.querySelector("header.bar"), anchor = document.getElementById("sync-chip"), find = document.getElementById("find-open");
   ["me-open", "hifz-open", "ts-go"].forEach((i) => bar.insertBefore(document.getElementById(i), anchor));
   bar.insertBefore(document.getElementById("full-open"), document.getElementById("me-open"));   // full screen stands first, at the right end (Ahmad)
+  bar.insertBefore(document.getElementById("bar-idx"), document.getElementById("full-open"));   // on a phone the index takes that place: full screen is a swipe there
   if (phoneTools.matches) { dock.append(find); find.className = "dockb"; }
   else { bar.insertBefore(find, document.getElementById("theme-go")); find.className = "btn ico findp"; }
   dock.hidden = !phoneTools.matches;
@@ -3034,6 +3042,7 @@ function paintIndex(into, tab) {   // into, tab: one of my own lists (marks, not
   if (on) on.scrollIntoView({ block: "center" }); else list.scrollTop = 0;
 }
 $("#me-open").addEventListener("click", () => openActivity());
+$("#bar-idx").addEventListener("click", () => $("#idx-open").click());
 $("#idx-open").addEventListener("click", () => { findBox.hidden = true; ctx = null; show(sheet, false); show(settings, false); applySelection(); show(indexBox, true); $("#idx-num").value = cur; paintIndex(); });
 $("#idx-close").addEventListener("click", close);
 $("#idx-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; idxTab = b.dataset.v; paintIndex(); });
@@ -3091,7 +3100,7 @@ function mergeMine(d, fromFile) {
   return n;
 }
 // The settings go into the copy too (not sign-ins, keys, caches or what belongs to one device's link with Drive).
-const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|reciters3|recbk-sig|recentq|surah-api|page|apptour|tstour|ghtip|mttip|qrtip|notetour|news|welcome|settour-.*|hzguide|presshint|author-asked)$/;
+const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|reciters3|recbk-sig|recentq|surah-api|page|apptour|tstour|ghtip|mttip|qrtip|notetour|news|welcome|swipefull|settour-.*|hzguide|presshint|author-asked)$/;
 function prefsOut() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("iqra-") && !PREF_SKIP.test(k.slice(5))) o[k.slice(5)] = localStorage.getItem(k); } } catch (e) {} return o; }
 const exportObj = () => ({ app: "iqra-quran-app", version: 1, exported: new Date().toISOString(), marks: rawMarks, notes: rawNotes, activity: rawAct, prefs: prefsOut() });
 function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
@@ -4322,6 +4331,7 @@ function appTour(tries) {
     ["#hifz-open", "تلقين الحفظ بالتكرار المتقاطع: يكرّر القارئ المقطع ويصله بما قبله وأنت تردّد."],
     ["#theme-go", "الوضع الليلي والنهاري."],
     ["#full-open", "ملء الشاشة: المصحف وحده. وفيه تُظهر الشريط العلوي بلمسة على الصفحة (أو بتحريك الفأرة إلى أعلى الشاشة)، ومن الزر نفسه تخرج من ملء الشاشة."],
+    ["#bar-idx", "الفهرس: السور والأجزاء والأحزاب. وملء الشاشة على الجوال بالسحب: اسحب الصفحة إلى أعلى لتدخله، وإلى أسفل لتخرج منه.", 2],
     ["#set-open", "الإعدادات: المحتوى، طريقة عرض المصحف، التلوين، العمل دون اتصال، وبياناتك."],
     ["[data-pnum]", "رقم الصفحة في وسط أسفلها، والسهم بجانبه يدلّ على جهتها. اضغطه لمحتوى الصفحة كلها، واسم السورة أعلى الصفحة لمحتوى السورة."],
   ]);
@@ -4387,6 +4397,9 @@ if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || 
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 8, d: "١ ديسمبر ٢٠٢٦", items: [
+    ["ملء الشاشة بالسحب", "على الجوال: اسحب الصفحة إلى أعلى لتدخل ملء الشاشة، وإلى أسفل لتخرج منه. وصار مكان زر ملء الشاشة في الشريط العلوي زرُّ الفهرس، ظاهرًا دائمًا."],
+  ] },
   { n: 7, d: "١ ديسمبر ٢٠٢٦", items: [
     ["عدد الحروف", "في «مساحتي» ← الإحصائيات بطاقة «حروف مقروءة»: عدد حروف الآيات التي تعرّف التطبيق على صوتك وأنت تقرؤها، في التسميع أو في القراءة مع متابعة صوتك، كما كُتبت في هذا المصحف."],
   ] },
@@ -5077,6 +5090,20 @@ stage.addEventListener("pointerup", async (e) => {
     } finally { dragEnd(); down = null; }
   } else { down = null; await slide(0, 160); dragEnd(); }
 });
+// A phone: a quick swipe up on the page enters full screen, a swipe down leaves it. Not from the screen's edges (the system's
+// own gestures), not while a window is open, and not where the page scrolls up and down (its swipe is for scrolling).
+let vSwipe = null;
+stage.addEventListener("touchstart", (e) => { const t = e.touches[0]; vSwipe = e.touches.length === 1 && phoneTools.matches ? { x: t.clientX, y: t.clientY, t: Date.now() } : null; }, { passive: true });
+stage.addEventListener("touchend", (e) => {
+  const v = vSwipe; vSwipe = null; if (!v) return;
+  const t = e.changedTouches[0], dx = t.clientX - v.x, dy = t.clientY - v.y;
+  if (Date.now() - v.t > 700 || Math.abs(dy) < 70 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+  if (v.y < 40 || v.y > innerHeight - 40 || stage.scrollHeight > stage.clientHeight + 4) return;
+  if (document.querySelector(".modal.open") || !findBox.hidden) return;
+  const full = document.body.classList.contains("full");
+  if (dy < 0 && !full) { setFull(true); if (+store.get("swipefull", "0") < 3) { store.set("swipefull", String(+store.get("swipefull", "0") + 1)); toast("ملء الشاشة. اسحب لأسفل للخروج."); } }
+  else if (dy > 0 && full) setFull(false);
+}, { passive: true });
 stage.addEventListener("pointercancel", () => { if (down && down.drag && !down.busy) { slide(0, 120).then(dragEnd); } if (!down || !down.busy) down = null; });
 
 let rz;
