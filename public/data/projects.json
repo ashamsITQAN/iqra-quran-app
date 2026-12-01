@@ -376,7 +376,8 @@
     "source": "فنار",
     "credit": "التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف",
     "file": "content/tafseer-muyassar/{page}.json",
-    "asset": 144
+    "asset": 144,
+    "ord": 2
   },
   {
     "id": "tafsir-altabari",
@@ -389,7 +390,8 @@
     "source": "فنار",
     "credit": "جامع البيان عن تأويل آي القرآن للطبري، طبعة دار هجر",
     "file": "content/tafsir-altabari/{page}.json",
-    "asset": 4
+    "asset": 4,
+    "ord": 7
   },
   {
     "id": "tafsir-ibn-katheer",
@@ -402,7 +404,8 @@
     "source": "فنار",
     "credit": "تفسير القرآن العظيم لابن كثير، طبعة دار ابن الجوزي",
     "file": "content/tafsir-ibn-katheer/{page}.json",
-    "asset": 5
+    "asset": 5,
+    "ord": 5
   },
   {
     "id": "tafsir-alsaadi",
@@ -415,7 +418,8 @@
     "source": "فنار",
     "credit": "تيسير الكريم الرحمن في تفسير كلام المنان للسعدي، طبعة دار ابن الجوزي",
     "file": "content/tafsir-alsaadi/{page}.json",
-    "asset": 6
+    "asset": 6,
+    "ord": 4
   },
   {
     "id": "tafsir-albaghawi",
@@ -428,7 +432,8 @@
     "source": "فنار",
     "credit": "معالم التنزيل للبغوي",
     "file": "content/tafsir-albaghawi/{page}.json",
-    "asset": 7
+    "asset": 7,
+    "ord": 6
   },
   {
     "id": "al-jami-al-wajeez",
@@ -441,7 +446,8 @@
     "source": "فنار",
     "credit": "الجامع الوجيز في تفسير آي الكتاب العزيز، د. أيمن فاتح العامر، موقع مقرأ",
     "file": "content/al-jami-al-wajeez-tafsir/{page}.json",
-    "asset": 186
+    "asset": 186,
+    "ord": 3
   },
   {
     "id": "ghareeb",

@@ -1865,6 +1865,9 @@ async function paintSheet() {
     list = [...list.filter((p) => !p.player), ...words, ...list.filter((p) => p.player)];
   }
   list = [...list.filter((p) => !p.notes && !p.act), ...list.filter((p) => p.act), ...list.filter((p) => p.notes)];   // my activity, then my notes, close the row of tabs
+  // The Mukhtasar sits first among the tafsirs (Ahmad), in the language chosen for it in the settings: only that one is kept here
+  const inTafsir = (p) => p.group === "mokhtasar" && p.level === "ayah";
+  if (list.some((p) => p.group === "tafsir")) { const lang = store.get("lang", "ar"), mine = list.find((p) => inTafsir(p) && p.lang === lang) || list.find(inTafsir); list = list.filter((p) => !inTafsir(p) || p === mine); }
   // A service with nothing for this ayah or word has no tab here (its choice is kept for the next place that has it).
   if (list.length > 1) {
     const ask = Promise.all(list.map((p) => hasHere(p, key).catch(() => true)));
@@ -1886,24 +1889,27 @@ async function paintSheet() {
   }
   // Projects that share a `group` sit under one tab and are switched with the row beneath it.
   const groups = [];
-  list.forEach((p) => { const id = p.group || p.id; let g = groups.find((x) => x.id === id); if (!g) groups.push(g = { id, name: p.groupName || p.name, items: [] }); g.items.push(p); });
-  groups.forEach((g) => g.items.sort((a, b) => (a.ord || 0) - (b.ord || 0)));   // a group may set the order of its own sub-tabs
+  const groupOf = (p) => (inTafsir(p) && list.some((q) => q.group === "tafsir") ? "tafsir" : p.group || p.id);
+  const ordOf = (p) => (groupOf(p) !== (p.group || p.id) ? 0 : p.ord || 0);
+  list.forEach((p) => { const id = groupOf(p), host = id !== (p.group || p.id) ? list.find((q) => q.group === id) : p; let g = groups.find((x) => x.id === id); if (!g) groups.push(g = { id, name: host.groupName || host.name, items: [] }); g.items.push(p); });
+  groups.forEach((g) => g.items.sort((a, b) => ordOf(a) - ordOf(b)));   // a group may set the order of its own sub-tabs
   const group = groups.find((g) => g.id === activeTab[level]) || groups[0];
   // Groups whose items are languages share one choice, so the surah objectives follow the tafsir language.
-  const byLang = !!group.items[0].lang;
+  const byLang = group.items.every((p) => p.lang);
   const active = (byLang ? group.items.find((p) => p.lang === store.get("lang", "ar")) : group.items.find((p) => p.id === (activeSub[group.id] || store.get("sub-" + group.id, "")))) || group.items[0];
-  const choose = (id) => { const p = group.items.find((x) => x.id === id); if (p.lang) store.set("lang", p.lang); else { activeSub[group.id] = id; store.set("sub-" + group.id, id); } paintSheet(); };
+  const choose = (id) => { const p = group.items.find((x) => x.id === id); if (byLang) store.set("lang", p.lang); else { activeSub[group.id] = id; store.set("sub-" + group.id, id); } paintSheet(); };
+  const subName = (p) => (groupOf(p) !== (p.group || p.id) ? "المختصر" : p.short || p.name);
   const mk = (label, on, role, fn) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", role); b.textContent = label; b.setAttribute("aria-selected", on); b.addEventListener("click", fn); return b; };
   tabs.hidden = false;
   tabs.replaceChildren(...groups.map((g) => mk(g.name + (g.items[0].notes && notes[level + ":" + key] ? " ●" : ""), g === group, "tab", () => { activeTab[level] = g.id; paintSheet(); })));
   subs.hidden = group.items.length < 2;
-  if (group.items.length > 6) {
+  if (group.items.length > 8) {   // up to eight choices stay as buttons (the seven tafsirs); more, such as the languages, become a list
     const sel = document.createElement("select");
     sel.id = "sub-" + group.id; sel.setAttribute("aria-label", "اختيار " + group.name);
-    group.items.forEach((p) => { const o = document.createElement("option"); o.value = p.id; o.textContent = p.short || p.name; o.selected = p === active; sel.append(o); });
+    group.items.forEach((p) => { const o = document.createElement("option"); o.value = p.id; o.textContent = subName(p); o.selected = p === active; sel.append(o); });
     sel.addEventListener("change", () => choose(sel.value));
     subs.replaceChildren(sel);
-  } else subs.replaceChildren(...(group.items.length < 2 ? [] : group.items.map((p) => mk(p.short || p.name, p === active, "tab", () => choose(p.id)))));
+  } else subs.replaceChildren(...(group.items.length < 2 ? [] : group.items.map((p) => mk(subName(p), p === active, "tab", () => choose(p.id)))));
   const on = tabs.querySelector('[aria-selected="true"]');
   if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
   shown = active; $("#sh-report").hidden = !(active.asset || active.player); $("#sh-share").hidden = !!active.player || (active.notes && !notes[level + ":" + key]);
@@ -4091,7 +4097,7 @@ function noteTour() { tour("notetour", NOTE_STEPS); }
 // «؟» in each window: the hints of what is open now, again, whenever asked.
 const TAB_HELP = {
   mokhtasar: "المختصر في تفسير القرآن: تفسير موجز للآية، وله ترجمات بلغات كثيرة تختارها من تحت التبويب.",
-  tafsir: "التفسير: عدة تفاسير للآية (الميسر والطبري وابن كثير والسعدي والبغوي والوجيز). اختر منها من تحت التبويب، ويبقى اختيارك للمرة القادمة.",
+  tafsir: "التفسير: سبعة تفاسير للآية من الأحدث إلى الأقدم: المختصر، والميسر، والوجيز، والسعدي، وابن كثير، والبغوي، والطبري. اختر منها من تحت التبويب، ويبقى اختيارك للمرة القادمة. ولغة المختصر تُختار من الإعدادات ← المحتوى.",
   lugha: "اللغة: معاني الكلمات والغريب والإعراب والصرف، تختار بينها من تحت التبويب. تظهر كلمات الآية صفًّا صفًّا، فاضغط كلمة لتُضاء في نص الآية.",
   tajweed: "التجويد: أحكام التجويد في هذه الآية.",
   "surah-intro": "مقدمة السورة من موسوعة التفسير في موقع الدرر السنية: أسماء السورة، وفضائلها وخصائصها إن وردت فيها، والمكي والمدني، ومقاصدها، وموضوعاتها. تختار بينها من الأزرار تحت التبويب، والأرقام في النص حواشٍ تضغطها لتراها.",
@@ -4247,6 +4253,9 @@ appTour(0);
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 5, d: "١ ديسمبر ٢٠٢٦", items: [
+    ["المختصر مع التفاسير", "صار المختصر أول التفاسير في تبويب «التفسير»، والتفاسير مرتبة من الأحدث: المختصر، الميسر، الوجيز، السعدي، ابن كثير، البغوي، الطبري. ولغة المختصر من الإعدادات ← المحتوى ← المختصر."],
+  ] },
   { n: 4, d: "١ ديسمبر ٢٠٢٦", items: [
     ["تلاوات مزمّنة أكثر", "صار في قائمة القرّاء كل تلاوة زُمّنت في فنار، ومنها الحصري وعبد الباسط ومصطفى إسماعيل والبنا وغيرهم، فتستطيع أن تحفظ بها وتستمع إلى آية بعينها. والقائمة تتجدد كل يوم، وما زُمّن في بعض السور فقط يُكتب بجانبه عدد سوره المزمّنة."],
   ] },
