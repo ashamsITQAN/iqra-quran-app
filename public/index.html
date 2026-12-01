@@ -404,6 +404,21 @@ body.ts-on #dock,body:has(#player:not([hidden])) #dock{bottom:calc(64px + env(sa
 #sheet .sh-body{flex:1 1 auto;min-height:0}   /* (the content takes the room left, so the bar at the foot stays at the foot) */
 .modal.open{display:flex}
 #news{width:min(560px,calc(100% - 24px))}
+/* the welcome round (docs/mockups/welcome.html, Ahmad's choice) */
+#welcome{width:min(460px,calc(100% - 24px))}
+#welcome .sh-body{display:flex;flex-direction:column;gap:8px;padding-top:18px}
+.wl-ic{width:58px;height:58px;border-radius:16px;background:var(--tint);display:grid;place-items:center;color:var(--accent)}
+.wl-ic svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#welcome h2{margin:4px 0 0;font-size:20px;color:var(--accent)}
+#welcome .sh-body p{margin:0;font-size:15.5px;line-height:1.85}
+#welcome .sh-body ul{margin:0;padding:0 20px 0 0;font-size:15px;line-height:1.85}
+.wl-dots{display:flex;gap:5px;justify-content:center;padding:6px 0 2px}
+.wl-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.wl-dots i.on{background:var(--accent);width:18px;border-radius:4px}
+#welcome .sh-nav{align-items:center;gap:6px}#wl-n{margin-inline-end:auto}
+#welcome .wl-try{border-color:var(--accent);color:var(--accent)}#welcome .btn[hidden]{display:none}
+#wl-resume{position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--accent);color:var(--panel);border:0;border-radius:999px;padding:9px 18px;font:600 15px var(--ui);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#wl-resume[hidden]{display:none}
 #news .sh-body{min-height:190px}
 .news-one{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .news-one small{color:var(--muted);font-size:12.5px}
@@ -830,7 +845,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <div class="opt"><h3><label for="set-awake">إبقاء الشاشة مفتوحة أثناء القراءة</label></h3><input id="set-awake" type="checkbox" class="sw"></div>
     <p class="note" id="awake-note" style="margin:-4px 0 10px"></p>
     <div class="opt"><h3>التلميحات</h3>
-      <div class="seg"><button type="button" id="tour-app" class="btn">تلميحات التطبيق</button><button type="button" id="tour-ts" class="btn">تلميحات التسميع</button><button type="button" id="news-open" class="btn">جديد التطبيق</button></div>
+      <div class="seg"><button type="button" id="tour-app" class="btn">تلميحات التطبيق</button><button type="button" id="tour-ts" class="btn">تلميحات التسميع</button><button type="button" id="news-open" class="btn">جديد التطبيق</button><button type="button" id="wl-open" class="btn">جولة الترحيب</button></div>
     </div>
     <p class="note" style="margin:-4px 0 0">تعيد عرض جولة التعريف بخدمات التطبيق، أو بأدوات شريط التسميع، أو ما أُضيف إلى التطبيق مؤخرًا.</p>
   </div>
@@ -939,6 +954,12 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div class="sh-nav"><button type="button" id="nav-prev">السابق</button><button type="button" id="sh-report" hidden>إبلاغ عن خطأ</button><button type="button" id="sh-share" hidden>مشاركة</button><button type="button" id="nav-next">التالي</button></div>
 </section>
 
+<section id="welcome" class="modal" role="dialog" aria-label="جولة الترحيب" aria-hidden="true">
+  <div class="sh-body" id="wl-body"></div>
+  <div class="wl-dots" id="wl-dots" aria-hidden="true"></div>
+  <div class="sh-nav"><span id="wl-n" class="note"></span><button type="button" id="wl-back" class="btn">تخطَّ</button><button type="button" id="wl-try" class="btn wl-try">جرّبه</button><button type="button" id="wl-next" class="btn main">ابدأ</button></div>
+</section>
+<button type="button" id="wl-resume" hidden>أكمل الجولة <span aria-hidden="true">←</span></button>
 <section id="news" class="modal" role="dialog" aria-label="جديد التطبيق" aria-hidden="true">
   <div class="sh-top">
     <div class="sh-title"><p class="big plain">جديد في «اقرأ»</p><p class="sub" id="news-sub"></p></div>
@@ -3012,7 +3033,7 @@ function mergeMine(d, fromFile) {
   return n;
 }
 // The settings go into the copy too (not sign-ins, keys, caches or what belongs to one device's link with Drive).
-const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|reciters3|recbk-sig|recentq|surah-api|page|apptour|tstour|ghtip|mttip|qrtip|notetour|news|settour-.*|hzguide|presshint|author-asked)$/;
+const PREF_SKIP = /^(marks|notes|activity|api|drive.*|fanar-token|gcid|qlkey|reciters2|reciters3|recbk-sig|recentq|surah-api|page|apptour|tstour|ghtip|mttip|qrtip|notetour|news|welcome|settour-.*|hzguide|presshint|author-asked)$/;
 function prefsOut() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("iqra-") && !PREF_SKIP.test(k.slice(5))) o[k.slice(5)] = localStorage.getItem(k); } } catch (e) {} return o; }
 const exportObj = () => ({ app: "iqra-quran-app", version: 1, exported: new Date().toISOString(), marks: rawMarks, notes: rawNotes, activity: rawAct, prefs: prefsOut() });
 function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
@@ -4248,11 +4269,68 @@ function appTour(tries) {
 }
 placeTools();   // the three tools find their place before anything else is drawn
 const firstVisit = !+store.get("apptour", "0");   // (read before the app's round marks itself seen)
-appTour(0);
+/* The welcome round: the first time the app is opened, a few pages on what it can do, each with «جرّبه» that opens the
+   service itself, and at the end the round of the buttons (docs/mockups/welcome.html, Ahmad's choice). Once only. */
+const WL_ICONS = {
+  book: '<path d="M4 5.5c2.5-1 5-1 8 1 3-2 5.5-2 8-1v13c-2.5-1-5-1-8 1-3-2-5.5-2-8-1z"/><path d="M12 6.5v13"/>',
+  lens: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/>',
+  ear: '<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/>',
+  brain: '<path d="M12 5.5a3 3 0 0 0-5.6-1.5A3.2 3.2 0 0 0 4 8.5a3.5 3.5 0 0 0 .5 6.2A3.3 3.3 0 0 0 8 19.5a3 3 0 0 0 4-1.2m0-12.8a3 3 0 0 1 5.6-1.5A3.2 3.2 0 0 1 20 8.5a3.5 3.5 0 0 1-.5 6.2A3.3 3.3 0 0 1 16 19.5a3 3 0 0 1-4-1.2m0-12.8v12.8"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+  pen: '<path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M13.5 7.5l3 3"/>',
+  me: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+};
+// the first ayah on the page being read, to open its window
+const wlAyah = async () => { const rows = await loadCorpus(); const r = rows.find((x) => x.page === cur) || rows.find((x) => x.page >= cur) || rows[0]; return { page: r.page, surah: r.s, ayah: r.s + ":" + r.a }; };
+const wlOpen = async (tab, c) => { c = c || (await wlAyah()); if (c.page !== cur) { cur = c.page; await render(); } activeTab.ayah = tab; open(c, "ayah"); };
+const WELCOME = [
+  { i: "book", t: "أهلًا بك في «اقرأ»", p: ["مصحف المدينة كما طُبع، ومعه ما يعينك على القراءة والفهم والاستماع والحفظ. في دقيقة نريك ما تستطيع أن تفعله."] },
+  { i: "lens", t: "اقرأ وتدبّر", p: [(f) => (f ? "اضغط مطوّلًا" : "انقر") + " على أي آية فتجد:"], ul: ["سبعة تفاسير، من المختصر إلى الطبري", "معاني الكلمات وإعرابها وصرفها", "التجويد والقراءات والمتشابهات"], p2: ["واضغط اسم السورة لمقدمتها: أسماؤها وفضائلها ومقاصدها."], go: () => wlOpen("tafsir", { page: 42, surah: 2, ayah: "2:255" }) },
+  { i: "ear", t: "استمع", p: [(f, n) => `${n ? ar(n) + " قارئًا مزمّنة تلاواتهم" : "قرّاء كثيرون مزمّنة تلاواتهم"} من فنار: استمع إلى آية، أو من آية إلى آخر السورة، أو السورة كلها، والصفحة تتابع القارئ وتلوّن الآية.`], go: () => wlOpen("ayah-audio") },
+  { i: "brain", t: "احفظ بالتكرار", p: ["اختر المقطع والقارئ، فيُلقّنك آية آية أو جملة جملة وأنت تردّد، بأحد أربعة أنواع:"], ul: ["اعتيادي، وتراكمي", "بالوصل، وعميق"], go: () => openHifz() },
+  { i: "mic", t: "سمّع بصوتك", p: ["اقرأ من حفظك والآيات مخفية، والتطبيق يتابعك ويُظهر الكلمات كلما قرأتها، ويشير بعد كل آية إلى مواضع تستحق المراجعة. والمرجع في التلاوة شيخك."], go: () => folStart() },
+  { i: "pen", t: "دوّن تدبراتك", p: ["اكتب على أي آية أو كلمة أو صفحة أو سورة، أو سجّل تعليقًا بصوتك حتى ٣ دقائق، ونظّمها بالوسوم، وشاركها صورةً أو فيديو."], go: () => wlOpen("my-notes-ayah") },
+  { i: "me", t: "مساحتك", p: ["علامات الحفظ والقراءة والمراجعة، وأهدافك، وختمتك، وجلساتك. يعمل التطبيق دون اتصال بعد تنزيل ما تريد، ويحفظ بياناتك في Google Drive إن ربطته."] },
+];
+let wlAt = 0, wlTimed = 0;
+function wlPaint() {
+  const w = WELCOME[wlAt], f = matchMedia("(pointer:coarse)").matches, el = (tag, t) => { const e = document.createElement(tag); e.textContent = t; return e; };
+  const txt = (x) => (typeof x === "function" ? x(f, wlTimed) : x), ic = document.createElement("div");
+  ic.className = "wl-ic"; ic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WL_ICONS[w.i]}</svg>`;
+  const parts = [ic, el("h2", w.t), ...w.p.map((x) => el("p", txt(x)))];
+  if (w.ul) { const ul = document.createElement("ul"); w.ul.forEach((x) => ul.append(el("li", x))); parts.push(ul); }
+  (w.p2 || []).forEach((x) => parts.push(el("p", txt(x))));
+  $("#wl-body").replaceChildren(...parts);
+  $("#wl-dots").replaceChildren(...WELCOME.map((_, i) => { const d = document.createElement("i"); if (i === wlAt) d.className = "on"; return d; }));
+  $("#wl-n").textContent = `${ar(wlAt + 1)} من ${ar(WELCOME.length)}`;
+  $("#wl-back").textContent = wlAt ? "السابق" : "تخطَّ";
+  $("#wl-try").hidden = !w.go;
+  $("#wl-next").textContent = wlAt === 0 ? "ابدأ" : wlAt === WELCOME.length - 1 ? "تعرّف على الأزرار" : "التالي";
+  $("#welcome").setAttribute("aria-label", "جولة الترحيب: " + w.t);
+}
+function wlShow(at) {
+  wlAt = at || 0; $("#wl-resume").hidden = true; store.set("welcome", "1");
+  loadReciters().then((l) => { wlTimed = l.filter((r) => r.timed && !r.part).length; if ($("#welcome").classList.contains("open") && wlAt === 2) wlPaint(); }).catch(() => {});
+  wlPaint(); show($("#welcome"), true); $("#wl-next").focus();
+}
+function wlEnd(buttons) { show($("#welcome"), false); $("#wl-resume").hidden = true; if (buttons) { store.set("apptour", "0"); setTimeout(() => appTour(0), 300); } else store.set("apptour", "1"); }
+$("#wl-next").addEventListener("click", () => { if (wlAt < WELCOME.length - 1) { wlAt += 1; wlPaint(); } else wlEnd(true); });
+$("#wl-back").addEventListener("click", () => { if (wlAt) { wlAt -= 1; wlPaint(); } else wlEnd(false); });
+$("#wl-try").addEventListener("click", async () => { const w = WELCOME[wlAt], next = wlAt + 1; show($("#welcome"), false); try { await w.go(); } catch (e) {} $("#wl-resume").dataset.at = next; $("#wl-resume").hidden = false; });
+$("#wl-resume").addEventListener("click", () => { close(); if (FOL.on) folStop(); wlShow(+$("#wl-resume").dataset.at || 0); });
+$("#wl-open").addEventListener("click", () => { close(); wlShow(0); });
+function welcomeDue(tries) {
+  if (!spread.querySelector(".art svg g.word") || document.querySelector(".modal.open")) { if (tries < 40) setTimeout(() => welcomeDue(tries + 1), 500); return; }
+  wlShow(0);
+}
+if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || /[?&]tour\b/.test(location.search))) welcomeDue(0); else appTour(0);
 /* What is new: a short window, once, for a returning reader when the app has gained something since the last visit.
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 6, d: "١ ديسمبر ٢٠٢٦", items: [
+    ["جولة الترحيب", "جولة قصيرة بصفحات تعرّف بما يقدر عليه التطبيق، وفي كل صفحة زر «جرّبه». يراها من يفتح التطبيق أول مرة، وتستطيع أن تفتحها من الإعدادات ← عرض المصحف ← «جولة الترحيب»."],
+  ] },
   { n: 5, d: "١ ديسمبر ٢٠٢٦", items: [
     ["المختصر مع التفاسير", "صار المختصر أول التفاسير في تبويب «التفسير»، والتفاسير مرتبة من الأحدث: المختصر، الميسر، الوجيز، السعدي، ابن كثير، البغوي، الطبري. ولغة المختصر من الإعدادات ← المحتوى ← المختصر."],
   ] },
