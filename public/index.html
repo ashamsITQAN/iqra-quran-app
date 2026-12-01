@@ -2554,8 +2554,10 @@ function act(a) {
   S.i = S.tk.step; S.rep = S.tk.rep;
   if (a.type === "play") { playSeg(); return; }
   if (a.type === "done") { const listen = !!S.c.listen; stopSession(); toast(listen ? "انتهت التلاوة." : "تمّت الجلسة. بارك الله في حفظك."); return; }
-  if (a.type === "await") { S.phase = "wait"; clearInterval(ticker); }   // the learner recites, then presses "next"
-  else { S.phase = "gap"; S.gapAll = S.gapLeft = a.ms; S.last = performance.now(); }   // the pause in which the learner recites
+  const lastOne = S.i === S.steps.length - 1 && S.rep === S.steps[S.i].reps - 1;   // the plan's very last hearing
+  if (a.type === "await" && lastOne) { S.phase = "wait"; S.final = true; clearInterval(ticker); }   // the learner recites; «تم» ends it
+  else if (a.type === "await") { S.phase = "wait"; clearInterval(ticker); }   // the learner recites, then presses "next"
+  else { S.phase = "gap"; S.final = lastOne; S.gapAll = S.gapLeft = a.ms; S.last = performance.now(); }   // the pause in which the learner recites
   S.now = 0; S.ph = []; S.wd = ""; S.phKey = ""; paintPlayer(); paintNow();
 }
 function stopSession() {
@@ -2570,7 +2572,7 @@ const once = (el, ev) => new Promise((res, rej) => { const ok = () => { off(); r
 async function playSeg() {
   const me = S, s = S.steps[S.i];
   clearInterval(ticker);
-  S.phase = "play"; S.paused = false; S.now = 0; S.ph = []; S.wd = ""; S.phKey = "";
+  S.phase = "play"; S.final = false; S.paused = false; S.now = 0; S.ph = []; S.wd = ""; S.phKey = "";
   paintPlayer();
   try {
     if (audio.dataset.url !== S.t.url) { audio.src = S.t.url; audio.dataset.url = S.t.url; await once(audio, "loadedmetadata"); }
@@ -2618,6 +2620,8 @@ function tick() {
     if (S.gapLeft <= 0) act(S.tk.resume());
   }
 }
+audio.addEventListener("ended", () => { if (S && S.phase === "play" && !S.paused) { clearInterval(ticker); ticker = null; act(S.tk.ended()); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S && !S.paused) tick(); });   // a locked screen may have slept through the end of a passage
 function jumpStep(d) { if (!S) return; audio.pause(); act(d > 0 ? S.tk.next() : d < 0 ? S.tk.previous() : S.tk.restart()); }
 function togglePlay() {
   if (!S) return;
@@ -2632,11 +2636,11 @@ function paintPlayer() {
   const s = S.steps[S.i], reciting = S.phase !== "play";
   $("#pl-step").textContent = `${KIND[s.kind]} · ${s.label}`;
   $("#pl-rep").textContent = s.reps > 1 ? `المرة ${ar(S.rep + 1)} من ${ar(s.reps)}` : "";
-  $("#pl-phase").textContent = S.paused ? "متوقف مؤقتًا" : S.phase === "play" ? "استمع" : S.phase === "gap" ? "ردّد الآن" : "ردّد ثم اضغط «التالي»";
+  $("#pl-phase").textContent = S.paused ? "متوقف مؤقتًا" : S.phase === "play" ? "استمع" : S.phase === "gap" ? (S.final ? "ردّد الآن، وهي الأخيرة" : "ردّد الآن") : S.final ? "ردّد ثم اضغط «تم»" : "ردّد ثم اضغط «التالي»";
   $("#pl-phase").classList.toggle("say", reciting && !S.paused);
   $("#pl-left").textContent = !S.t.at ? "تلاوة غير مزمّنة" : S.c.listen ? `الباقي ${clock(planMs(S.T, S.c, S.steps, S.i, S.rep))}` : `الخطوة ${ar(S.i + 1)} من ${ar(S.steps.length)} · الباقي ${clock(planMs(S.T, S.c, S.steps, S.i, S.rep))}`;
   S.leftMin = null;
-  { const t = $("#pl-toggle"), say = S.phase === "wait" ? "التالي" : S.paused ? "متابعة" : "إيقاف مؤقت"; t.classList.toggle("wait", S.phase === "wait"); t.classList.toggle("paused", S.phase !== "wait" && !!S.paused); t.setAttribute("aria-label", say); t.title = say; }
+  { const t = $("#pl-toggle"), say = S.phase === "wait" ? (S.final ? "تم" : "التالي") : S.paused ? "متابعة" : "إيقاف مؤقت"; t.classList.toggle("wait", S.phase === "wait"); t.classList.toggle("paused", S.phase !== "wait" && !!S.paused); t.setAttribute("aria-label", say); t.title = say; }
   $("#pl-fill").classList.toggle("gap", reciting);
   if (S.phase === "wait") $("#pl-fill").style.width = "100%";
   $("#pl-prev").disabled = S.i === 0; $("#pl-next").disabled = S.i >= S.steps.length - 1;
