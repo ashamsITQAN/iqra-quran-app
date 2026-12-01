@@ -80,7 +80,7 @@ body.fit .page{border:0;border-radius:0;box-shadow:none;background:none}
 body.fit .art{margin-inline:3px;border-block:0}
 body.fit .head{height:28px;font-size:14px;padding:0 10px}body.fit .foot{height:30px;padding:0 12px}
 body.fit .foot button{font-size:14px;padding:0 10px;min-width:44px;height:24px;line-height:1}   /* the same box as on a wide screen, a little smaller */
-body.fit.full .head{padding-inline-end:40px}body.fit.full #full-exit{top:2px;left:3px;width:30px;height:30px;font-size:15px}
+@media (pointer:fine){body.fit.full .head{padding-inline-end:40px}}   /* room for the small × only where it is shown (not on a touch screen, where a swipe or the bar leaves full screen) */body.fit.full #full-exit{top:2px;left:3px;width:30px;height:30px;font-size:15px}
 /* a small floating square beside a page, clear of it, level with the line: a quarter, half or three quarters of a hizb,
    a new hizb or juz, a prostration; dressed like the surah banner, in the page number's typeface */
 .mtab{position:absolute;transform:translateY(-50%);width:54px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:var(--panel);background-image:linear-gradient(var(--banner),var(--banner));border:1px solid var(--mark);border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.16);font-family:var(--naskh);color:var(--ink);pointer-events:none;z-index:1;line-height:1.15;text-align:center}
