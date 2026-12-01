@@ -1,0 +1,132 @@
+<title>جولة الترحيب</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: the welcome round as a row of phone screens (wrapping), one page of it per screen, over a dimmed mushaf page. Tokens are the app's own. */
+:root{
+  --bg:#e4ebe8;--paper:#fbfcf8;--ink:#1b2321;--muted:#5d6b67;--line:#cfd9d5;--accent:#0d6858;--mark:#a17a22;
+  --tint:rgba(13,104,88,.13);--panel:#ffffff;--banner:rgba(161,122,34,.10);--frame:#1b2321;--shade:rgba(0,0,0,.32);
+  --ui:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;--naskh:"Amiri","Traditional Arabic",serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1413;--paper:#171f1d;--ink:#e7ece8;--muted:#9aa9a4;--line:#2b3835;--accent:#62cdb6;--mark:#d3b067;--tint:rgba(98,205,182,.16);--panel:#1c2624;--banner:rgba(211,176,103,.12);--frame:#3a4845;--shade:rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1413;--paper:#171f1d;--ink:#e7ece8;--muted:#9aa9a4;--line:#2b3835;--accent:#62cdb6;--mark:#d3b067;--tint:rgba(98,205,182,.16);--panel:#1c2624;--banner:rgba(211,176,103,.12);--frame:#3a4845;--shade:rgba(0,0,0,.55);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.6;direction:rtl;padding-block:28px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header,.grid,.foot{max-width:1120px;margin-inline:auto}
+header{margin-bottom:24px}
+h1{font-size:24px;font-weight:600;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:72ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px 20px;align-items:start}
+.cap{font-size:13.5px;color:var(--muted);margin:8px 4px 0}
+.cap b{color:var(--ink)}
+.phone{width:100%;max-width:270px;margin-inline:auto;aspect-ratio:270/540;border:8px solid var(--frame);border-radius:30px;background:var(--paper);position:relative;overflow:hidden}
+.page{position:absolute;inset:0;padding:44px 12px 0;font-family:var(--naskh);font-size:16px;line-height:2.1;text-align:justify;color:var(--ink)}
+.dim{position:absolute;inset:0;background:var(--shade)}
+.win{position:absolute;inset-inline:10px;top:50%;transform:translateY(-50%);background:var(--panel);border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.3);padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.ic{width:52px;height:52px;border-radius:14px;background:var(--tint);display:grid;place-items:center;color:var(--accent)}
+.ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.win h2{font-size:17px;margin:2px 0 0;color:var(--accent)}
+.win p{margin:0;font-size:13px;line-height:1.75}
+.win ul{margin:0;padding:0 16px 0 0;font-size:12.5px;line-height:1.7}
+.row{display:flex;align-items:center;gap:6px;margin-top:4px}
+.n{font-size:11.5px;color:var(--muted);margin-inline-end:auto}
+.btn{border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:3px 10px;font-size:12px;white-space:nowrap}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+.btn.try{border-color:var(--accent);color:var(--accent)}
+.dots{display:flex;gap:4px;justify-content:center}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--accent);width:16px;border-radius:4px}
+.foot{margin-top:28px;font-size:13.5px;color:var(--muted)}
+.foot ul{margin:6px 0 0;padding:0 18px 0 0}
+</style>
+
+<header>
+  <h1>جولة الترحيب للمستخدم الجديد</h1>
+  <p>تظهر مرة واحدة عند أول فتح للتطبيق: نافذة بصفحات، كل صفحة عن قدرة واحدة، وفيها زر «جرّبه» يفتح الخدمة نفسها ثم يعود المستخدم إلى الجولة. وفي آخرها تبدأ الجولة الحالية على الأزرار. تُعاد متى شاء من الإعدادات.</p>
+</header>
+
+<div class="grid">
+
+<div><div class="phone"><div class="page">إِنَّ ٱللَّهَ يَأۡمُرُكُمۡ أَن تُؤَدُّواْ ٱلۡأَمَٰنَٰتِ إِلَىٰٓ أَهۡلِهَا وَإِذَا حَكَمۡتُم بَيۡنَ ٱلنَّاسِ أَن تَحۡكُمُواْ بِٱلۡعَدۡلِۚ إِنَّ ٱللَّهَ نِعِمَّا يَعِظُكُم بِهِۦٓۗ</div><div class="dim"></div>
+  <div class="win">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5.5c2.5-1 5-1 8 1 3-2 5.5-2 8-1v13c-2.5-1-5-1-8 1-3-2-5.5-2-8-1z"/><path d="M12 6.5v13"/></svg></div>
+    <h2>أهلًا بك في «اقرأ»</h2>
+    <p>مصحف المدينة كما طُبع، ومعه ما يعينك على القراءة والفهم والاستماع والحفظ. في دقيقة نريك ما تستطيع أن تفعله.</p>
+    <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="row"><span class="n">١ من ٧</span><span class="btn">تخطَّ</span><span class="btn main">ابدأ</span></div>
+  </div></div>
+  <p class="cap"><b>١. الترحيب.</b> «تخطَّ» تُنهي الجولة، ويبقى زر إعادتها في الإعدادات.</p></div>
+
+<div><div class="phone"><div class="page">ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُۚ لَا تَأۡخُذُهُۥ سِنَةٞ وَلَا نَوۡمٞۚ لَّهُۥ مَا فِي ٱلسَّمَٰوَٰتِ وَمَا فِي ٱلۡأَرۡضِۗ</div><div class="dim"></div>
+  <div class="win">
+    <div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.200-4.200M8.500 11h5M11 8.500v5"/></svg></div>
+    <h2>اقرأ وتدبّر</h2>
+    <p>اضغط مطوّلًا على أي آية فتجد:</p>
+    <ul><li>سبعة تفاسير، من المختصر إلى الطبري</li><li>معاني الكلمات وإعرابها وصرفها</li><li>التجويد والقراءات والمتشابهات</li></ul>
+    <p>واضغط اسم السورة لمقدمتها: أسماؤها وفضائلها ومقاصدها.</p>
+    <div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="row"><span class="n">٢ من ٧</span><span class="btn">السابق</span><span class="btn try">جرّبه</span><span class="btn main">التالي</span></div>
+  </div></div>
+  <p class="cap"><b>٢. اقرأ وتدبّر.</b> «جرّبه» يفتح نافذة آية الكرسي على تبويب التفسير.</p></div>
+
+<div><div class="phone"><div class="page">وَإِذَا قُرِئَ ٱلۡقُرۡءَانُ فَٱسۡتَمِعُواْ لَهُۥ وَأَنصِتُواْ لَعَلَّكُمۡ تُرۡحَمُونَ وَٱذۡكُر رَّبَّكَ فِي نَفۡسِكَ تَضَرُّعٗا وَخِيفَةٗ</div><div class="dim"></div>
+  <div class="win">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="7" rx="1.500"/><rect x="17" y="13" width="4" height="7" rx="1.500"/></svg></div>
+    <h2>استمع</h2>
+    <p>أربعة وثلاثون قارئًا مزمّنًا من فنار: استمع إلى آية، أو من آية إلى آخر السورة، أو السورة كلها، والصفحة تتابع القارئ وتلوّن الآية.</p>
+    <div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    <div class="row"><span class="n">٣ من ٧</span><span class="btn">السابق</span><span class="btn try">جرّبه</span><span class="btn main">التالي</span></div>
+  </div></div>
+  <p class="cap"><b>٣. استمع.</b> «جرّبه» يفتح تبويب «التلاوة» للآية الظاهرة.</p></div>
+
+<div><div class="phone"><div class="page">وَلَقَدۡ يَسَّرۡنَا ٱلۡقُرۡءَانَ لِلذِّكۡرِ فَهَلۡ مِن مُّدَّكِرٖ كَذَّبَتۡ عَادٞ فَكَيۡفَ كَانَ عَذَابِي وَنُذُرِ</div><div class="dim"></div>
+  <div class="win">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 5.500a3 3 0 0 0-5.600-1.500A3.200 3.200 0 0 0 4 8.500a3.500 3.500 0 0 0 .5 6.200A3.300 3.300 0 0 0 8 19.500a3 3 0 0 0 4-1.200m0-12.800a3 3 0 0 1 5.600-1.500A3.200 3.200 0 0 1 20 8.500a3.500 3.500 0 0 1-.5 6.200A3.300 3.300 0 0 1 16 19.500a3 3 0 0 1-4-1.200m0-12.800v12.800"/></svg></div>
+    <h2>احفظ بالتكرار</h2>
+    <p>اختر المقطع والقارئ، فيُلقّنك آية آية أو جملة جملة وأنت تردّد، بأحد أربعة أنواع:</p>
+    <ul><li>اعتيادي، وتراكمي</li><li>بالوصل، وعميق</li></ul>
+    <div class="dots"><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div>
+    <div class="row"><span class="n">٤ من ٧</span><span class="btn">السابق</span><span class="btn try">جرّبه</span><span class="btn main">التالي</span></div>
+  </div></div>
+  <p class="cap"><b>٤. احفظ.</b> «جرّبه» يفتح نافذة الحفظ.</p></div>
+
+<div><div class="phone"><div class="page">وَرَتِّلِ ٱلۡقُرۡءَانَ تَرۡتِيلًا إِنَّا سَنُلۡقِي عَلَيۡكَ قَوۡلٗا ثَقِيلًا إِنَّ نَاشِئَةَ ٱلَّيۡلِ هِيَ أَشَدُّ وَطۡـٔٗا وَأَقۡوَمُ قِيلًا</div><div class="dim"></div>
+  <div class="win">
+    <div class="ic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7"/></svg></div>
+    <h2>سمّع بصوتك</h2>
+    <p>اقرأ من حفظك والآيات مخفية، والتطبيق يتابعك ويُظهر الكلمات كلما قرأتها، ويشير بعد كل آية إلى مواضع تستحق المراجعة. والمرجع في التلاوة شيخك.</p>
+    <div class="dots"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div>
+    <div class="row"><span class="n">٥ من ٧</span><span class="btn">السابق</span><span class="btn try">جرّبه</span><span class="btn main">التالي</span></div>
+  </div></div>
+  <p class="cap"><b>٥. سمّع.</b> «جرّبه» يبدأ التسميع.</p></div>
+
+<div><div class="phone"><div class="page">أَفَلَا يَتَدَبَّرُونَ ٱلۡقُرۡءَانَ أَمۡ عَلَىٰ قُلُوبٍ أَقۡفَالُهَآ إِنَّ ٱلَّذِينَ ٱرۡتَدُّواْ عَلَىٰٓ أَدۡبَٰرِهِم</div><div class="dim"></div>
+  <div class="win">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M13.500 7.500l3 3"/></svg></div>
+    <h2>دوّن تدبراتك</h2>
+    <p>اكتب على أي آية أو كلمة أو صفحة أو سورة، أو سجّل تعليقًا بصوتك حتى ٣ دقائق، ونظّمها بالوسوم، وشاركها صورةً أو فيديو.</p>
+    <div class="dots"><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div>
+    <div class="row"><span class="n">٦ من ٧</span><span class="btn">السابق</span><span class="btn try">جرّبه</span><span class="btn main">التالي</span></div>
+  </div></div>
+  <p class="cap"><b>٦. دوّن.</b> «جرّبه» يفتح تبويب «تعليقاتي» للآية الظاهرة.</p></div>
+
+<div><div class="phone"><div class="page">فَٱذۡكُرُونِيٓ أَذۡكُرۡكُمۡ وَٱشۡكُرُواْ لِي وَلَا تَكۡفُرُونِ يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱسۡتَعِينُواْ بِٱلصَّبۡرِ وَٱلصَّلَوٰةِ</div><div class="dim"></div>
+  <div class="win">
+    <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.600"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></div>
+    <h2>مساحتك</h2>
+    <p>علامات الحفظ والقراءة والمراجعة، وأهدافك، وختمتك، وجلساتك. يعمل التطبيق دون اتصال بعد تنزيل ما تريد، ويحفظ بياناتك في Google Drive إن ربطته.</p>
+    <div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i></div>
+    <div class="row"><span class="n">٧ من ٧</span><span class="btn">السابق</span><span class="btn main">تعرّف على الأزرار</span></div>
+  </div></div>
+  <p class="cap"><b>٧. مساحتك.</b> الزر الأخير يبدأ الجولة الحالية على الأزرار.</p></div>
+
+</div>
+
+<div class="foot">
+  <b>كيف تعمل:</b>
+  <ul>
+    <li>تظهر مرة واحدة لمن يفتح التطبيق أول مرة، قبل جولة الأزرار. ومن رآها لا تظهر له نافذة «جديد في اقرأ» بما تعرضه الجولة.</li>
+    <li>«جرّبه» يغلق الجولة ويفتح الخدمة، وتظهر بعدها كلمة صغيرة «أكمل الجولة» تعيدك إلى الصفحة التالية.</li>
+    <li>في الإعدادات زر «جولة الترحيب» لإعادتها كاملة.</li>
+  </ul>
+</div>
