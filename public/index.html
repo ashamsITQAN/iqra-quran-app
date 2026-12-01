@@ -2305,13 +2305,14 @@ function go(dir) {
 const canGo = (dir) => { const start = firstOfSpread(cur), next = dir > 0 ? start + cols : start - cols; return !(next > meta.last || next + cols - 1 < meta.first); };
 $("#next").addEventListener("click", () => go(1));
 // A bar at the foot came or went: the pages are fitted to the room left now, not after the usual pause for a resize
-function refit() {
+function refit(from) {   // from: where the pages stood before the change, when it has already moved them
   if (!meta) return;
   const m = measure();
-  if (m.cols !== cols || Math.abs(m.artH - (render.artH || 0)) > 2 || Math.abs((m.artW || 0) - (render.artW || 0)) > 2) { render.flipFrom = spread.getBoundingClientRect(); render(); }
+  if (m.cols !== cols || Math.abs(m.artH - (render.artH || 0)) > 2 || Math.abs((m.artW || 0) - (render.artW || 0)) > 2) { render.flipFrom = from || spread.getBoundingClientRect(); render(); }
 }
 /* Full screen: hides the bars; uses the browser's own full screen where it is offered (not on iPhone). */
 function setFull(on) {
+  const before = spread.getBoundingClientRect();   // (the pages are drawn from here to their new size, as when a bar comes or goes)
   document.body.classList.toggle("full", on); document.body.classList.remove("peek");
   if (on && dockOn) setDock(false);   // entering full screen puts the bar and the floating tools away; a tap brings them
   { const b = $("#full-open"), t = on ? "الخروج من ملء الشاشة" : "ملء الشاشة"; b.setAttribute("aria-label", t); b.title = t; }
@@ -2319,9 +2320,9 @@ function setFull(on) {
   // the installed app has no browser bars to hide anyway. There "full screen" only puts the app's bars away.
   const soft = matchMedia("(pointer:coarse)").matches || matchMedia("(display-mode:standalone)").matches;
   try { if (on && !soft && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
-  window.dispatchEvent(new Event("resize"));
+  refit(before);
 }
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && document.body.classList.contains("full")) setFull(false); else window.dispatchEvent(new Event("resize")); });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && document.body.classList.contains("full")) setFull(false); else refit(); });
 $("#full-open").addEventListener("click", () => setFull(!document.body.classList.contains("full")));
 // with a mouse: the pointer at the top edge brings the bar; leaving it puts the bar away again
 document.addEventListener("mousemove", (e) => {
@@ -5083,7 +5084,7 @@ if (window.ResizeObserver) new ResizeObserver(() => window.dispatchEvent(new Eve
 window.addEventListener("resize", () => {
   if (!meta) return;   // not yet started
   if (sheet.classList.contains("docked")) requestAnimationFrame(dockSheet);
-  clearTimeout(rz); rz = setTimeout(() => { const m = measure(); if (m.cols !== cols || Math.abs(m.artH - (render.artH || 0)) > 2 || Math.abs((m.artW || 0) - (render.artW || 0)) > 2) render(); }, 120); });
+  clearTimeout(rz); rz = setTimeout(() => refit(), 120); });   // (refit: the new size, drawn from the old)
 window.addEventListener("hashchange", () => { const n = +location.hash.replace("#p", ""); if (n && n !== cur) { cur = n; render(); } });
 
 (async function init() {
