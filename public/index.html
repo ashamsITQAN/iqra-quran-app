@@ -97,6 +97,12 @@ body.grabbing,body.grabbing *{cursor:grabbing !important;user-select:none}   /* 
 @media (prefers-reduced-motion:reduce){#spread.turn-next,#spread.turn-prev{animation:turnFade .25s linear}}
 /* full screen: only the mushaf, with small floating controls */
 body.full>.bar{display:none}
+/* In full screen a tap (or, with a mouse, the pointer at the top edge) brings the top bar back over the page for a while,
+   with the floating search; its full-screen button, now drawn inward, leaves full screen (Ahmad) */
+body.full.dock-on>.bar,body.full.peek>.bar{display:flex;position:fixed;top:0;left:0;right:0;z-index:6;padding-top:calc(8px + env(safe-area-inset-top,0px));box-shadow:0 6px 18px rgba(0,0,0,.18);animation:barDown .2s ease-out}
+@keyframes barDown{from{opacity:0;transform:translateY(-12px)}}
+#full-open .fo-out,body.full #full-open .fo-in{display:none}body.full #full-open .fo-out{display:inline}
+@media (pointer:coarse){body.full #full-exit{display:none}}   /* on a touch screen the bar's own button leaves full screen */
 body.full #stage{padding:4px 6px}
 .fs{position:fixed;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--ink);opacity:.5;display:none;place-items:center;font-size:18px;line-height:1;width:38px;height:38px;padding:0}
 .fs:hover,.fs:focus-visible{opacity:1}
@@ -433,6 +439,9 @@ body.kb .modal{top:calc(var(--vvt,0px) + var(--vvh,100vh) / 2);max-height:calc(v
 /* Recitation following: the page's words are faint until they are recited */
 #ts-bar{order:1;flex:none;margin:4px auto 6px;width:min(560px,calc(100% - 16px));box-sizing:border-box;position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:5px 8px;box-shadow:0 2px 10px rgba(0,0,0,.15);font-size:13px}
 #ts-bar[hidden]{display:none}
+#ts-bar:not([hidden]),#player:not([hidden]){animation:barIn .24s cubic-bezier(.2,.7,.3,1)}
+@keyframes barIn{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){#ts-bar:not([hidden]),#player:not([hidden]){animation:none}}
 #ts-bar.away{border-color:var(--gharib);border-width:2px}
 #ts-status{flex:1 1 0;min-width:0;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #ts-bar .tsi{flex:none;width:36px;height:36px;padding:0;display:inline-grid;place-items:center}
@@ -730,7 +739,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <span class="chip">نسخة تجريبية</span>
   <span class="grow"></span>
   <button type="button" id="sync-chip" class="btn ico" hidden title="المزامنة مع Google Drive تحتاج ضغطة" aria-label="مزامنة"><svg viewBox="0.71 0.71 22.59 22.59" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4.5v4.2h-4.2"/></svg><span>مزامنة</span></button>
-  <button type="button" id="full-open" class="btn ico" aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0.71 0.71 22.59 22.59" aria-hidden="true"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg></button>
+  <button type="button" id="full-open" class="btn ico" aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0.71 0.71 22.59 22.59" aria-hidden="true"><path class="fo-in" d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/><path class="fo-out" d="M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20"/></svg></button>
   <button type="button" id="find-open" class="btn ico findp" aria-label="البحث والتنقل" title="البحث، والتنقل بين الصفحات والسور"><svg viewBox="0.5 0.5 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>بحث وتنقّل</span></button>
   <button type="button" id="theme-go" class="btn ico" aria-label="الوضع الليلي" title="التبديل بين الوضع الليلي والنهاري"><svg viewBox="1.43 0.83 21.74 21.74" aria-hidden="true"><path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g></svg></button>
   <button type="button" id="set-open" class="btn ico" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="-2.4 -2.4 28.8 28.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.900 2.900l-.1-.1a1.7 1.7 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.900-2.900l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.900-2.900l.1.1a1.700 1.700 0 0 0 1.800.3h.1a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.900 2.900l-.1.1a1.700 1.700 0 0 0-.3 1.800v.1a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></svg></button>
@@ -1205,6 +1214,13 @@ async function render() {
   const start = firstOfSpread(cur);
   const want = cols === 2 ? [start, start + 1] : [cur];
   spread.replaceChildren(...want.map((n) => pageShell(n, m.artH, m.artW)));
+  // When a bar at the foot comes or goes the pages take their new size at once, and are drawn from the old size to it
+  // (Ahmad: the screen jolted when the player or the recitation bar opened or closed)
+  if (render.flipFrom) {
+    const a = render.flipFrom, b = spread.getBoundingClientRect(); render.flipFrom = null;
+    if (b.width && b.height && render.last === start && !matchMedia("(prefers-reduced-motion:reduce)").matches && spread.animate)
+      spread.animate([{ transformOrigin: "50% 0", transform: `translateY(${Math.round(a.top - b.top)}px) scale(${(a.width / b.width).toFixed(4)}, ${(a.height / b.height).toFixed(4)})` }, { transformOrigin: "50% 0", transform: "none" }], { duration: 240, easing: "cubic-bezier(.2,.7,.3,1)" });
+  }
   if (render.last != null && render.last !== start) {   // a visible cue that the page has turned
     spread.classList.remove("turn-next", "turn-prev"); void spread.offsetWidth; spread.classList.add(start > render.last ? "turn-next" : "turn-prev");
     const fw = $("#full-where"); fw.textContent = cols === 2 && start + 1 <= meta.last ? `${ar(start)}–${ar(start + 1)}` : ar(cur); fw.classList.add("on"); clearTimeout(render.fw); render.fw = setTimeout(() => fw.classList.remove("on"), 1300);
@@ -1215,7 +1231,7 @@ async function render() {
   $("#where").textContent = (cols === 2 && start + 1 <= meta.last ? `${ar(start)}–${ar(start + 1)} من ${ar(meta.last)}` : `${ar(cur)} من ${ar(meta.last)}`) + " · " + pageSurah(cur);
   $("#prev").disabled = start <= meta.first;
   $("#next").disabled = want[want.length - 1] >= meta.last;
-  try { history.replaceState(null, "", "#p" + cur); } catch (e) {}
+  try { history.replaceState(history.state, "", "#p" + cur); } catch (e) {}   // (keeps the step that a window holds, see backSync)
   store.set("page", String(cur));   // the app opens next time where the reading was
   await Promise.all(want.filter((n) => n <= meta.last).map(fillPage));
   applySelection();
@@ -1829,6 +1845,28 @@ spread.addEventListener("pointerleave", () => hoverAyah(""));
 function open(c, lv) { ctx = c; level = lv; show(settings, false); show(indexBox, false); show(sheet, true); paintSheet(); applySelection(); }
 function close() { found = []; ctx = null; show(sheet, false); show($("#news"), false); show(settings, false); show(indexBox, false); show(hifzBox, false); show(reportBox, false); show(shareBox, false); show($("#activity"), false); show($("#fb"), false); show($("#tsguide"), false); show($("#hzguide"), false); applySelection(); }
 veil.addEventListener("click", close);
+/* The phone's back gesture (or button) closes what is open, a window or the search panel, instead of leaving the app
+   (Ahmad). While something is open one extra step stands in the browser's history; the back gesture takes it, and that
+   closes the window. A window closed in the app takes the step back itself, so the history never fills. */
+let backStep = false;
+const openNow = () => !!document.querySelector(".modal.open") || !$("#find").hidden;
+function backSync() {
+  const on = openNow();
+  if (on && !backStep) { backStep = true; try { history.pushState({ iqraOpen: 1 }, "", location.href); } catch (e) {} }
+  else if (!on && backStep) { backStep = false; try { if (history.state && history.state.iqraOpen) history.back(); } catch (e) {} }
+}
+window.addEventListener("popstate", () => {
+  // the step below may name the page the window was opened on: the page being read now stays (its hashchange then finds nothing new)
+  if (location.hash !== "#p" + cur) { try { history.replaceState(null, "", "#p" + cur); } catch (e) {} }
+  if (!backStep) return;
+  backStep = false;
+  if (openNow()) { close(); $("#find").hidden = true; }
+});
+if (window.MutationObserver) {
+  const watch = new MutationObserver(() => { clearTimeout(backSync.t); backSync.t = setTimeout(backSync, 30); });
+  document.querySelectorAll(".modal").forEach((m) => watch.observe(m, { attributes: true, attributeFilter: ["class"] }));
+  watch.observe($("#find"), { attributes: true, attributeFilter: ["hidden"] });
+}
 $("#nav-prev").addEventListener("click", () => step(-1));
 $("#nav-next").addEventListener("click", () => step(1));
 $("#sh-close").addEventListener("click", close);
@@ -2266,9 +2304,17 @@ function go(dir) {
 }
 const canGo = (dir) => { const start = firstOfSpread(cur), next = dir > 0 ? start + cols : start - cols; return !(next > meta.last || next + cols - 1 < meta.first); };
 $("#next").addEventListener("click", () => go(1));
+// A bar at the foot came or went: the pages are fitted to the room left now, not after the usual pause for a resize
+function refit() {
+  if (!meta) return;
+  const m = measure();
+  if (m.cols !== cols || Math.abs(m.artH - (render.artH || 0)) > 2 || Math.abs((m.artW || 0) - (render.artW || 0)) > 2) { render.flipFrom = spread.getBoundingClientRect(); render(); }
+}
 /* Full screen: hides the bars; uses the browser's own full screen where it is offered (not on iPhone). */
 function setFull(on) {
-  document.body.classList.toggle("full", on);
+  document.body.classList.toggle("full", on); document.body.classList.remove("peek");
+  if (on && dockOn) setDock(false);   // entering full screen puts the bar and the floating tools away; a tap brings them
+  { const b = $("#full-open"), t = on ? "الخروج من ملء الشاشة" : "ملء الشاشة"; b.setAttribute("aria-label", t); b.title = t; }
   // On a phone or tablet the browser's own full screen is not asked for: it answers with a notice of its own every time, and
   // the installed app has no browser bars to hide anyway. There "full screen" only puts the app's bars away.
   const soft = matchMedia("(pointer:coarse)").matches || matchMedia("(display-mode:standalone)").matches;
@@ -2276,7 +2322,14 @@ function setFull(on) {
   window.dispatchEvent(new Event("resize"));
 }
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && document.body.classList.contains("full")) setFull(false); else window.dispatchEvent(new Event("resize")); });
-$("#full-open").addEventListener("click", () => setFull(true));
+$("#full-open").addEventListener("click", () => setFull(!document.body.classList.contains("full")));
+// with a mouse: the pointer at the top edge brings the bar; leaving it puts the bar away again
+document.addEventListener("mousemove", (e) => {
+  if (!document.body.classList.contains("full")) return;
+  const bar = document.querySelector("body>.bar"), h = bar && bar.offsetHeight ? bar.offsetHeight + 24 : 80;
+  if (e.clientY < 40) { clearTimeout(setFull.peek); document.body.classList.add("peek"); }
+  else if (e.clientY > h && document.body.classList.contains("peek")) { clearTimeout(setFull.peek); setFull.peek = setTimeout(() => document.body.classList.remove("peek"), 600); }
+});
 $("#full-exit").addEventListener("click", () => setFull(false));
 $("#full-next").addEventListener("click", () => go(1));
 $("#full-prev").addEventListener("click", () => go(-1));
@@ -2541,9 +2594,8 @@ async function startSession(c) {
   else { const U = hzUnits(c, t, fine); tk = new T.Session(U.tk, tkOpts(c)); steps = tk.steps.map(U.step); }
   if (!steps.length) { toast("لا توجد خطوات في هذه الجلسة."); return; }
   S = { c, t, fine, steps, T, tk, ph: [], wd: "", i: 0, rep: 0, phase: "play", paused: false, gapLeft: 0, gapAll: 0, last: 0, now: 0 };
-  playerBar.hidden = false;
+  playerBar.hidden = false; refit();
   try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
-  window.dispatchEvent(new Event("resize"));
   act(S.tk.start());
 }
 // Listening (no memorising): one run from start to end, heard once, with no pause after it.
@@ -2566,7 +2618,7 @@ function stopSession() {
   if (wake) { try { wake.release(); } catch (e) {} wake = null; }
   if (!S) return;
   S = null; playerBar.hidden = true;
-  paintNow(); window.dispatchEvent(new Event("resize"));
+  paintNow(); refit();
 }
 const once = (el, ev) => new Promise((res, rej) => { const ok = () => { off(); res(); }, bad = () => { off(); rej(new Error("audio")); }, off = () => { el.removeEventListener(ev, ok); el.removeEventListener("error", bad); }; el.addEventListener(ev, ok); el.addEventListener("error", bad); });
 async function playSeg() {
@@ -4164,7 +4216,7 @@ function tsBegin(st) { const b = $("#ts-begin"); b.hidden = !st; b.disabled = st
 async function folStart() {
   if (FOL.on) return folStop();
   close(); FOL.on = true; FOL.done = new Map(); FOL.skipW = new Set(); FOL.full = new Set(); FOL.gs = new Set(); FOL.now = ""; FOL.g1 = FOL.g2 = null;
-  document.body.classList.add("ts-on"); $("#ts-go").setAttribute("aria-pressed", "true"); $("#ts-bar").hidden = false; tsBegin("wait"); folPaint(false);
+  document.body.classList.add("ts-on"); $("#ts-go").setAttribute("aria-pressed", "true"); $("#ts-bar").hidden = false; refit(); tsBegin("wait"); folPaint(false);
   tour("tstour", [   // the first time: what each tool of the bar is
     ["#ts-begin", "زر التسجيل. في أول مرة انتظر حتى يكتمل تنزيل نموذج التسميع ويصير الزر أحمر، ثم اضغطه واسمح بالميكروفون واقرأ من أي موضع."],
     ["#ts-end", "إيقاف التسميع وإنهاء الجلسة."],
@@ -4182,7 +4234,7 @@ async function folStart() {
   } catch (e) { $("#ts-prog").hidden = true; tsBegin(""); tsSay(qlSay(e)); window.__quranlab = { error: e && e.code, message: e && e.message, cause: e && e.errorCause }; }
 }
 function folStop() {
-  FOL.on = false; if (qlSession && FOL.take && !FOL.take.fin) { if (tsDev) qlSession.cancel().catch(() => {}); else takeEnd(true); } FOL.away = null; $("#ts-bar").classList.remove("away"); document.body.classList.remove("ts-on"); $("#ts-go").setAttribute("aria-pressed", "false"); $("#ts-bar").hidden = true; $("#ts-bar").classList.remove("live");
+  FOL.on = false; if (qlSession && FOL.take && !FOL.take.fin) { if (tsDev) qlSession.cancel().catch(() => {}); else takeEnd(true); } FOL.away = null; $("#ts-bar").classList.remove("away"); document.body.classList.remove("ts-on"); $("#ts-go").setAttribute("aria-pressed", "false"); $("#ts-bar").hidden = true; refit(); $("#ts-bar").classList.remove("live");
   spread.querySelectorAll(".art svg g.word.rd,.art svg g.word.rdnow,.art svg g.word.fb,.art svg .pre").forEach((w) => w.classList.remove("rd", "rdnow", "fb", "pre")); spread.querySelectorAll(".rda").forEach((f) => f.classList.remove("rda"));
 }
 $("#ts-go").addEventListener("click", folStart);
@@ -4268,7 +4320,7 @@ function appTour(tries) {
     ["#ts-go", "التسميع: اقرأ بصوتك والتطبيق يتابعك ويُظهر ما قرأت."],
     ["#hifz-open", "تلقين الحفظ بالتكرار المتقاطع: يكرّر القارئ المقطع ويصله بما قبله وأنت تردّد."],
     ["#theme-go", "الوضع الليلي والنهاري."],
-    ["#full-open", "ملء الشاشة: المصحف وحده."],
+    ["#full-open", "ملء الشاشة: المصحف وحده. وفيه تُظهر الشريط العلوي بلمسة على الصفحة (أو بتحريك الفأرة إلى أعلى الشاشة)، ومن الزر نفسه تخرج من ملء الشاشة."],
     ["#set-open", "الإعدادات: المحتوى، طريقة عرض المصحف، التلوين، العمل دون اتصال، وبياناتك."],
     ["[data-pnum]", "رقم الصفحة في وسط أسفلها، والسهم بجانبه يدلّ على جهتها. اضغطه لمحتوى الصفحة كلها، واسم السورة أعلى الصفحة لمحتوى السورة."],
   ]);
