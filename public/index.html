@@ -2653,15 +2653,8 @@ async function playSeg() {
     if (audio.dataset.url !== S.t.url) { audio.src = S.t.url; audio.dataset.url = S.t.url; await once(audio, "loadedmetadata"); }
     if (S !== me) return;
     if (!s.en && isFinite(audio.duration)) s.en = audio.duration * 1000;
-    // Some files in Fanar have no Xing/Info header and every frame is 417 bytes: a browser then takes their length from the
-    // size at 128 kbps, 0.23% short, and a seek lands that much further into the audio than it reports (Dec 2026, 17
-    // recitations; the timings themselves are right). Seen when the ayahs "end" after the length the browser gives: then
-    // the seek aims short by that ratio and the position is read back with it, so the highlight stays with the reciter.
-    // A file given its header reports its true length, and this does nothing.
-    if (S.t.at && S.t.r == null) { const lastEnd = Math.max(...Object.values(S.t.at).map((x) => x[1])), dur = audio.duration * 1000; S.t.r = isFinite(dur) && lastEnd > dur * 1.0015 && lastEnd < dur * 1.004 ? lastEnd / dur : 1; }
     audio.playbackRate = +S.c.speed;
-    const r = S.t.r || 1; S.seekX = s.st / r;
-    audio.currentTime = S.seekX / 1000;
+    audio.currentTime = s.st / 1000;   // Fanar's files and timings as they are: the app shows what any app would (see HANDOFF)
     await audio.play();
   } catch (e) {
     if (S !== me) return;
@@ -2675,7 +2668,7 @@ function tick() {
   if (!S || S.paused) return;
   const s = S.steps[S.i];
   if (S.phase === "play") {
-    const ms = audio.currentTime * 1000 + (S.seekX || 0) * ((S.t.r || 1) - 1), st = s.st, en = s.en || Infinity;   // (see playSeg)
+    const ms = audio.currentTime * 1000, st = s.st, en = s.en || Infinity;
     if (!S.t.at) {
       if (s.en) { $("#pl-fill").style.width = Math.min(100, (ms / s.en) * 100) + "%"; const left = Math.ceil((s.en - ms) / 60000); if (left !== S.leftMin) { S.leftMin = left; $("#pl-left").textContent = `تلاوة غير مزمّنة · الباقي ${clock(s.en - ms)}`; } }
       if (audio.ended || (s.en && ms >= s.en - 30)) { audio.pause(); act(S.tk.ended()); }
