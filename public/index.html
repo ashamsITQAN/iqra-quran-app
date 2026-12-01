@@ -91,7 +91,8 @@ body.fit.full .head{padding-inline-end:40px}body.fit.full #full-exit{top:2px;lef
 @keyframes turnNext{from{opacity:.15;transform:translateX(-42px)}to{opacity:1;transform:none}}
 @keyframes turnPrev{from{opacity:.15;transform:translateX(42px)}to{opacity:1;transform:none}}
 #spread.held{animation:none !important;will-change:transform}
-body.grabbing,body.grabbing *{cursor:grabbing !important;user-select:none}   /* a mouse holding the page */
+body.grabbing,body.grabbing *{cursor:grabbing !important;user-select:none}
+body.ghosting .modal,body.ghosting #find{pointer-events:none}body.ghosting,body.ghosting *{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important}   /* the finger of a long press is still down (ghostBlock) */   /* a mouse holding the page */
 #spread.turn-next{animation:turnNext .32s ease-out}#spread.turn-prev{animation:turnPrev .32s ease-out}
 @keyframes turnFade{from{opacity:.15}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#spread.turn-next,#spread.turn-prev{animation:turnFade .25s linear}}
@@ -1721,12 +1722,22 @@ const onInk = (el) => !!(el.closest && el.closest(".art svg"));
 // of it, would land on whatever of the window is now under it (a tab, a button). They are swallowed (Ahmad).
 function ghostBlock() {
   let until = Date.now() + 1500;
+  // While the finger is still down the window that just opened takes no touch at all: the phone's own long press (text
+  // selection, with its buzz) would otherwise land on whatever of the window is under the finger (Ahmad). The page under it
+  // selects nothing, so the press ends there harmlessly.
+  document.body.classList.add("ghosting"); const me = ghostBlock.n = (ghostBlock.n || 0) + 1;   // (a later press's guard is not ended by an earlier one's timer)
+  const unselect = () => { try { const sel = document.getSelection(); if (sel && !sel.isCollapsed) sel.removeAllRanges(); } catch (e) {} };
   const stop = (e) => { if (Date.now() < until) { e.preventDefault(); e.stopPropagation(); } };
   const lift = (e) => { stop(e); until = Math.min(until, Date.now() + 400); off(); };   // the lifting itself, then a moment for its click
-  const off = () => { ["pointerup", "touchend", "mouseup"].forEach((n) => document.removeEventListener(n, lift, true)); setTimeout(() => ["click", "contextmenu"].forEach((n) => document.removeEventListener(n, stop, true)), 450); };
-  ["click", "contextmenu"].forEach((n) => document.addEventListener(n, stop, true));
+  let off = () => {
+    ["pointerup", "touchend", "mouseup"].forEach((n) => document.removeEventListener(n, lift, true));
+    setTimeout(() => { ["click", "contextmenu", "selectstart"].forEach((n) => document.removeEventListener(n, stop, true)); document.removeEventListener("selectionchange", unselect); if (ghostBlock.n === me) { document.body.classList.remove("ghosting"); unselect(); } }, 450);
+  };
+  ["click", "contextmenu", "selectstart"].forEach((n) => document.addEventListener(n, stop, true));
+  document.addEventListener("selectionchange", unselect);
   ["pointerup", "touchend", "mouseup"].forEach((n) => document.addEventListener(n, lift, { capture: true, passive: false }));
-  setTimeout(off, 2500);   // (a lifting that never comes)
+  let done = false; const offOnce = off; off = () => { if (!done) { done = true; offOnce(); } };
+  setTimeout(() => off(), 2500);   // (a lifting that never comes)
 }
 const pressEnd = () => { spread.querySelectorAll(".prs").forEach((n) => n.classList.remove("prs")); if (press) { clearTimeout(press.t); clearTimeout(press.mark); press = null; } };
 const pressMark = (target) => {   // shade what the press will open: the whole ayah, or the one word
