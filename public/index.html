@@ -2399,7 +2399,7 @@ function loadReciters() {
       const list = rows.map((x) => {
         const madd = /قصر/.test(x.title) ? "بقصر المنفصل" : /توسط/.test(x.title) ? "بالتوسط" : "";
         const part = x.timed.length && x.timed.length < x.surahs.length ? x.timed.length : 0;
-        return { id: x.id, name: x.reciter + " · " + x.riwayah + (madd ? " · " + madd : seen[x.reciter] > 1 && x.title ? " · " + x.title : ""), timed: x.timed.length > 0, part, tset: x.timed };
+        return { id: x.id, name: x.reciter + " · " + x.riwayah + (madd ? " · " + madd : seen[x.reciter] > 1 && x.title ? " · " + x.title : ""), timed: x.timed.length > 0, part, tset: x.timed, k: x.k || 1 };
       });
       list.sort((a, b) => b.timed - a.timed || !!a.part - !!b.part || a.name.localeCompare(b.name, "ar"));
       if (list.length) { store.set("reciters3", JSON.stringify({ t: Date.now(), list })); return list; }
@@ -2434,8 +2434,15 @@ function loadTrack(reciter, surah) {
       if (!t || t.surah_number !== surah) t = (await api(`/recitations/${reciter}/?page_size=114`)).results.find((x) => x.surah_number === surah);
       if (!t || !t.audio_url) throw new Error("no track");
       if (!t.ayahs_timings || !t.ayahs_timings.length) return { url: t.audio_url, at: null, dur: t.duration_ms || 0 };   // untimed
+      // Some recitations' timings run long against their own audio by 0.227%: made with a clock of 44 000 for audio at
+      // 44 100 Hz (18 recitations in Fanar, Dec 2026; each file's size agrees with its stated duration, not with the timings).
+      // Their times are brought back to the audio, so the highlight does not fall seconds behind the reciter in a long surah.
+      // The whole recitation when the site's daily list found it so (scripts/recitations.py); else this surah alone, by its signature.
+      const rec = (await loadReciters().catch(() => [])).find((r) => r.id === String(reciter));
+      const lastEnd = t.ayahs_timings.reduce((m, x) => Math.max(m, x.end_ms), 0), dur = t.duration_ms || 0;
+      const k = rec && rec.k && rec.k !== 1 ? rec.k : dur && lastEnd > dur * 1.0018 && lastEnd < dur * 1.0028 ? 44000 / 44100 : 1;
       const at = {};
-      t.ayahs_timings.forEach((x) => { at[+x.ayah_key.split(":")[1]] = [x.start_ms, x.end_ms]; });
+      t.ayahs_timings.forEach((x) => { at[+x.ayah_key.split(":")[1]] = [Math.round(x.start_ms * k), Math.round(x.end_ms * k)]; });
       return { url: t.audio_url, at, dur: t.duration_ms || 0 };
     })();
     p.catch(() => trackCache.delete(k));
@@ -3941,7 +3948,7 @@ function folHint() {
   el.classList.add("hint"); setTimeout(() => el.classList.remove("hint"), 1800);
 }
 setInterval(() => { if (FOL.on && mic && FOL.pos != null && !FOL.away && mic.loudAt && performance.now() - mic.loudAt >= 6000) folHint(); }, 500);   // (six seconds: time to think before the next word is shown, Ahmad)
-if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), folHint: () => folHint(), drive: (t) => { gToken = t; gExp = Date.now() + 3e6; }, recPut: (id, b) => recPut(id, b), recKeys: () => recKeys(), act: () => rawAct, sync: () => syncNow(true), paintDoc: (d, h) => paintDoc(d, h) };   // for the automated tests only
+if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), folHint: () => folHint(), drive: (t) => { gToken = t; gExp = Date.now() + 3e6; }, recPut: (id, b) => recPut(id, b), recKeys: () => recKeys(), act: () => rawAct, sync: () => syncNow(true), paintDoc: (d, h) => paintDoc(d, h), track: (r, s) => loadTrack(r, s) };   // for the automated tests only
 const folName = (g) => `${surahName(FOL.rows[g][0])}، الآية ${ar(FOL.rows[g][1])}`;
 function folAway(hit) {   // null: back on track; undefined: off the place, the other place not known yet; else the other place
   const bar = $("#ts-bar"), jump = $("#ts-jump");
