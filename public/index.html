@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0f6e56">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>اقرأ القرآن الكريم</title>
+<title>مبين – القرآن الكريم</title>
 <script src="quranlab-key.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
@@ -744,7 +744,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </head>
 <body>
 <header class="bar">
-  <h1>اقرأ القرآن الكريم</h1>
+  <h1>مبين – القرآن الكريم</h1>
   <span class="chip">نسخة تجريبية</span>
   <span class="grow"></span>
   <button type="button" id="sync-chip" class="btn ico" hidden title="المزامنة مع Google Drive تحتاج ضغطة" aria-label="مزامنة"><svg viewBox="0.71 0.71 22.59 22.59" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4.5v4.2h-4.2"/></svg><span>مزامنة</span></button>
@@ -981,7 +981,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 <button type="button" id="wl-resume" hidden>أكمل الجولة <span aria-hidden="true">←</span></button>
 <section id="news" class="modal" role="dialog" aria-label="جديد التطبيق" aria-hidden="true">
   <div class="sh-top">
-    <div class="sh-title"><p class="big plain">جديد في «اقرأ»</p><p class="sub" id="news-sub"></p></div>
+    <div class="sh-title"><p class="big plain">جديد في «مبين»</p><p class="sub" id="news-sub"></p></div>
     <button class="sh-close" id="news-close" type="button" aria-label="إغلاق">×</button>
   </div>
   <div class="sh-body" id="news-body"></div>
@@ -2811,7 +2811,7 @@ async function openReport() {
 }
 function reportText() {
   const opt = R("word").selectedOptions[0], w = !R("word-box").hidden && opt && opt.value ? ` · الكلمة ${opt.textContent}` : "";
-  return `[بلاغ من تطبيق اقرأ القرآن الكريم]\nالمشروع: ${rp.title} (الأصل ${rp.asset})\nالمستوى: ${rp.level}\nالموضع: ${rp.where}${w}\n\n${R("text").value.trim()}`;
+  return `[بلاغ من تطبيق مبين للقرآن الكريم]\nالمشروع: ${rp.title} (الأصل ${rp.asset})\nالمستوى: ${rp.level}\nالموضع: ${rp.where}${w}\n\n${R("text").value.trim()}`;
 }
 async function fanar(method, url, body, token) {
   const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { "X-Session-Token": token } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -3333,7 +3333,7 @@ async function itemText(k) {
 }
 async function copyText(t) { try { await navigator.clipboard.writeText(t); toast("نُسخ النص."); } catch (e) { toast("تعذّر النسخ."); } }
 async function allText() {
-  const out = ["علاماتي وتعليقاتي · تطبيق اقرأ القرآن الكريم", "صُدّرت " + fmtDate(Date.now()), ""];
+  const out = ["علاماتي وتعليقاتي · تطبيق مبين للقرآن الكريم", "صُدّرت " + fmtDate(Date.now()), ""];
   for (const [k] of KINDS) if (marks[k]) out.push(await itemText(k), "");
   for (const k of sortedNotes()) out.push("────────", await itemText(k), "");
   return out.join("\n");
@@ -3390,9 +3390,9 @@ async function docText(d) {
   if (d.sections) {
     const out = [`[${d.title}]`, d.source, ""];
     for (const sec of d.sections) { const t = await ayahPlain(sec.page, sec.key); out.push((t ? `﴿${t}﴾ ` : "") + `(${sec.key.split(":")[1]})`, sec.body, ...(sec.rabt ? ["◂ " + sec.rabt] : []), ""); }
-    return out.join("\n") + `— ${[d.foot, "تطبيق اقرأ القرآن الكريم"].filter(Boolean).join(" · ")}`;
+    return out.join("\n") + `— ${[d.foot, "تطبيق مبين للقرآن الكريم"].filter(Boolean).join(" · ")}`;
   }
-  const t = d.ayah ? await ayahPlain(d.page, d.ayah) : ""; return (t ? `﴿${t}﴾\n` : "") + `[${d.title}]` + (d.source ? `\n${d.source}` : "") + `\n\n${d.body}\n\n— ${[d.foot, "تطبيق اقرأ القرآن الكريم"].filter(Boolean).join(" · ")}`; }
+  const t = d.ayah ? await ayahPlain(d.page, d.ayah) : ""; return (t ? `﴿${t}﴾\n` : "") + `[${d.title}]` + (d.source ? `\n${d.source}` : "") + `\n\n${d.body}\n\n— ${[d.foot, "تطبيق مبين للقرآن الكريم"].filter(Boolean).join(" · ")}`; }
 // Lays the document out as a flow of items and paints it: one canvas of its own height (pageH = 0), or pages of a fixed height.
 async function paintDoc(d, pageH) {
   const W = 1080, P = 64, inner = W - 2 * P, LH = 68, FONT = '36px "Amiri","Noto Naskh Arabic",serif', UI = '"IBM Plex Sans Arabic","Amiri",sans-serif';
@@ -3474,7 +3474,7 @@ async function paintDoc(d, pageH) {
     probe.font = FONT; count += fl.length;
     fl.forEach((t, i) => items.push({ h: i ? 36 : 62, draw: (g, y) => { g.fillStyle = "#6b7773"; g.font = "24px " + UI; g.fillText(t, W - P, y + (i ? 26 : 52)); } }));
   }
-  items.push({ h: foot ? 60 : 84, draw: (g, y) => { g.save(); g.fillStyle = "#0f6b55"; g.font = "600 25px " + UI; g.textAlign = "center"; g.fillText("تطبيق اقرأ القرآن الكريم", W / 2, y + (foot ? 44 : 62)); g.restore(); } });
+  items.push({ h: foot ? 60 : 84, draw: (g, y) => { g.save(); g.fillStyle = "#0f6b55"; g.font = "600 25px " + UI; g.textAlign = "center"; g.fillText("تطبيق مبين للقرآن الكريم", W / 2, y + (foot ? 44 : 62)); g.restore(); } });
   const total = items.reduce((n, x) => n + x.h, 0), room = pageH ? pageH - 2 * P : total, pages = [[]];
   let used = 0;
   items.forEach((it) => { if (used + it.h > room && used) { pages.push([]); used = 0; } pages[pages.length - 1].push(it); used += it.h; });
@@ -3532,7 +3532,7 @@ function printDoc(d) {
     if (sec.rabt) { const r = mk("div", "rabt"); String(sec.rabt).split(/\n/).forEach((line) => para(r, line)); cell.append(r); }
   }
   if (d.foot) cell.append(mk("p", "end", d.foot));
-  cell.append(mk("p", "end app", "تطبيق اقرأ القرآن الكريم"));
+  cell.append(mk("p", "end app", "تطبيق مبين للقرآن الكريم"));
   // Margins come from a repeating table head and foot, so the page itself has none and the browser adds no address or date line.
   const gap = () => { const tr = mk("tr", "gap"); tr.append(mk("td")); return tr; };
   const head = mk("thead"), foot = mk("tfoot"), tb = mk("tbody"), row = mk("tr");
@@ -4414,7 +4414,7 @@ const WL_ICONS = {
 const wlAyah = async () => { const rows = await loadCorpus(); const r = rows.find((x) => x.page === cur) || rows.find((x) => x.page >= cur) || rows[0]; return { page: r.page, surah: r.s, ayah: r.s + ":" + r.a }; };
 const wlOpen = async (tab, c) => { c = c || (await wlAyah()); if (c.page !== cur) { cur = c.page; await render(); } activeTab.ayah = tab; open(c, "ayah"); };
 const WELCOME = [
-  { i: "book", t: "أهلًا بك في «اقرأ»", p: ["مصحف المدينة كما طُبع، ومعه ما يعينك على القراءة والفهم والاستماع والحفظ. في دقيقة نريك ما تستطيع أن تفعله."] },
+  { i: "book", t: "أهلًا بك في «مبين»", p: ["مصحف المدينة كما طُبع، ومعه ما يعينك على القراءة والفهم والاستماع والحفظ. في دقيقة نريك ما تستطيع أن تفعله."] },
   { i: "lens", t: "اقرأ وتدبّر", p: [(f) => (f ? "اضغط مطوّلًا" : "انقر") + " على أي آية فتجد:"], ul: ["سبعة تفاسير، من المختصر إلى الطبري", "معاني الكلمات وإعرابها وصرفها", "التجويد والقراءات والمتشابهات"], p2: ["واضغط اسم السورة لمقدمتها: أسماؤها وفضائلها ومقاصدها."], go: () => wlOpen("tafsir", { page: 42, surah: 2, ayah: "2:255" }) },
   { i: "ear", t: "استمع", p: [(f, n) => `${n ? ar(n) + " قارئًا مزمّنة تلاواتهم" : "قرّاء كثيرون مزمّنة تلاواتهم"} من فنار: استمع إلى آية، أو من آية إلى آخر السورة، أو السورة كلها، والصفحة تتابع القارئ وتلوّن الآية.`], go: () => wlOpen("ayah-audio") },
   { i: "brain", t: "احفظ بالتكرار", p: ["اختر المقطع والقارئ، فيُلقّنك آية آية أو جملة جملة وأنت تردّد، بأحد أربعة أنواع:"], ul: ["اعتيادي، وتراكمي", "بالوصل، وعميق"], go: () => openHifz() },
@@ -4458,6 +4458,9 @@ if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || 
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 9, d: "٢ ديسمبر ٢٠٢٦", items: [
+    ["اسم جديد: «مبين»", "صار اسم التطبيق «مبين – القرآن الكريم» بدل «اقرأ». لم يتغيّر شيء غير الاسم: رابطه كما هو، وعلاماتك وتعليقاتك وإعداداتك باقية."],
+  ] },
   { n: 8, d: "١ ديسمبر ٢٠٢٦", items: [
     ["ملء الشاشة بالسحب", "على الجوال: اسحب الصفحة إلى أعلى لتدخل ملء الشاشة، وإلى أسفل لتخرج منه. وصار مكان زر ملء الشاشة في الشريط العلوي زرُّ الفهرس، ظاهرًا دائمًا."],
   ] },
