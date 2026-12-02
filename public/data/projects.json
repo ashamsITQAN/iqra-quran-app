@@ -195,19 +195,6 @@
     "ord": 1
   },
   {
-    "id": "mufassal-tajweed",
-    "level": "ayah",
-    "group": "tajweed",
-    "groupName": "التجويد",
-    "short": "المفصّل",
-    "ord": 1,
-    "name": "المفصل في تجويد كلام الله المنزل",
-    "kind": "نصي",
-    "source": "اقرأ",
-    "credit": "المفصل في تجويد كلام الله المنزل، إعداد أحمد محمود شمس (قيد المراجعة)",
-    "file": "content/mufassal-tajweed/{page}.json"
-  },
-  {
     "id": "tajweed",
     "level": "ayah",
     "groupName": "التجويد",
@@ -216,10 +203,7 @@
     "source": "فنار",
     "credit": "أحكام التجويد في كلمات العزيز الحميد، أحمد الطويل، دار القبلتين للنشر والتوزيع",
     "file": "content/tafsir-ahkam-tajweed-kalimat-aziz/{page}.json",
-    "asset": 189,
-    "group": "tajweed",
-    "short": "أحكام التجويد",
-    "ord": 2
+    "asset": 189
   },
   {
     "id": "irab-nahj",
