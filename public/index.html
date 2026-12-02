@@ -322,9 +322,10 @@ body[data-tpi="3"]{--tpo:52%}
 .hz select:disabled,.hz input:disabled{opacity:.45}
 #hz-est{flex:1;align-self:center}
 #share{z-index:6;width:min(460px,calc(100% - 24px))}
+#shr-preview[hidden]{display:none}#shr-preview{margin:0 0 10px;display:flex;flex-direction:column;align-items:center;gap:4px}#shr-preview img{display:block;max-width:100%;max-height:42vh;width:auto;height:auto;border-radius:10px;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12);background:#eef1ee}#shr-preview figcaption{margin:0;font-size:12px}
 .rng{display:flex;gap:10px;flex-wrap:wrap}.rng label{display:flex;align-items:center;gap:6px;font-size:14px}.rng select{font:inherit;font-size:15px;padding:6px 8px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .shr-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.shr-opts .btn{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:start;padding:10px 12px}
+.shr-opts .btn[hidden]{display:none}.shr-opts .btn{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:start;padding:10px 12px}
 .shr-opts .btn strong{font-size:14px;font-weight:600}.shr-opts .btn small{font-size:12px;color:var(--muted);white-space:normal}
 @media (max-width:480px){.sh-nav{gap:6px;padding-inline:10px}.sh-nav button{padding:6px 8px;font-size:12px;white-space:nowrap}}
 #report{z-index:6;width:min(520px,calc(100% - 24px))}
@@ -1076,6 +1077,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <div class="opt" id="shr-kind-row" hidden><h3>ما الذي تشاركه؟</h3><div class="seg" id="shr-kind" role="group" aria-label="ما الذي تشاركه"><button type="button" data-v="with" aria-pressed="true">الآية مع المحتوى</button><button type="button" data-v="bare" aria-pressed="false">الآية فقط</button></div></div>
     <div class="opt" id="shr-range-row" hidden><h3>الآيات</h3><div class="rng"><label>من الآية <select id="shr-from"></select></label><label>إلى الآية <select id="shr-to"></select></label></div></div>
     <div class="opt" id="shr-count-row" hidden><h3>عدد الآيات المتتالية</h3><div class="seg" id="shr-count" role="group" aria-label="عدد الآيات المتتالية"><button type="button" data-v="1">١</button><button type="button" data-v="2">٢</button><button type="button" data-v="3">٣</button><button type="button" data-v="4">٤</button><button type="button" data-v="5">٥</button></div></div>
+    <figure id="shr-preview" hidden><img alt="معاينة الصورة قبل حفظها"><figcaption class="note">معاينة الصورة</figcaption></figure>
     <div class="shr-opts">
       <button type="button" class="btn" id="shr-png"><strong>صورة PNG</strong><small>بطاقة مصمّمة، تناسب واتساب وفيسبوك</small></button>
       <button type="button" class="btn" id="shr-video" hidden><strong>فيديو بتعليقك الصوتي</strong><small>بطاقة الآية خلفيةً وصوتك عليها، يُنشر أو يُحفظ</small></button>
@@ -3787,6 +3789,7 @@ async function setShareCount(n) {
   shareDoc = d; $("#shr-video").hidden = !(shareDoc && shareDoc.voice);
   $("#shr-what").textContent = [shareDoc.source, shareDoc.title].filter(Boolean).join(" · ");
   if (d.range && d.range.lines > RANGE_PNG_LINES) { $("#shr-png").disabled = true; $("#shr-msg").textContent = `الآيات المختارة ${ar(d.range.lines)} سطرًا في المصحف: تُشارَك PDF أو نصًّا. والصورة تتسع لصفحة واحدة (${ar(RANGE_PNG_LINES)} سطرًا).`; }
+  updatePreview();
 }
 // The range offered for ayahs shared alone: the open ayah (from and to), or the whole surah from its window.
 const shareRange = { su: 0 };
@@ -3800,11 +3803,27 @@ $("#shr-from").addEventListener("change", () => { const f = +$("#shr-from").valu
   $("#shr-to").replaceChildren(...Array.from({ length: n - f + 1 }, (_, i) => { const o = document.createElement("option"); o.value = f + i; o.textContent = ar(f + i); o.selected = f + i === t; return o; })); setShareCount(1); });
 $("#shr-to").addEventListener("change", () => setShareCount(1));
 let shareDoc = null;
+/* A preview of the picture in the share window, painted as the picture itself will be (Ahmad); it is kept and handed
+   out as is when «صورة» is chosen, so what was seen is what is shared. */
+const preview = { doc: null, blob: null, url: "", n: 0 };
+async function updatePreview() {
+  const box = $("#shr-preview"), d = shareDoc, me = ++preview.n;
+  if (preview.url) { URL.revokeObjectURL(preview.url); preview.url = ""; }
+  preview.doc = null; preview.blob = null; box.hidden = true;
+  if (!d || (d.range && d.range.lines > RANGE_PNG_LINES)) return;
+  try {
+    const r = await paintDoc(d, 0); if (me !== preview.n || d !== shareDoc) return;
+    if (r.lines > PNG_MAX) return;
+    const blob = await new Promise((res) => r.canvases[0].toBlob(res, "image/png")); if (me !== preview.n || d !== shareDoc || !blob) return;
+    preview.doc = d; preview.blob = blob; preview.url = URL.createObjectURL(blob);
+    box.querySelector("img").src = preview.url; box.hidden = false;
+  } catch (e) {}
+}
 const PNG_MAX = 60;   // lines of text beyond which a single picture is too tall to read on a phone
 function openShare(d, offerBare) {   // offerBare: the ayah of the open window may also be shared alone
   const bareOk = offerBare && canBare();
   if (!d && !bareOk) return toast("لا يوجد محتوى للمشاركة هنا.");
-  shareWith = d; shareBare = !d; shareCount = 1;
+  shareWith = d; shareBare = !d; shareCount = 1; shareDoc = null; updatePreview();
   $("#shr-kind-row").hidden = !(bareOk && d); $("#shr-range-row").hidden = true;
   if (bareOk) fillRange();
   show(shareBox, true);
@@ -3813,6 +3832,7 @@ function openShare(d, offerBare) {   // offerBare: the ayah of the open window m
   $("#shr-count-row").hidden = !(canMulti() && !KINDS.some((x) => d.name === "iqra-mark-" + x[0]));
   document.querySelectorAll("#shr-count button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === "1"));
   document.querySelectorAll("#shr-kind button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === "with"));
+  updatePreview();
 }
 $("#shr-kind").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; shareBare = b.dataset.v === "bare"; setShareCount(1); });
 $("#shr-count").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) setShareCount(+b.dataset.v); });
@@ -3830,6 +3850,7 @@ async function shareAs(kind) {
     }
     if (kind === "png") {
       if (d.range && d.range.lines > RANGE_PNG_LINES) { $("#shr-png").disabled = true; msg.textContent = `الصورة تتسع لصفحة واحدة من المصحف (${ar(RANGE_PNG_LINES)} سطرًا)، والآيات المختارة ${ar(d.range.lines)} سطرًا. اختر PDF أو النص، أو قلّل المدى.`; return; }
+      if (preview.doc === d && preview.blob) return done(await deliver(preview.blob, d.name + ".png", "image/png"), "الصورة");   // the picture previewed
       const r = await paintDoc(d, 0);
       if (r.lines > PNG_MAX) { $("#shr-png").disabled = true; msg.textContent = `المحتوى طويل (${ar(r.lines)} سطرًا) ولا يصلح بطاقة واحدة. اختر PDF أو الملف النصي.`; return; }
       const blob = await new Promise((res) => r.canvases[0].toBlob(res, "image/png"));
