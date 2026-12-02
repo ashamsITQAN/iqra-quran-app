@@ -29,6 +29,9 @@ jobs:
           pipx install itqan-cli
           itqan install
           python3 scripts/fanar.py fanar-assets public
+      # «المفصل في تجويد كلام الله المنزل», prepared by Ahmad Shams, kept in this repository as a CSV export.
+      - name: Al-Mufassal tajweed
+        run: python3 scripts/mufassal.py public
       - name: Similar phrases (QUL mutashabihat export)
         run: |
           curl -fsSL --retry 3 "https://s3.us-east-1.wasabisys.com/static-cdn.tarteel.ai/qul-exports/mutashabihat/1722613172-vnm9h-mutashabihat.zip" -o /tmp/mutashabihat.zip \
