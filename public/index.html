@@ -3317,10 +3317,18 @@ function sortedNotes() {
   const ord = (k) => { const v = notes[k], a = k.split(":"); return [v.surah || 0, a[0] === "surah" ? 0 : +(a[2] || 0), a[0] === "page" ? v.page : 0, +(a[3] || 0)]; };
   return Object.keys(notes).sort((x, y) => { const a = ord(x), b = ord(y); for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; });
 }
+/* A shared card or a print is always light: the ayah is set in the page's ink, and the words marked in it keep the colour
+   they have in the mushaf (in the light theme): a word the readings differ on, a rare word, a recurring phrase, and the
+   word the window is about. (The card's title names that word too, so the mark does not rest on colour alone.) */
+const MARK_INK = [["qr", "#7a35b5"], ["gh", "#b0362b"], ["mt", "#0b5cad"], ["sel", "#0d6858"]];
+function inkAyah(c) {
+  c.querySelectorAll("path").forEach((n) => n.setAttribute("fill", n.dataset.kind === "ayah_mark_ornament" ? "#a67c2e" : "#1b2421"));
+  c.querySelectorAll("g.word").forEach((w) => { const m = MARK_INK.find(([k]) => w.classList.contains(k)); if (m) w.querySelectorAll("path").forEach((n) => n.setAttribute("fill", m[1])); });
+}
 function svgImage(svg, f) {
   const r = svg.getBoundingClientRect(), c = svg.cloneNode(true);
   c.querySelectorAll(".hit,.tpbar,.banner,.mtu,.qru").forEach((n) => n.remove());
-  c.querySelectorAll("path").forEach((n) => n.setAttribute("fill", n.dataset.kind === "ayah_mark_ornament" ? "#a67c2e" : "#1b2421"));
+  inkAyah(c);
   c.removeAttribute("style"); c.setAttribute("width", r.width * f); c.setAttribute("height", r.height * f);
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res({ im, w: r.width * f, h: r.height * f }); im.onerror = rej; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(c)); });
 }
@@ -3474,8 +3482,8 @@ function printDoc(d) {
       svgs.forEach((sv) => {
         const c = sv.cloneNode(true), r = sv.getBoundingClientRect();
         c.querySelectorAll(".hit,.tpbar,.banner,.mtu,.qru").forEach((n) => n.remove());
+        inkAyah(c);
         c.querySelectorAll("[class]").forEach((n) => n.removeAttribute("class"));
-        c.querySelectorAll("path").forEach((n) => n.setAttribute("fill", n.dataset.kind === "ayah_mark_ornament" ? "#a67c2e" : "#1b2421"));
         c.removeAttribute("style"); c.removeAttribute("height"); c.removeAttribute("class"); c.setAttribute("width", Math.min(100, (r.width / full) * 100).toFixed(2) + "%");
         q.append(c);
       });
@@ -3944,7 +3952,7 @@ function folHint() {
   el.classList.add("hint"); setTimeout(() => el.classList.remove("hint"), 1800);
 }
 setInterval(() => { if (FOL.on && mic && FOL.pos != null && !FOL.away && mic.loudAt && performance.now() - mic.loudAt >= 6000) folHint(); }, 500);   // (six seconds: time to think before the next word is shown, Ahmad)
-if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), folHint: () => folHint(), drive: (t) => { gToken = t; gExp = Date.now() + 3e6; }, recPut: (id, b) => recPut(id, b), recKeys: () => recKeys(), act: () => rawAct, sync: () => syncNow(true), paintDoc: (d, h) => paintDoc(d, h), track: (r, s) => loadTrack(r, s), audio: () => audio };   // for the automated tests only
+if (navigator.webdriver) window.__iqra = { FOL, folHeard: (d) => folHeard(d), folHint: () => folHint(), drive: (t) => { gToken = t; gExp = Date.now() + 3e6; }, recPut: (id, b) => recPut(id, b), recKeys: () => recKeys(), act: () => rawAct, sync: () => syncNow(true), paintDoc: (d, h) => paintDoc(d, h), open: (c, lv) => open(c, lv), shown: () => docShown(), track: (r, s) => loadTrack(r, s), audio: () => audio };   // for the automated tests only
 const folName = (g) => `${surahName(FOL.rows[g][0])}، الآية ${ar(FOL.rows[g][1])}`;
 function folAway(hit) {   // null: back on track; undefined: off the place, the other place not known yet; else the other place
   const bar = $("#ts-bar"), jump = $("#ts-jump");
