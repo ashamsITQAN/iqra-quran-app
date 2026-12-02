@@ -287,7 +287,7 @@ body[data-tpi="3"]{--tpo:52%}
 #printdoc .src{font:500 11.5pt "IBM Plex Sans Arabic","Amiri",sans-serif;color:#0f6e56;margin:0 0 10pt}
 #printdoc .q{break-inside:avoid;border:1pt solid #d9ddd6;border-inline-start:3pt solid #a67c2e;border-radius:8pt;background:#faf9f3;padding:9pt 12pt 3pt;margin:0 0 9pt;text-align:center}
 #printdoc .q svg{display:block;margin:0 auto 6pt;height:auto}
-#printdoc .q.oneline{display:flex;flex-direction:row;justify-content:center;gap:2%}#printdoc .q.oneline svg{margin:0 0 6pt}
+#printdoc .q.oneline{display:flex;flex-direction:row;justify-content:center;gap:1.6%}#printdoc .q.oneline svg{margin:0 0 6pt}
 #printdoc p{margin:0 0 4pt;text-align:justify;orphans:2;widows:2}
 #printdoc p.ltr{direction:ltr;text-align:left}
 #printdoc .body{border-inline-start:1.5pt solid #a67c2e;padding-inline-start:10pt;margin:0 0 10pt}
@@ -576,7 +576,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #touch-hint{margin:-2px 0 4px}
 .ayah-block{background:var(--paper);border:1px solid var(--line);border-inline-start:3px solid var(--mark);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;align-items:center;flex:none;width:100%;max-width:500px;margin-inline:auto;max-height:46vh;overflow-x:hidden;overflow-y:auto}
 .ayah-block svg{flex:none}
-.ayah-block.oneline{flex-direction:row;justify-content:center;flex-wrap:nowrap;gap:2%}   /* a short ayah whose pieces fit on one line, side by side (the first, on the right) */
+.ayah-block.oneline{flex-direction:row;justify-content:center;flex-wrap:nowrap;gap:1.6%}   /* a short ayah whose pieces fit on one line, side by side (the first, on the right) */
 .ayah-block svg{display:block;height:auto;max-width:100%}
 .ayah-block svg path{fill:var(--ink)}
 .ayah-block g.word.gh path{fill:var(--gharib)}
@@ -2087,14 +2087,23 @@ function ayahBlock(key, activeWord, root) {
     row.fs.forEach(grow);
     const mk = i === rows.length - 1 ? svg.querySelector(`g.ayah-mark[data-ayah-key="${key}"]`) : null;
     if (mk) grow(mk);
-    const lr = row.ln && row.ln.matches && row.ln.matches("g.line") ? row.ln.getBoundingClientRect() : null;
-    return { svg, sr, cr, L, T, R, B, mk, lT: lr && lr.height ? lr.top : T, lB: lr && lr.height ? lr.bottom : B, w: ((R - L) / cr.width) * 100 };
+    // for one line: the ink alone across (not the touch areas, which reach halfway to the next word), and the line's
+    // channel up and down (the touch areas share it on every line, so the pieces keep one baseline)
+    let iL = Infinity, iR = -Infinity, hT = Infinity, hB = -Infinity;
+    [...row.fs, ...(mk ? [mk] : [])].forEach((f) => f.querySelectorAll("path").forEach((n) => { const m = n.getBoundingClientRect(); if (m.width) { iL = Math.min(iL, m.left); iR = Math.max(iR, m.right); } }));
+    row.fs.forEach((f) => f.querySelectorAll(".hit").forEach((n) => { const m = n.getBoundingClientRect(); if (m.height) { hT = Math.min(hT, m.top); hB = Math.max(hB, m.bottom); } }));
+    if (!isFinite(iL)) { iL = L; iR = R; }
+    if (!isFinite(hT)) { hT = T; hB = B; }
+    return { svg, sr, cr, L, T, R, B, mk, iL, iR, hT: Math.min(hT, T), hB: Math.max(hB, B), w: ((iR - iL) / cr.width) * 100 };
   });
-  const oneLine = rows.length > 1 && geo.every(Boolean) && geo.reduce((n, g) => n + g.w, 0) + 2 * (rows.length - 1) <= 92;
+  const oneLine = rows.length > 1 && geo.every(Boolean) && geo.reduce((n, g) => n + g.w, 0) + 1.6 * (rows.length - 1) <= 92;
   if (oneLine) box.classList.add("oneline");
   rows.forEach((row, i) => {
     if (!geo[i]) return;
-    const { svg, sr, cr, L, R, mk } = geo[i], T = oneLine ? geo[i].lT : geo[i].T, B = oneLine ? geo[i].lB : geo[i].B;
+    const { svg, sr, cr, mk } = geo[i], L = oneLine ? geo[i].iL : geo[i].L, R = oneLine ? geo[i].iR : geo[i].R;
+    // one channel for every piece: the tallest reach above and below the middle of its line, the same on each
+    const up = oneLine ? Math.max(...geo.map((g) => (g.hT + g.hB) / 2 - g.hT)) : 0, dn = oneLine ? Math.max(...geo.map((g) => g.hB - (g.hT + g.hB) / 2)) : 0;
+    const mid = (geo[i].hT + geo[i].hB) / 2, T = oneLine ? mid - up : geo[i].T, B = oneLine ? mid + dn : geo[i].B;
     const k = svg.viewBox.baseVal.width / sr.width;
     const out = svg.cloneNode(false), pageG = svg.firstElementChild.cloneNode(false);
     row.fs.forEach((f) => { const wrap = f.parentNode.cloneNode(false); wrap.append(strip(f.cloneNode(true))); pageG.append(wrap); });
@@ -3436,7 +3445,7 @@ async function paintDoc(d, pageH) {
     const block = sec.block, svgs = block ? [...block.querySelectorAll("svg")] : [], f = block ? (inner - 80) / Math.max(1, block.clientWidth - 28) : 1, imgs = [];
     for (const sv of svgs) imgs.push(await svgImage(sv, f, shareMark(d)));
     if (imgs.length) {
-      const row = block.classList.contains("oneline"), gap = row ? Math.round((inner - 80) * 0.02) : 0;
+      const row = block.classList.contains("oneline"), gap = row ? Math.round((inner - 80) * 0.016) : 0;
       const qH = row ? Math.max(...imgs.map((x) => x.h)) + 18 + 42 : imgs.reduce((n, x) => n + x.h + 18, 0) + 42;
       items.push({ h: qH + 34, draw: (g, y) => {
         g.fillStyle = "#faf9f3"; g.strokeStyle = "#d9ddd6"; g.lineWidth = 2; g.beginPath(); g.roundRect(P, y + 6, inner, qH, 20); g.fill(); g.stroke();
