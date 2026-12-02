@@ -287,6 +287,7 @@ body[data-tpi="3"]{--tpo:52%}
 #printdoc .src{font:500 11.5pt "IBM Plex Sans Arabic","Amiri",sans-serif;color:#0f6e56;margin:0 0 10pt}
 #printdoc .q{break-inside:avoid;border:1pt solid #d9ddd6;border-inline-start:3pt solid #a67c2e;border-radius:8pt;background:#faf9f3;padding:9pt 12pt 3pt;margin:0 0 9pt;text-align:center}
 #printdoc .q svg{display:block;margin:0 auto 6pt;height:auto}
+#printdoc .mushaf{text-align:center}#printdoc .mushaf svg{display:block;margin:0 auto 1.5pt;height:auto}#printdoc .mushaf .hdr{border:1.5pt solid #a67c2e;border-radius:8pt;background:#f7f1e1;padding:5pt 0;margin:0 0 4pt}#printdoc .mushaf .hdr svg{margin:0 auto}#printdoc .mushaf .cap{color:#6b7773;font-size:10pt;margin:0 0 8pt}
 #printdoc .q.oneline{display:flex;flex-direction:row;justify-content:center;gap:1.6%}#printdoc .q.oneline svg{margin:0 0 6pt}
 #printdoc p{margin:0 0 4pt;text-align:justify;orphans:2;widows:2}
 #printdoc p.ltr{direction:ltr;text-align:left}
@@ -321,6 +322,7 @@ body[data-tpi="3"]{--tpo:52%}
 .hz select:disabled,.hz input:disabled{opacity:.45}
 #hz-est{flex:1;align-self:center}
 #share{z-index:6;width:min(460px,calc(100% - 24px))}
+.rng{display:flex;gap:10px;flex-wrap:wrap}.rng label{display:flex;align-items:center;gap:6px;font-size:14px}.rng select{font:inherit;font-size:15px;padding:6px 8px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .shr-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .shr-opts .btn{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:start;padding:10px 12px}
 .shr-opts .btn strong{font-size:14px;font-weight:600}.shr-opts .btn small{font-size:12px;color:var(--muted);white-space:normal}
@@ -1071,6 +1073,8 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <button class="sh-close" id="shr-close" type="button" aria-label="إغلاق">×</button>
   </div>
   <div class="sh-body">
+    <div class="opt" id="shr-kind-row" hidden><h3>ما الذي تشاركه؟</h3><div class="seg" id="shr-kind" role="group" aria-label="ما الذي تشاركه"><button type="button" data-v="with" aria-pressed="true">الآية مع المحتوى</button><button type="button" data-v="bare" aria-pressed="false">الآية فقط</button></div></div>
+    <div class="opt" id="shr-range-row" hidden><h3>الآيات</h3><div class="rng"><label>من الآية <select id="shr-from"></select></label><label>إلى الآية <select id="shr-to"></select></label></div></div>
     <div class="opt" id="shr-count-row" hidden><h3>عدد الآيات المتتالية</h3><div class="seg" id="shr-count" role="group" aria-label="عدد الآيات المتتالية"><button type="button" data-v="1">١</button><button type="button" data-v="2">٢</button><button type="button" data-v="3">٣</button><button type="button" data-v="4">٤</button><button type="button" data-v="5">٥</button></div></div>
     <div class="shr-opts">
       <button type="button" class="btn" id="shr-png"><strong>صورة PNG</strong><small>بطاقة مصمّمة، تناسب واتساب وفيسبوك</small></button>
@@ -1968,7 +1972,7 @@ async function paintSheet() {
   $("#nav-prev").textContent = tight ? "السابقة" : LEVELS[level] + " السابقة"; $("#nav-next").textContent = tight ? "التالية" : LEVELS[level] + " التالية";
   $("#nav-prev").setAttribute("aria-label", LEVELS[level] + " السابقة"); $("#nav-next").setAttribute("aria-label", LEVELS[level] + " التالية");
   if (!list.length) {
-    tabs.replaceChildren(); tabs.hidden = true; subs.hidden = true; shown = null; $("#sh-report").hidden = true; $("#sh-share").hidden = true;
+    tabs.replaceChildren(); tabs.hidden = true; subs.hidden = true; shown = null; $("#sh-report").hidden = true; $("#sh-share").hidden = !canBare();
     body.replaceChildren(...(quote ? [quote] : []), para("لا توجد مشروعات معروضة لهذا المستوى. يمكنك إظهارها من الإعدادات."));
     return;
   }
@@ -1997,7 +2001,7 @@ async function paintSheet() {
   } else subs.replaceChildren(...(group.items.length < 2 ? [] : group.items.map((p) => mk(subName(p), p === active, "tab", () => choose(p.id)))));
   const on = tabs.querySelector('[aria-selected="true"]');
   if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
-  shown = active; $("#sh-report").hidden = !(active.asset || active.player); $("#sh-share").hidden = !!active.player || (active.notes && !notes[level + ":" + key]);
+  shown = active; $("#sh-report").hidden = !(active.asset || active.player); $("#sh-share").hidden = (!!active.player || (active.notes && !notes[level + ":" + key])) && !canBare();
   const el = active.level === "word" && level === "ayah" ? await wordsCard(active, quote) : await card(active, key);
   if (paintSheet.token !== token) return;
   el.classList.add("solo");
@@ -3387,9 +3391,16 @@ function docShown() {   // the content the window is showing now
 const plainMarks = (t) => String(t || "").replace(/\u0001([^\u0002]*)\u0002/g, "[$1]").replace(/\u0003\(?([^\u0004)]*)\)?\u0004/g, "($1)");
 async function docText(d) {
   d = { ...d, body: plainMarks(d.body), sections: d.sections && d.sections.map((x) => ({ ...x, body: plainMarks(x.body), rabt: plainMarks(x.rabt) })) };
+  if (d.range) {
+    const out = [`[${d.title}]`, ""], rows = await getJSON("data/search.json"), pageOf = {};
+    rows.forEach((r) => { if (r[0] === d.range.su) pageOf[r[1]] = r[2]; });
+    for (let a = d.range.from; a <= d.range.to; a++) { const t = await ayahPlain(pageOf[a], d.range.su + ":" + a); out.push((t ? `﴿${t}﴾ ` : "") + `(${a})`); }
+    return out.join("\n") + `\n— تطبيق مبين للقرآن الكريم`;
+  }
   if (d.sections) {
-    const out = [`[${d.title}]`, d.source, ""];
-    for (const sec of d.sections) { const t = await ayahPlain(sec.page, sec.key); out.push((t ? `﴿${t}﴾ ` : "") + `(${sec.key.split(":")[1]})`, sec.body, ...(sec.rabt ? ["◂ " + sec.rabt] : []), ""); }
+    const out = [`[${d.title}]`, ...(d.source ? [d.source] : []), ""];
+    for (const sec of d.sections) { const t = await ayahPlain(sec.page, sec.key); out.push((t ? `﴿${t}﴾ ` : "") + `(${sec.key.split(":")[1]})`, ...(sec.body ? [sec.body] : []), ...(sec.rabt ? ["◂ " + sec.rabt] : []), ...(d.bare ? [] : [""])); }
+    if (d.bare) out.push("");
     return out.join("\n") + `— ${[d.foot, "تطبيق مبين للقرآن الكريم"].filter(Boolean).join(" · ")}`;
   }
   const t = d.ayah ? await ayahPlain(d.page, d.ayah) : ""; return (t ? `﴿${t}﴾\n` : "") + `[${d.title}]` + (d.source ? `\n${d.source}` : "") + `\n\n${d.body}\n\n— ${[d.foot, "تطبيق مبين للقرآن الكريم"].filter(Boolean).join(" · ")}`; }
@@ -3437,11 +3448,21 @@ async function paintDoc(d, pageH) {
     }); x += (ln.ltr ? 1 : -1) * (SP + extra); });
     g.direction = "rtl"; g.textAlign = "right";
   };
-  const items = [{ h: 64, draw: (g, y) => { g.fillStyle = "#1b2421"; g.font = "600 40px " + UI; g.fillText(d.title, W - P, y + 44); } }];
+  const items = d.range ? [] : [{ h: 64, draw: (g, y) => { g.fillStyle = "#1b2421"; g.font = "600 40px " + UI; g.fillText(d.title, W - P, y + 44); } }];
+  if (d.range) {   // the surah's header in a gold frame, the range under it, then the printed lines, each centred
+    const block = d.range.block, f = (inner - 80) / Math.max(1, block.clientWidth - 28);
+    for (const sv of block.querySelectorAll("svg")) {
+      const x = await svgImage(sv, f, ""), kind = sv.dataset.kind;
+      if (kind === "hdr") {
+        items.push({ h: x.h + 40, draw: (g, y) => { g.fillStyle = "#f7f1e1"; g.strokeStyle = "#a67c2e"; g.lineWidth = 2.5; g.beginPath(); g.roundRect(P + 20, y + 6, inner - 40, x.h + 24, 16); g.fill(); g.stroke(); g.drawImage(x.im, (W - x.w) / 2, y + 18, x.w, x.h); } });
+        items.push({ h: 46, draw: (g, y) => { g.save(); g.fillStyle = "#6b7773"; g.font = "24px " + UI; g.textAlign = "center"; g.fillText(d.range.caption, W / 2, y + 30); g.restore(); } });
+      } else items.push({ h: x.h + (kind === "basm" ? 14 : 6), draw: (g, y) => g.drawImage(x.im, (W - x.w) / 2, y, x.w, x.h) });
+    }
+  }
   if (d.source) items.push({ h: 52, draw: (g, y) => { g.fillStyle = "#0f6e56"; g.font = "500 28px " + UI; g.fillText(d.source, W - P, y + 34); } });
-  let count = 0;
+  let count = d.range ? d.range.lines : 0;
   // One section per ayah: the ayah as printed, its text, then the link to what follows (set apart on a tinted band).
-  for (const sec of d.sections || [{ block: $("#sh-body .ayah-block"), body: d.body }]) {
+  for (const sec of d.range ? [] : d.sections || [{ block: $("#sh-body .ayah-block"), body: d.body }]) {
     const block = sec.block, svgs = block ? [...block.querySelectorAll("svg")] : [], f = block ? (inner - 80) / Math.max(1, block.clientWidth - 28) : 1, imgs = [];
     for (const sv of svgs) imgs.push(await svgImage(sv, f, shareMark(d)));
     if (imgs.length) {
@@ -3456,7 +3477,7 @@ async function paintDoc(d, pageH) {
         } else { let yy = y + 32; imgs.forEach((x) => { g.drawImage(x.im, (W - x.w) / 2, yy, x.w, x.h); yy += x.h + 18; }); }
       } });
     }
-    const lines = wrap(sec.body); count += lines.length;
+    const lines = sec.body ? wrap(sec.body) : []; count += lines.length;
     lines.forEach((l) => { const h = l.words.length ? LH : LH / 2; items.push({ h, draw: (g, y) => { g.fillStyle = "#a67c2e"; g.fillRect(W - P - 8, y, 4, h); drawLine(g, l, y, "#1b2421"); } }); });
     if (sec.rabt) {
       const rl = wrap(sec.rabt); count += rl.length + 1;
@@ -3513,8 +3534,19 @@ function printDoc(d) {
     if (!/[؀-ۿ]/.test(line)) el.classList.add("ltr");
     box.append(el);
   };
-  cell.append(mk("h1", "", d.title)); if (d.source) cell.append(mk("p", "src", d.source));
-  for (const sec of d.sections || [{ block: $("#sh-body .ayah-block"), body: d.body }]) {
+  if (!d.range) { cell.append(mk("h1", "", d.title)); if (d.source) cell.append(mk("p", "src", d.source)); }
+  if (d.range) {   // the surah's header, the range, then the printed lines, each centred
+    const block = d.range.block, full = Math.max(1, block.clientWidth - 28), q = mk("div", "mushaf");
+    [...block.querySelectorAll("svg")].forEach((sv) => {
+      const c = sv.cloneNode(true), r = sv.getBoundingClientRect(), kind = sv.dataset.kind;
+      c.querySelectorAll(".hit,.tpbar,.banner,.mtu,.qru").forEach((n) => n.remove());
+      inkAyah(c, ""); c.querySelectorAll("[class]").forEach((n) => n.removeAttribute("class"));
+      c.removeAttribute("style"); c.removeAttribute("height"); c.removeAttribute("class"); c.removeAttribute("data-kind"); c.setAttribute("width", Math.min(100, (r.width / full) * 100).toFixed(2) + "%");
+      if (kind === "hdr") { const h = mk("div", "hdr"); h.append(c); q.append(h, mk("p", "cap", d.range.caption)); } else q.append(c);
+    });
+    cell.append(q);
+  }
+  for (const sec of d.range ? [] : d.sections || [{ block: $("#sh-body .ayah-block"), body: d.body }]) {
     const block = sec.block, svgs = block ? [...block.querySelectorAll("svg")] : [];
     if (svgs.length) {
       const q = mk("div", block.classList.contains("oneline") ? "q oneline" : "q"), full = Math.max(1, block.clientWidth - 28);
@@ -3644,7 +3676,74 @@ async function rootOfPage(n) {   // the page as shown, or an unseen copy of it l
   const box = document.createElement("div"), doc = new DOMParser().parseFromString(await getSVG(n), "image/svg+xml"), svg = document.importNode(doc.documentElement, true);
   svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.cssText = "display:block;width:100%;height:100%";
   box.style.cssText = "width:420px;height:" + 420 / RATIO + "px"; box.append(svg); stageBox.append(box);
+  try { decorate(svg); } catch (e) {}   // its touch areas give every line the same channel (rangeBlock)
   return box;
+}
+/* Ayahs from..to of a surah as the mushaf prints them (Ahmad): the surah's header, the basmala when the range opens the
+   surah, then the printed lines in order, a strip each. A line the range fills is shown as printed; a line it fills in
+   part (the first or the last) is shown centred. Every strip has the same height about its line's middle (the touch
+   areas share one channel on every line), so the lines keep one rhythm and one baseline. */
+async function rangeBlock(su, from, to) {
+  const rows = await getJSON("data/search.json"), pageOf = {};
+  rows.forEach((r) => { if (r[0] === su) pageOf[r[1]] = r[2]; });
+  const want = new Set(), pages = [];
+  for (let a = from; a <= to; a++) { want.add(su + ":" + a); if (pageOf[a] && !pages.includes(pageOf[a])) pages.push(pageOf[a]); }
+  const scopeOf = async (pg) => { const root = await rootOfPage(pg); return root.querySelector(`[data-page="${pg}"]`) || root; };
+  const strips = [];
+  const head = await scopeOf(pageOf[1]), nm = head.querySelector(`g.surah-name[data-sid="${su}"]`);
+  if (nm && nm.closest("g.line")) strips.push({ kind: "hdr", line: nm.closest("g.line"), items: [nm.closest("g.line")] });
+  const bs = from === 1 && su !== 1 && su !== 9 ? head.querySelector(`g.basmalah[data-sid="${su}"]`) : null;
+  if (bs && bs.closest("g.line")) strips.push({ kind: "basm", line: bs.closest("g.line"), items: [bs.closest("g.line")] });
+  for (const pg of pages) {
+    const scope = await scopeOf(pg), lastLine = {};
+    [...scope.querySelectorAll("g.ayah-fragment")].forEach((f) => { if (want.has(f.dataset.ayahKey)) lastLine[f.dataset.ayahKey] = f.closest("g.line"); });
+    [...scope.querySelectorAll("g.line")].sort((a, b) => a.dataset.line - b.dataset.line).forEach((line) => {
+      const frags = [...line.querySelectorAll("g.ayah-fragment")].filter((f) => want.has(f.dataset.ayahKey));
+      if (!frags.length) return;
+      const keys = [...new Set(frags.map((f) => f.dataset.ayahKey))];
+      const marks = keys.filter((k) => lastLine[k] === line).map((k) => scope.querySelector(`g.ayah-mark[data-ayah-key="${k}"]`)).filter(Boolean);
+      const full = [...line.querySelectorAll("g.word")].every((w) => { const f = w.closest("g.ayah-fragment"); return f && want.has(f.dataset.ayahKey); });
+      strips.push({ kind: full ? "full" : "part", line, items: [...frags, ...marks] });
+    });
+  }
+  // geometry: ink across; up and down, the line's channel (the same for every line)
+  const geo = strips.map((st) => {
+    const svg = st.line.ownerSVGElement, sr = svg.getBoundingClientRect(), cr = svg.querySelector("#content").getBoundingClientRect();
+    let L = Infinity, R = -Infinity, T = Infinity, B = -Infinity, hT = Infinity, hB = -Infinity;
+    st.items.forEach((it) => it.querySelectorAll("path").forEach((n) => { const m = n.getBoundingClientRect(); if (m.width) { L = Math.min(L, m.left); R = Math.max(R, m.right); T = Math.min(T, m.top); B = Math.max(B, m.bottom); } }));
+    st.line.querySelectorAll("g.word > .hit").forEach((n) => { const m = n.getBoundingClientRect(); if (m.height) { hT = Math.min(hT, m.top); hB = Math.max(hB, m.bottom); } });
+    if (!isFinite(hT)) { hT = T; hB = B; }
+    return { svg, sr, cr, L, R, T, B, mid: (hT + hB) / 2, up: (hT + hB) / 2 - Math.min(hT, T), dn: Math.max(hB, B) - (hT + hB) / 2 };
+  });
+  const lineGeo = geo.filter((g, i) => strips[i].kind === "full" || strips[i].kind === "part");
+  const up = Math.max(0, ...lineGeo.map((g) => g.up)), dn = Math.max(0, ...lineGeo.map((g) => g.dn));
+  const box = document.createElement("div"); box.className = "ayah-block mushaf";
+  strips.forEach((st, i) => {
+    const g = geo[i]; if (!g.sr.width || !g.cr.width || !isFinite(g.L)) return;
+    const k = g.svg.viewBox.baseVal.width / g.sr.width, isLine = st.kind === "full" || st.kind === "part";
+    const T = isLine ? g.mid - up : g.T - 2, B = isLine ? g.mid + dn : g.B + 2;
+    const out = g.svg.cloneNode(false), pageG = g.svg.firstElementChild.cloneNode(false);
+    st.items.forEach((it) => {
+      if (it.matches("g.line") || it.matches("g.ayah-mark")) { pageG.append(it.cloneNode(true)); return; }
+      const wrap = it.parentNode.cloneNode(false); wrap.append(it.cloneNode(true)); pageG.append(wrap);
+    });
+    pageG.querySelectorAll(".sel,.found,.prs,.noted,.notedw").forEach((x) => x.classList.remove("sel", "found", "prs", "noted", "notedw"));
+    out.append(pageG);
+    out.removeAttribute("style"); out.removeAttribute("role"); out.removeAttribute("aria-label"); out.setAttribute("aria-hidden", "true");
+    out.setAttribute("viewBox", `${(g.L - g.sr.left) * k - 1} ${(T - g.sr.top) * k - 1} ${(g.R - g.L) * k + 2} ${(B - T) * k + 2}`);
+    out.style.width = Math.min(100, ((g.R - g.L) / g.cr.width) * 100) + "%";
+    out.dataset.kind = st.kind;
+    box.append(out);
+  });
+  return { box, lines: strips.filter((s) => s.kind === "full" || s.kind === "part").length, pages };
+}
+const RANGE_PNG_LINES = 15;   // a picture holds at most a page of the mushaf (Ahmad); a PDF, up to the whole surah
+async function docRange(su, from, to) {
+  stageBox.replaceChildren();
+  const r = await rangeBlock(su, from, to), holder = document.createElement("div"); holder.style.width = "500px"; holder.append(r.box); stageBox.append(holder);
+  const span = to > from ? `الآيات ${ar(from)}–${ar(to)}` : `الآية ${ar(from)}`, pg = r.pages.length > 1 ? `الصفحات ${ar(r.pages[0])}–${ar(r.pages[r.pages.length - 1])}` : `الصفحة ${ar(r.pages[0])}`;
+  return { name: `iqra-ayat-${su}-${from}-${to}`, title: `${surahName(su)} · ${span}`, source: "", foot: "", bare: true,
+    range: { block: r.box, lines: r.lines, su, from, to, caption: `${span} · ${pg}` } };
 }
 function plainEntry(entry) {   // the text of an entry with its footnotes numbered and listed beneath
   const notesOut = []; let n = 0;
@@ -3652,8 +3751,8 @@ function plainEntry(entry) {   // the text of an entry with its footnotes number
   const extra = entry["الهامش"] ? String(entry["الهامش"]).split(/\n+/).filter(Boolean) : [];
   return { body: [body, ...notesOut, ...extra].join("\n"), rabt: showRabt && entry["الربط"] ? String(entry["الربط"]).trim() : "" };
 }
-async function docMulti(n) {
-  const p = shown, [su, first] = ctx.ayah.split(":").map(Number), last = Math.min(first + n - 1, meta.surahs[su].ayahs), sections = [];
+async function docMulti(n, bare) {   // bare: the ayahs alone, with no content (Ahmad)
+  const p = bare ? null : shown, [su, first] = ctx.ayah.split(":").map(Number), last = Math.min(first + n - 1, meta.surahs[su].ayahs), sections = [];
   stageBox.replaceChildren();
   let page = ctx.page;
   for (let a = first; a <= last; a++) {
@@ -3662,33 +3761,60 @@ async function docMulti(n) {
     for (const pg of [page, page + 1]) { if (pg > meta.last) break; try { if ((await getJSON(`content/ayah-text/${pad(pg)}.json`))[key]) { onPage = pg; break; } } catch (e) {} }
     if (!onPage) break;
     page = onPage;
-    let entry = null; try { entry = (await getJSON(p.file.replace("{page}", pad(page))))[key]; } catch (e) {}
+    let entry = null; if (p) try { entry = (await getJSON(p.file.replace("{page}", pad(page))))[key]; } catch (e) {}
     const holder = document.createElement("div"), ink = ayahBlock(key, null, await rootOfPage(page));
     if (ink) { holder.append(ink); stageBox.append(holder); }
-    sections.push({ key, page, block: ink, ...(entry ? plainEntry(entry) : { body: "لا يوجد محتوى لهذه الآية.", rabt: "" }) });
+    sections.push({ key, page, block: ink, ...(bare ? { body: "", rabt: "" } : entry ? plainEntry(entry) : { body: "لا يوجد محتوى لهذه الآية.", rabt: "" }) });
   }
   const to = +sections[sections.length - 1].key.split(":")[1], credit = ($("#sh-body .proj p.note") || {}).innerText || "";
-  return { name: `iqra-${p.id}-${su}-${first}-${to}`, title: `${surahName(su)} · ` + (to > first ? `الآيات ${ar(first)}–${ar(to)}` : `الآية ${ar(first)}`), source: p.name, sections, foot: /^المصدر:/.test(credit) ? credit : "" };
+  return { name: `iqra-${bare ? "ayah" : p.id}-${su}-${first}-${to}`, title: `${surahName(su)} · ` + (to > first ? `الآيات ${ar(first)}–${ar(to)}` : `الآية ${ar(first)}`), source: bare ? "" : p.name, sections, foot: !bare && /^المصدر:/.test(credit) ? credit : "", bare: !!bare };
 }
 const canMulti = () => !!(ctx && shown && level === "ayah" && shown.level === "ayah" && shown.file && shown.file.includes("{page}") && !shown.notes);
-let shareCount = 1;
+const canBare = () => !!(ctx && ((ctx.ayah && (level === "ayah" || level === "word")) || (level === "surah" && ctx.surah)));   // ayahs can be shared alone, as printed
+let shareCount = 1, shareBare = false, shareWith = null;
 async function setShareCount(n) {
   shareCount = n;
   document.querySelectorAll("#shr-count button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.v === n));
+  document.querySelectorAll("#shr-kind button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.v === "bare") === shareBare));
+  $("#shr-count-row").hidden = shareBare || !canMulti();
+  $("#shr-range-row").hidden = !shareBare;
   $("#shr-msg").textContent = "";
   $("#shr-png").disabled = false;
-  shareDoc = n > 1 ? await docMulti(n) : docShown(); $("#shr-video").hidden = !(shareDoc && shareDoc.voice);
+  const me = setShareCount.n = (setShareCount.n || 0) + 1;
+  if (shareBare) $("#shr-what").textContent = "جارٍ تجهيز الآيات…";
+  const d = shareBare ? await docRange(shareRange.su, +$("#shr-from").value, +$("#shr-to").value) : n > 1 ? await docMulti(n) : shareWith;
+  if (me !== setShareCount.n) return;   // a later choice is on its way
+  shareDoc = d; $("#shr-video").hidden = !(shareDoc && shareDoc.voice);
   $("#shr-what").textContent = [shareDoc.source, shareDoc.title].filter(Boolean).join(" · ");
+  if (d.range && d.range.lines > RANGE_PNG_LINES) { $("#shr-png").disabled = true; $("#shr-msg").textContent = `الآيات المختارة ${ar(d.range.lines)} سطرًا في المصحف: تُشارَك PDF أو نصًّا. والصورة تتسع لصفحة واحدة (${ar(RANGE_PNG_LINES)} سطرًا).`; }
 }
+// The range offered for ayahs shared alone: the open ayah (from and to), or the whole surah from its window.
+const shareRange = { su: 0 };
+function fillRange() {
+  const su = ctx.surah || +String(ctx.ayah).split(":")[0], n = meta.surahs[su].ayahs, a = ctx.ayah && level !== "surah" ? +ctx.ayah.split(":")[1] : 0;
+  shareRange.su = su;
+  const opts = (sel, lo, v) => { sel.replaceChildren(...Array.from({ length: n - lo + 1 }, (_, i) => { const o = document.createElement("option"); o.value = lo + i; o.textContent = ar(lo + i); o.selected = lo + i === v; return o; })); };
+  opts($("#shr-from"), 1, a || 1); opts($("#shr-to"), a || 1, a || n);
+}
+$("#shr-from").addEventListener("change", () => { const f = +$("#shr-from").value, t = Math.max(f, +$("#shr-to").value), n = meta.surahs[shareRange.su].ayahs;
+  $("#shr-to").replaceChildren(...Array.from({ length: n - f + 1 }, (_, i) => { const o = document.createElement("option"); o.value = f + i; o.textContent = ar(f + i); o.selected = f + i === t; return o; })); setShareCount(1); });
+$("#shr-to").addEventListener("change", () => setShareCount(1));
 let shareDoc = null;
 const PNG_MAX = 60;   // lines of text beyond which a single picture is too tall to read on a phone
-function openShare(d) {
-  if (!d) return toast("لا يوجد محتوى للمشاركة هنا.");
+function openShare(d, offerBare) {   // offerBare: the ayah of the open window may also be shared alone
+  const bareOk = offerBare && canBare();
+  if (!d && !bareOk) return toast("لا يوجد محتوى للمشاركة هنا.");
+  shareWith = d; shareBare = !d; shareCount = 1;
+  $("#shr-kind-row").hidden = !(bareOk && d); $("#shr-range-row").hidden = true;
+  if (bareOk) fillRange();
+  show(shareBox, true);
+  if (shareBare) return setShareCount(1);
   shareDoc = d; $("#shr-what").textContent = [d.source, d.title].filter(Boolean).join(" · "); $("#shr-msg").textContent = ""; $("#shr-png").disabled = false; $("#shr-video").hidden = !d.voice;
   $("#shr-count-row").hidden = !(canMulti() && !KINDS.some((x) => d.name === "iqra-mark-" + x[0]));
-  shareCount = 1; document.querySelectorAll("#shr-count button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === "1"));
-  show(shareBox, true);
+  document.querySelectorAll("#shr-count button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === "1"));
+  document.querySelectorAll("#shr-kind button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === "with"));
 }
+$("#shr-kind").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; shareBare = b.dataset.v === "bare"; setShareCount(1); });
 $("#shr-count").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) setShareCount(+b.dataset.v); });
 async function shareAs(kind) {
   const d = shareDoc, msg = $("#shr-msg"); if (!d) return;
@@ -3703,6 +3829,7 @@ async function shareAs(kind) {
       return done(await deliver(v.blob, d.name + "." + v.ext, v.blob.type), "الفيديو");
     }
     if (kind === "png") {
+      if (d.range && d.range.lines > RANGE_PNG_LINES) { $("#shr-png").disabled = true; msg.textContent = `الصورة تتسع لصفحة واحدة من المصحف (${ar(RANGE_PNG_LINES)} سطرًا)، والآيات المختارة ${ar(d.range.lines)} سطرًا. اختر PDF أو النص، أو قلّل المدى.`; return; }
       const r = await paintDoc(d, 0);
       if (r.lines > PNG_MAX) { $("#shr-png").disabled = true; msg.textContent = `المحتوى طويل (${ar(r.lines)} سطرًا) ولا يصلح بطاقة واحدة. اختر PDF أو الملف النصي.`; return; }
       const blob = await new Promise((res) => r.canvases[0].toBlob(res, "image/png"));
@@ -3714,7 +3841,7 @@ async function shareAs(kind) {
 }
 [["png", "png"], ["video", "video"], ["print", "print"], ["pdf", "pdf"], ["txt", "txt"], ["copy", "copy"]].forEach(([id, kind]) => $("#shr-" + id).addEventListener("click", () => shareAs(kind)));
 $("#shr-close").addEventListener("click", () => show(shareBox, false));
-$("#sh-share").addEventListener("click", () => openShare(docShown()));
+$("#sh-share").addEventListener("click", () => openShare(shown && shown.player ? null : docShown(), true));
 
 /* Recitation following (Quran Lab TajweedFormer SDK). The model runs in the reader's own browser, inside Quran Lab's frame:
    it hears the recitation and reports what it heard. This app only follows the reader's place with that output: it finds
@@ -4458,6 +4585,9 @@ if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || 
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 10, d: "٢ ديسمبر ٢٠٢٦", items: [
+    ["مشاركة الآيات وحدها", "في نافذة الآية أو السورة: «مشاركة» ثم «الآية فقط»، واختر من الآية كذا إلى الآية كذا. تخرج البطاقة بترويسة السورة وتحتها الآيات بسطور المصحف نفسها، والسطر الناقص في الوسط. الصورة تتسع لصفحة واحدة، وملف PDF للسورة كلها، والنص لأي مدى."],
+  ] },
   { n: 9, d: "٢ ديسمبر ٢٠٢٦", items: [
     ["اسم جديد: «مبين»", "صار اسم التطبيق «مبين – القرآن الكريم» بدل «اقرأ». لم يتغيّر شيء غير الاسم: رابطه كما هو، وعلاماتك وتعليقاتك وإعداداتك باقية."],
   ] },
