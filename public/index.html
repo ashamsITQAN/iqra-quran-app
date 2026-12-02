@@ -3397,15 +3397,15 @@ async function docText(d) {
     const out = [`[${d.title}]`, ""], rows = await getJSON("data/search.json"), pageOf = {};
     rows.forEach((r) => { if (r[0] === d.range.su) pageOf[r[1]] = r[2]; });
     for (let a = d.range.from; a <= d.range.to; a++) { const t = await ayahPlain(pageOf[a], d.range.su + ":" + a); out.push((t ? `﴿${t}﴾ ` : "") + `(${a})`); }
-    return out.join("\n") + `\n— تطبيق مبين للقرآن الكريم`;
+    return out.join("\n") + `\n— تطبيق مبين · mobin.app`;
   }
   if (d.sections) {
     const out = [`[${d.title}]`, ...(d.source ? [d.source] : []), ""];
     for (const sec of d.sections) { const t = await ayahPlain(sec.page, sec.key); out.push((t ? `﴿${t}﴾ ` : "") + `(${sec.key.split(":")[1]})`, ...(sec.body ? [sec.body] : []), ...(sec.rabt ? ["◂ " + sec.rabt] : []), ...(d.bare ? [] : [""])); }
     if (d.bare) out.push("");
-    return out.join("\n") + `— ${[d.foot, "تطبيق مبين للقرآن الكريم"].filter(Boolean).join(" · ")}`;
+    return out.join("\n") + `— ${[d.foot, "تطبيق مبين · mobin.app"].filter(Boolean).join(" · ")}`;
   }
-  const t = d.ayah ? await ayahPlain(d.page, d.ayah) : ""; return (t ? `﴿${t}﴾\n` : "") + `[${d.title}]` + (d.source ? `\n${d.source}` : "") + `\n\n${d.body}\n\n— ${[d.foot, "تطبيق مبين للقرآن الكريم"].filter(Boolean).join(" · ")}`; }
+  const t = d.ayah ? await ayahPlain(d.page, d.ayah) : ""; return (t ? `﴿${t}﴾\n` : "") + `[${d.title}]` + (d.source ? `\n${d.source}` : "") + `\n\n${d.body}\n\n— ${[d.foot, "تطبيق مبين · mobin.app"].filter(Boolean).join(" · ")}`; }
 // Lays the document out as a flow of items and paints it: one canvas of its own height (pageH = 0), or pages of a fixed height.
 async function paintDoc(d, pageH) {
   const W = 1080, P = 64, inner = W - 2 * P, LH = 68, FONT = '36px "Amiri","Noto Naskh Arabic",serif', UI = '"IBM Plex Sans Arabic","Amiri",sans-serif';
@@ -3497,7 +3497,7 @@ async function paintDoc(d, pageH) {
     probe.font = FONT; count += fl.length;
     fl.forEach((t, i) => items.push({ h: i ? 36 : 62, draw: (g, y) => { g.fillStyle = "#6b7773"; g.font = "24px " + UI; g.fillText(t, W - P, y + (i ? 26 : 52)); } }));
   }
-  items.push({ h: foot ? 60 : 84, draw: (g, y) => { g.save(); g.fillStyle = "#0f6b55"; g.font = "600 25px " + UI; g.textAlign = "center"; g.fillText("تطبيق مبين للقرآن الكريم", W / 2, y + (foot ? 44 : 62)); g.restore(); } });
+  items.push({ h: foot ? 60 : 84, draw: (g, y) => { g.save(); g.fillStyle = "#0f6b55"; g.font = "600 25px " + UI; g.textAlign = "center"; g.fillText("تطبيق مبين · mobin.app", W / 2, y + (foot ? 44 : 62)); g.restore(); } });
   const total = items.reduce((n, x) => n + x.h, 0), room = pageH ? pageH - 2 * P : total, pages = [[]];
   let used = 0;
   items.forEach((it) => { if (used + it.h > room && used) { pages.push([]); used = 0; } pages[pages.length - 1].push(it); used += it.h; });
@@ -3566,7 +3566,7 @@ function printDoc(d) {
     if (sec.rabt) { const r = mk("div", "rabt"); String(sec.rabt).split(/\n/).forEach((line) => para(r, line)); cell.append(r); }
   }
   if (d.foot) cell.append(mk("p", "end", d.foot));
-  cell.append(mk("p", "end app", "تطبيق مبين للقرآن الكريم"));
+  cell.append(mk("p", "end app", "تطبيق مبين · mobin.app"));
   // Margins come from a repeating table head and foot, so the page itself has none and the browser adds no address or date line.
   const gap = () => { const tr = mk("tr", "gap"); tr.append(mk("td")); return tr; };
   const head = mk("thead"), foot = mk("tfoot"), tb = mk("tbody"), row = mk("tr");
