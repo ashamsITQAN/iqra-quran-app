@@ -1743,7 +1743,7 @@ const pressEnd = () => { spread.querySelectorAll(".prs").forEach((n) => n.classL
 const pressMark = (target) => {   // shade what the press will open: the whole ayah, or the one word
   const w = target.closest("g.word"), mk = target.closest("g.ayah-mark"), bn = target.closest(".banner");
   if (bn) return bn.classList.add("prs");
-  const byWord = w && (touch !== "ayah" || (showQir && w.classList.contains("qr")));
+  const byWord = w && (touch !== "ayah" || (showQir && w.classList.contains("qr"))) && !(showGharib && w.classList.contains("gh")) && !(showMut && w.classList.contains("mt"));
   if (byWord) return w.classList.add("prs");
   const key = mk ? mk.dataset.ayahKey : w ? w.dataset.wordKey.split(":").slice(0, 2).join(":") : "";
   if (key) spread.querySelectorAll(`.art svg g.ayah-fragment[data-ayah-key="${key}"],.art svg g.ayah-mark[data-ayah-key="${key}"]`).forEach((n) => n.classList.add("prs"));
@@ -1789,6 +1789,10 @@ function tapAt(target) {
     const k = w.dataset.wordKey, a = k.split(":").slice(0, 2).join(":");
     if (showQir && w.classList.contains("qr")) { activeTab.word = "qiraat-word"; return open({ page, surah: +k.split(":")[0], ayah: a, word: k, text: w.dataset.rasmUthmani }, "word"); }
     if (showMut && w.classList.contains("mt")) { mutFocus = k; activeTab.ayah = "mutashabihat"; return open({ page, surah: +k.split(":")[0], ayah: a }, "ayah"); }
+    if (showGharib && w.classList.contains("gh")) {   // a coloured rare word opens the gharib entry of its ayah, whatever tab was open last (Ahmad)
+      const gp = projects.find((p) => p.marksWords && p.file);
+      if (gp) { activeTab.ayah = gp.group || gp.id; if (gp.group) activeSub[gp.group] = gp.id; return open({ page, surah: +k.split(":")[0], ayah: a }, "ayah"); }
+    }
     if (touch === "ayah") return open({ page, surah: +k.split(":")[0], ayah: a }, "ayah");
     return open({ page, surah: +k.split(":")[0], ayah: a, word: k, text: w.dataset.rasmUthmani }, "word");
   }
