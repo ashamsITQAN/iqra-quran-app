@@ -287,7 +287,7 @@ body[data-tpi="3"]{--tpo:52%}
 #printdoc .src{font:500 11.5pt "IBM Plex Sans Arabic","Amiri",sans-serif;color:#0f6e56;margin:0 0 10pt}
 #printdoc .q{break-inside:avoid;border:1pt solid #d9ddd6;border-inline-start:3pt solid #a67c2e;border-radius:8pt;background:#faf9f3;padding:9pt 12pt 3pt;margin:0 0 9pt;text-align:center}
 #printdoc .q svg{display:block;margin:0 auto 6pt;height:auto}
-#printdoc .mushaf{text-align:center}#printdoc .mushaf svg{display:block;margin:0 auto 1.5pt;height:auto}#printdoc .mushaf .hdr{border:1.5pt solid #a67c2e;border-radius:8pt;background:#f7f1e1;padding:5pt 0;margin:0 0 4pt}#printdoc .mushaf .hdr svg{margin:0 auto}#printdoc .mushaf .cap{color:#6b7773;font-size:10pt;margin:0 0 8pt}
+#printdoc .mushaf{text-align:center}#printdoc .mushaf svg{display:block;margin:0 auto 1.5pt;height:auto}#printdoc .mushaf .hdr{border:1.5pt solid #a67c2e;border-radius:8pt;background:#f7f1e1;padding:5pt 0;margin:0 0 8pt}#printdoc .mushaf .hdr svg{margin:0 auto}#printdoc .mushaf .cap{color:#6b7773;font-size:10pt;margin:0 0 8pt}
 #printdoc .q.oneline{display:flex;flex-direction:row;justify-content:center;gap:1.6%}#printdoc .q.oneline svg{margin:0 0 6pt}
 #printdoc p{margin:0 0 4pt;text-align:justify;orphans:2;widows:2}
 #printdoc p.ltr{direction:ltr;text-align:left}
@@ -3455,7 +3455,7 @@ async function paintDoc(d, pageH) {
       const x = await svgImage(sv, f, ""), kind = sv.dataset.kind;
       if (kind === "hdr") {
         items.push({ h: x.h + 40, draw: (g, y) => { g.fillStyle = "#f7f1e1"; g.strokeStyle = "#a67c2e"; g.lineWidth = 2.5; g.beginPath(); g.roundRect(P + 20, y + 6, inner - 40, x.h + 24, 16); g.fill(); g.stroke(); g.drawImage(x.im, (W - x.w) / 2, y + 18, x.w, x.h); } });
-        items.push({ h: 46, draw: (g, y) => { g.save(); g.fillStyle = "#6b7773"; g.font = "24px " + UI; g.textAlign = "center"; g.fillText(d.range.caption, W / 2, y + 30); g.restore(); } });
+        items.push({ h: 22, draw: () => {} });
       } else items.push({ h: x.h + (kind === "basm" ? 14 : 6), draw: (g, y) => g.drawImage(x.im, (W - x.w) / 2, y, x.w, x.h) });
     }
   }
@@ -3542,7 +3542,7 @@ function printDoc(d) {
       c.querySelectorAll(".hit,.tpbar,.banner,.mtu,.qru").forEach((n) => n.remove());
       inkAyah(c, ""); c.querySelectorAll("[class]").forEach((n) => n.removeAttribute("class"));
       c.removeAttribute("style"); c.removeAttribute("height"); c.removeAttribute("class"); c.removeAttribute("data-kind"); c.setAttribute("width", Math.min(100, (r.width / full) * 100).toFixed(2) + "%");
-      if (kind === "hdr") { const h = mk("div", "hdr"); h.append(c); q.append(h, mk("p", "cap", d.range.caption)); } else q.append(c);
+      if (kind === "hdr") { const h = mk("div", "hdr"); h.append(c); q.append(h); } else q.append(c);
     });
     cell.append(q);
   }
