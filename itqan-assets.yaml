@@ -31,163 +31,19 @@ assets:
   al-mokhtasar:
     version: "^7.0.0"
   # لغات المختصر: المعروض ما يتوفر فيه التفسير ومقاصد السور معًا
-  al-mokhtasar-as:
-    asset: al-mokhtasar
-    language: as
-    version: "^1.0.0"
-  al-mokhtasar-bs:
-    asset: al-mokhtasar
-    language: bs
-    version: "^1.0.0"
-  al-mokhtasar-fr:
-    asset: al-mokhtasar
-    language: fr
-    version: "^1.0.0"
-  al-mokhtasar-ha:
-    asset: al-mokhtasar
-    language: ha
-    version: "^1.0.0"
-  al-mokhtasar-id:
-    asset: al-mokhtasar
-    language: id
-    version: "^1.0.0"
   al-mokhtasar-ja:
     asset: al-mokhtasar
     language: ja
-    version: "^1.0.0"
-  al-mokhtasar-km:
-    asset: al-mokhtasar
-    language: km
-    version: "^1.0.0"
-  al-mokhtasar-ko:
-    asset: al-mokhtasar
-    language: ko
-    version: "^1.0.0"
-  al-mokhtasar-ku:
-    asset: al-mokhtasar
-    language: ku
-    version: "^1.0.0"
-  al-mokhtasar-ky:
-    asset: al-mokhtasar
-    language: ky
     version: "^1.0.0"
   al-mokhtasar-mg:
     asset: al-mokhtasar
     language: mg
     version: "^1.0.0"
-  al-mokhtasar-ml:
-    asset: al-mokhtasar
-    language: ml
-    version: "^1.0.0"
-  al-mokhtasar-ne:
-    asset: al-mokhtasar
-    language: ne
-    version: "^1.0.0"
-  al-mokhtasar-pt:
-    asset: al-mokhtasar
-    language: pt
-    version: "^1.0.0"
-  al-mokhtasar-sw:
-    asset: al-mokhtasar
-    language: sw
-    version: "^1.0.0"
-  al-mokhtasar-th:
-    asset: al-mokhtasar
-    language: th
-    version: "^1.0.0"
-  al-mokhtasar-tl:
-    asset: al-mokhtasar
-    language: tl
-    version: "^1.0.0"
-  al-mokhtasar-ur:
-    asset: al-mokhtasar
-    language: ur
-    version: "^1.0.0"
-  al-mokhtasar-yo:
-    asset: al-mokhtasar
-    language: yo
-    version: "^1.0.0"
-  al-mokhtasar-zh:
-    asset: al-mokhtasar
-    language: zh
-    version: "^1.0.0"
-  surah-objectives-as:
-    asset: surah-objectives-al-mukhtasar
-    language: as
-    version: "^1.0.0"
-  surah-objectives-bs:
-    asset: surah-objectives-al-mukhtasar
-    language: bs
-    version: "^1.0.0"
-  surah-objectives-fr:
-    asset: surah-objectives-al-mukhtasar
-    language: fr
-    version: "^1.0.0"
-  surah-objectives-ha:
-    asset: surah-objectives-al-mukhtasar
-    language: ha
-    version: "^1.0.0"
-  surah-objectives-id:
-    asset: surah-objectives-al-mukhtasar
-    language: id
-    version: "^1.0.0"
   surah-objectives-ja:
     asset: surah-objectives-al-mukhtasar
     language: ja
     version: "^1.0.0"
-  surah-objectives-km:
-    asset: surah-objectives-al-mukhtasar
-    language: km
-    version: "^1.0.0"
-  surah-objectives-ko:
-    asset: surah-objectives-al-mukhtasar
-    language: ko
-    version: "^1.0.0"
-  surah-objectives-ku:
-    asset: surah-objectives-al-mukhtasar
-    language: ku
-    version: "^1.0.0"
-  surah-objectives-ky:
-    asset: surah-objectives-al-mukhtasar
-    language: ky
-    version: "^1.0.0"
   surah-objectives-mg:
     asset: surah-objectives-al-mukhtasar
     language: mg
-    version: "^1.0.0"
-  surah-objectives-ml:
-    asset: surah-objectives-al-mukhtasar
-    language: ml
-    version: "^1.0.0"
-  surah-objectives-ne:
-    asset: surah-objectives-al-mukhtasar
-    language: ne
-    version: "^1.0.0"
-  surah-objectives-pt:
-    asset: surah-objectives-al-mukhtasar
-    language: pt
-    version: "^1.0.0"
-  surah-objectives-sw:
-    asset: surah-objectives-al-mukhtasar
-    language: sw
-    version: "^1.0.0"
-  surah-objectives-th:
-    asset: surah-objectives-al-mukhtasar
-    language: th
-    version: "^1.0.0"
-  surah-objectives-tl:
-    asset: surah-objectives-al-mukhtasar
-    language: tl
-    version: "^1.0.0"
-  surah-objectives-ur:
-    asset: surah-objectives-al-mukhtasar
-    language: ur
-    version: "^1.0.0"
-  surah-objectives-yo:
-    asset: surah-objectives-al-mukhtasar
-    language: yo
-    version: "^1.0.0"
-  surah-objectives-zh:
-    asset: surah-objectives-al-mukhtasar
-    language: zh
     version: "^1.0.0"

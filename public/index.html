@@ -3317,18 +3317,22 @@ function sortedNotes() {
   const ord = (k) => { const v = notes[k], a = k.split(":"); return [v.surah || 0, a[0] === "surah" ? 0 : +(a[2] || 0), a[0] === "page" ? v.page : 0, +(a[3] || 0)]; };
   return Object.keys(notes).sort((x, y) => { const a = ord(x), b = ord(y); for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; });
 }
-/* A shared card or a print is always light: the ayah is set in the page's ink, and the words marked in it keep the colour
-   they have in the mushaf (in the light theme): a word the readings differ on, a rare word, a recurring phrase, and the
-   word the window is about. (The card's title names that word too, so the mark does not rest on colour alone.) */
-const MARK_INK = [["qr", "#7a35b5"], ["gh", "#b0362b"], ["mt", "#0b5cad"], ["sel", "#0d6858"]];
-function inkAyah(c) {
+/* A shared card or a print is always light, and the ayah is set in the page's ink. Only what the content is about is
+   marked, in the colour it has in the mushaf (light theme): content on one word marks that word alone ("sel"; in the colour
+   of its kind when it is a word the readings differ on, a rare word or part of a recurring phrase); the recurring phrases
+   of an ayah mark their words ("mt"). Other marked words stay in ink. (The card's title names the word, so the mark does
+   not rest on colour alone.) */
+const MARK_INK = [["qr", "#7a35b5"], ["gh", "#b0362b"], ["mt", "#0b5cad"]], SEL_INK = "#0d6858";
+function inkAyah(c, mark) {
   c.querySelectorAll("path").forEach((n) => n.setAttribute("fill", n.dataset.kind === "ayah_mark_ornament" ? "#a67c2e" : "#1b2421"));
-  c.querySelectorAll("g.word").forEach((w) => { const m = MARK_INK.find(([k]) => w.classList.contains(k)); if (m) w.querySelectorAll("path").forEach((n) => n.setAttribute("fill", m[1])); });
+  if (mark) c.querySelectorAll("g.word." + mark).forEach((w) => { const m = MARK_INK.find(([k]) => w.classList.contains(k)); w.querySelectorAll("path").forEach((n) => n.setAttribute("fill", m ? m[1] : SEL_INK)); });
 }
-function svgImage(svg, f) {
+// What a shared ayah marks: the word, for content on a word; the recurring phrases, for those of an ayah; else nothing.
+const shareMark = (d) => (d.sections ? "" : d.mark || "");
+function svgImage(svg, f, mark) {
   const r = svg.getBoundingClientRect(), c = svg.cloneNode(true);
   c.querySelectorAll(".hit,.tpbar,.banner,.mtu,.qru").forEach((n) => n.remove());
-  inkAyah(c);
+  inkAyah(c, mark);
   c.removeAttribute("style"); c.setAttribute("width", r.width * f); c.setAttribute("height", r.height * f);
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res({ im, w: r.width * f, h: r.height * f }); im.onerror = rej; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(c)); });
 }
@@ -3352,7 +3356,8 @@ function docShown() {   // the content the window is showing now
     const t = rows.length ? rows.map((r) => `${(r.querySelector(".ww") || {}).innerText || ""}: ${(r.querySelector(".wt") || {}).innerText || ""}`.replace(/\s*\n\s*/g, " ")).join("\n") : c.innerText.trim(); if (!t) return; if (/^المصدر:/.test(t)) credit = t; else parts.push(t); });
   kept.forEach(([n, t]) => { n.textContent = t; });
   const title = level === "page" ? "الصفحة " + ar(ctx.page) : level === "surah" ? surahName(ctx.surah) : `${surahName(ctx.surah)} · الآية ${ar(ctx.ayah.split(":")[1])}` + (level === "word" ? " · «" + ctx.text + "»" : "");
-  return { name: `iqra-${shown.id}-${String(key).replace(/:/g, "-")}`, title, source: shown.name, body: parts.join("\n"), foot: credit, page: ctx.page, ayah: level === "ayah" || level === "word" ? ctx.ayah : "" };
+  return { name: `iqra-${shown.id}-${String(key).replace(/:/g, "-")}`, title, source: shown.name, body: parts.join("\n"), foot: credit, page: ctx.page, ayah: level === "ayah" || level === "word" ? ctx.ayah : "",
+    mark: level === "word" ? "sel" : level === "ayah" && shown.id === "mutashabihat" ? "mt" : "" };
 }
 const plainMarks = (t) => String(t || "").replace(/\u0001([^\u0002]*)\u0002/g, "[$1]").replace(/\u0003\(?([^\u0004)]*)\)?\u0004/g, "($1)");
 async function docText(d) {
@@ -3413,7 +3418,7 @@ async function paintDoc(d, pageH) {
   // One section per ayah: the ayah as printed, its text, then the link to what follows (set apart on a tinted band).
   for (const sec of d.sections || [{ block: $("#sh-body .ayah-block"), body: d.body }]) {
     const block = sec.block, svgs = block ? [...block.querySelectorAll("svg")] : [], f = block ? (inner - 80) / Math.max(1, block.clientWidth - 28) : 1, imgs = [];
-    for (const sv of svgs) imgs.push(await svgImage(sv, f));
+    for (const sv of svgs) imgs.push(await svgImage(sv, f, shareMark(d)));
     if (imgs.length) {
       const qH = imgs.reduce((n, x) => n + x.h + 18, 0) + 42;
       items.push({ h: qH + 34, draw: (g, y) => {
@@ -3434,8 +3439,13 @@ async function paintDoc(d, pageH) {
   const lines = { length: count };
   // the name and date on their own line, and the app's name under them in the middle, so neither is cut short
   const foot = d.foot || "";
-  if (foot) items.push({ h: 84, draw: (g, y) => { g.fillStyle = "#6b7773"; g.font = "24px " + UI; g.fillText(foot.length > 78 ? foot.slice(0, 77) + "…" : foot, W - P, y + 62); } });
-  items.push({ h: foot ? 50 : 84, draw: (g, y) => { g.save(); g.fillStyle = "#0f6b55"; g.font = "600 25px " + UI; g.textAlign = "center"; g.fillText("تطبيق اقرأ القرآن الكريم", W / 2, y + (foot ? 34 : 62)); g.restore(); } });
+  if (foot) {   // the source in full, on as many lines as it takes (never cut short)
+    probe.font = "24px " + UI; const fl = [];
+    foot.split(/\s+/).forEach((w) => { const t = fl.length ? fl[fl.length - 1] + " " + w : w; if (fl.length && probe.measureText(t).width <= inner) fl[fl.length - 1] = t; else fl.push(w); });
+    probe.font = FONT; count += fl.length;
+    fl.forEach((t, i) => items.push({ h: i ? 36 : 62, draw: (g, y) => { g.fillStyle = "#6b7773"; g.font = "24px " + UI; g.fillText(t, W - P, y + (i ? 26 : 52)); } }));
+  }
+  items.push({ h: foot ? 60 : 84, draw: (g, y) => { g.save(); g.fillStyle = "#0f6b55"; g.font = "600 25px " + UI; g.textAlign = "center"; g.fillText("تطبيق اقرأ القرآن الكريم", W / 2, y + (foot ? 44 : 62)); g.restore(); } });
   const total = items.reduce((n, x) => n + x.h, 0), room = pageH ? pageH - 2 * P : total, pages = [[]];
   let used = 0;
   items.forEach((it) => { if (used + it.h > room && used) { pages.push([]); used = 0; } pages[pages.length - 1].push(it); used += it.h; });
@@ -3482,7 +3492,7 @@ function printDoc(d) {
       svgs.forEach((sv) => {
         const c = sv.cloneNode(true), r = sv.getBoundingClientRect();
         c.querySelectorAll(".hit,.tpbar,.banner,.mtu,.qru").forEach((n) => n.remove());
-        inkAyah(c);
+        inkAyah(c, shareMark(d));
         c.querySelectorAll("[class]").forEach((n) => n.removeAttribute("class"));
         c.removeAttribute("style"); c.removeAttribute("height"); c.removeAttribute("class"); c.setAttribute("width", Math.min(100, (r.width / full) * 100).toFixed(2) + "%");
         q.append(c);
