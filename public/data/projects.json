@@ -81,21 +81,6 @@
     "asset": 183
   },
   {
-    "id": "al-mokhtasar-mg",
-    "level": "ayah",
-    "group": "mokhtasar",
-    "groupName": "المختصر",
-    "short": "Malagasy",
-    "name": "المختصر في تفسير القرآن الكريم (Malagasy)",
-    "kind": "نصي",
-    "source": "فنار",
-    "credit": "المختصر في تفسير القرآن الكريم، دار المختصر",
-    "file": "content/al-mokhtasar-mg/{page}.json",
-    "lang": "mg",
-    "family": "mokhtasar",
-    "asset": 183
-  },
-  {
     "id": "tafseer-muyassar",
     "level": "ayah",
     "group": "tafsir",
@@ -356,21 +341,6 @@
     "source": "فنار",
     "credit": "مقاصد السور من المختصر في تفسير القرآن الكريم، دار المختصر",
     "file": "content/surah-objectives-ja.json",
-    "family": "mokhtasar",
-    "asset": 184
-  },
-  {
-    "id": "surah-objectives-mg",
-    "level": "surah",
-    "group": "objectives",
-    "groupName": "مقاصد السورة",
-    "short": "Malagasy",
-    "lang": "mg",
-    "name": "مقاصد السور من المختصر (Malagasy)",
-    "kind": "نصي",
-    "source": "فنار",
-    "credit": "مقاصد السور من المختصر في تفسير القرآن الكريم، دار المختصر",
-    "file": "content/surah-objectives-mg.json",
     "family": "mokhtasar",
     "asset": 184
   },
