@@ -1216,11 +1216,13 @@ function measure() {
   const fitTwo = ((w - 6) / 2 - 14) / RATIO;
   // "Two pages" holds only while both fit on screen in full; once a page would run off the screen, show one.
   if (mode === "2" && w >= 700 && h - FURN >= 400) return { cols: 2, artH: Math.min(fitTwo, h - FURN) };
-  if (mode === "auto" && w >= 700 && two >= 500) return { cols: 2, artH: two };
+  // a wide screen of modest height (a tablet in landscape, a short window) still takes two pages, each as tall as the screen
+  // allows, rather than one page taller than the screen (Ahmad's Huawei tablet, Dec 2026)
+  if (mode === "auto" && w >= 700 && two >= 360) return { cols: 2, artH: two };
   let one = (Math.min(w, 620) - 14) / RATIO;
   // a phone held upright: the page takes the whole screen, its side margins trimmed and its lines spread down the height
   if (w < 700 && h > w * 1.25) { const fw = Math.min(stage.clientWidth, screen.width || 1e9, document.documentElement.clientWidth || 1e9) - 8, fh = stage.clientHeight - furn() - 2; return { cols: 1, artH: fh, artW: fw - 6, fit: true }; }
-  if (h - FURN >= 460) one = Math.min(one, h - FURN);
+  if (h - FURN >= 460 || (w >= 700 && h - FURN >= 300)) one = Math.min(one, h - FURN);   // on a wide screen a page is never cut by the screen's foot
   return { cols: 1, artH: one };
 }
 // The height of a page's head and foot. On an upright phone the foot is as tall as the floating page-turning bar,
@@ -4623,6 +4625,7 @@ if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || 
 const NEWS = [
   { n: 12, d: "٣ ديسمبر ٢٠٢٦", items: [
     ["هامش علوي أوسع", "اسم السورة والجزء أعلى الصفحة صارا أكبر وأوضح، والهامش العلوي أوسع، فلا يغطي شريط الأزرار الآيات في ملء الشاشة على الحاسب."],
+    ["الجهاز اللوحي", "على الشاشة العريضة القصيرة، كاللوحي بالعرض خارج ملء الشاشة، تظهر الصفحتان كاملتين، ولا تظهر صفحة واحدة مقطوعة."],
     ["على الهاتف", "عاد الخطان الذهبيان أعلى النص وأسفله، وارتفع النص قليلًا نحو اسم السورة، وصار زر «بحث وتنقّل» أخضر وأعلى قليلًا."],
   ] },
   { n: 11, d: "٣ ديسمبر ٢٠٢٦", items: [
