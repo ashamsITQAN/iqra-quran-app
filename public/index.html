@@ -77,8 +77,8 @@ button{cursor:pointer}
 body.fit #stage,body.fit.full #stage{padding:0 4px;background:var(--paper)}
 body.fit #stage{overflow:hidden}   /* the page is cut to fit, so nothing scrolls and no scrollbar shows at the edge */
 body.fit .page{border:0;border-radius:0;box-shadow:none;background:none}
-body.fit .art{margin-inline:3px;border-block:0}
-body.fit .head{height:45px;font-size:18px;padding:0 10px}body.fit .foot{height:30px;padding:0 12px}
+body.fit .art{margin-inline:3px;padding-bottom:6px}   /* the two gold lines stay on a phone too, and the last line keeps a little room above the lower one (Ahmad, Dec 2026) */
+body.fit .head{height:34px;font-size:18px;padding:0 10px}body.fit .foot{height:30px;padding:0 12px}
 body.fit .foot button{font-size:14px;padding:0 10px;min-width:44px;height:24px;line-height:1}   /* the same box as on a wide screen, a little smaller */
 @media (pointer:fine){body.fit.full .head{padding-inline-end:40px}}   /* room for the small × only where it is shown (not on a touch screen, where a swipe or the bar leaves full screen) */body.fit.full #full-exit{top:2px;left:3px;width:30px;height:30px;font-size:15px}
 /* a small floating square beside a page, clear of it, level with the line: a quarter, half or three quarters of a hizb,
@@ -391,6 +391,8 @@ body.ts-on #dock,body:has(#player:not([hidden])) #dock{bottom:calc(64px + env(sa
 #dock{z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:8px}   /* the writing runs right to left, so the start is the right edge */
 .dockb{display:inline-flex;align-items:center;gap:7px;line-height:1;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
 #dock .dockb{box-shadow:0 3px 12px rgba(0,0,0,.18)}
+#dock #find-open{background:var(--accent);color:var(--paper);border-color:var(--accent)}   /* the search stands out in colour (Ahmad) */
+body.fit:not(.ts-on):not(:has(#player:not([hidden]))) #dock{bottom:calc(46px + env(safe-area-inset-bottom,0px))}   /* a phone held upright: above the lower gold line and the page number (Ahmad) */
 .dockb svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .dockb svg *{vector-effect:non-scaling-stroke}
 .dockb[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
@@ -1222,7 +1224,7 @@ function measure() {
 }
 // The height of a page's head and foot. On an upright phone the foot is as tall as the floating page-turning bar,
 // which lies over it: printed page number underneath, bar on top, and nothing moves when the bar comes and goes.
-const furn = () => (matchMedia("(max-width:700px) and (orientation:portrait)").matches ? 45 + 30 : FURN);   // the height of a page's head and foot
+const furn = () => (matchMedia("(max-width:700px) and (orientation:portrait)").matches ? 34 + 30 : FURN);   // the height of a page's head and foot
 function firstOfSpread(n) { return cols === 2 && n % 2 === 0 ? n - 1 : n; }
 
 // the surah a page opens in, for the page counter and the slider
@@ -4617,6 +4619,7 @@ if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || 
 const NEWS = [
   { n: 12, d: "٣ ديسمبر ٢٠٢٦", items: [
     ["هامش علوي أوسع", "اسم السورة والجزء أعلى الصفحة صارا أكبر وأوضح، والهامش العلوي أوسع، فلا يغطي شريط الأزرار الآيات في ملء الشاشة على الحاسب."],
+    ["على الهاتف", "عاد الخطان الذهبيان أعلى النص وأسفله، وارتفع النص قليلًا نحو اسم السورة، وصار زر «بحث وتنقّل» أخضر وأعلى قليلًا."],
   ] },
   { n: 11, d: "٣ ديسمبر ٢٠٢٦", items: [
     ["الفهرس على الحاسب", "زر الفهرس صار ظاهرًا دائمًا بجانب خانة البحث، ويفتح نافذة عريضة ترى فيها الأجزاء وسورها والأحزاب في أعمدة."],
