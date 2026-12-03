@@ -78,7 +78,7 @@ body.fit #stage,body.fit.full #stage{padding:0 4px;background:var(--paper)}
 body.fit #stage{overflow:hidden}   /* the page is cut to fit, so nothing scrolls and no scrollbar shows at the edge */
 body.fit .page{border:0;border-radius:0;box-shadow:none;background:none}
 body.fit .art{margin-inline:3px;border-block:0}
-body.fit .head{height:28px;font-size:14px;padding:0 10px}body.fit .foot{height:30px;padding:0 12px}
+body.fit .head{height:45px;font-size:15.5px;padding:0 10px}body.fit .foot{height:30px;padding:0 12px}
 body.fit .foot button{font-size:14px;padding:0 10px;min-width:44px;height:24px;line-height:1}   /* the same box as on a wide screen, a little smaller */
 @media (pointer:fine){body.fit.full .head{padding-inline-end:40px}}   /* room for the small × only where it is shown (not on a touch screen, where a swipe or the bar leaves full screen) */body.fit.full #full-exit{top:2px;left:3px;width:30px;height:30px;font-size:15px}
 /* a small floating square beside a page, clear of it, level with the line: a quarter, half or three quarters of a hizb,
@@ -120,7 +120,7 @@ body.full .fs{display:grid}
 /* paper thickness on the outer side of each page: a few sheet edges, then a soft grey shadow */
 .page.rt{box-shadow:1px 0 0 var(--line),3px 0 0 var(--paper),4px 0 0 var(--line),6px 0 0 var(--paper),7px 0 0 var(--line),13px 3px 14px rgba(0,0,0,.22)}
 .page.lt{box-shadow:-1px 0 0 var(--line),-3px 0 0 var(--paper),-4px 0 0 var(--line),-6px 0 0 var(--paper),-7px 0 0 var(--line),-13px 3px 14px rgba(0,0,0,.22)}
-.head{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-family:var(--naskh);font-size:14px;color:var(--muted);flex:none}
+.head{height:57px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-family:var(--naskh);font-size:17px;color:color-mix(in srgb,var(--ink) 60%,var(--muted));flex:none}   /* the top margin is one and a half of the foot (38), so the bar over a full screen covers the margin, not the text; the surah and juz in it larger and darker (Ahmad, Dec 2026) */
 .head button,.foot button{background:none;border:0;padding:4px 8px;border-radius:6px;color:inherit}
 .head button:hover,.foot button:hover{background:var(--tint)}
 .art{position:relative;border-block:1px solid var(--mark);margin-inline:6px}
@@ -1116,7 +1116,7 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 <script>
 (() => {
-const RATIO = 345 / 550, FURN = 32 + 38 + 4;
+const RATIO = 345 / 550, FURN = 57 + 38 + 4;
 let dockOn = false, dockTimer;   // the three tools that float on a phone (setDock is further down, and the tour calls it early)
 // The three tools (my space, memorising, recitation) stand in the top bar everywhere. On a phone the search box leaves
 // the bar and becomes one floating button, "search and navigate", at the foot of the screen, near the thumb and the
@@ -1222,7 +1222,7 @@ function measure() {
 }
 // The height of a page's head and foot. On an upright phone the foot is as tall as the floating page-turning bar,
 // which lies over it: printed page number underneath, bar on top, and nothing moves when the bar comes and goes.
-const furn = () => (matchMedia("(max-width:700px) and (orientation:portrait)").matches ? 28 + 30 : FURN);   // the height of a page's head and foot
+const furn = () => (matchMedia("(max-width:700px) and (orientation:portrait)").matches ? 45 + 30 : FURN);   // the height of a page's head and foot
 function firstOfSpread(n) { return cols === 2 && n % 2 === 0 ? n - 1 : n; }
 
 // the surah a page opens in, for the page counter and the slider
@@ -4615,6 +4615,9 @@ if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || 
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 12, d: "٣ ديسمبر ٢٠٢٦", items: [
+    ["هامش علوي أوسع", "اسم السورة والجزء أعلى الصفحة صارا أكبر وأوضح، والهامش العلوي أوسع، فلا يغطي شريط الأزرار الآيات في ملء الشاشة على الحاسب."],
+  ] },
   { n: 11, d: "٣ ديسمبر ٢٠٢٦", items: [
     ["الفهرس على الحاسب", "زر الفهرس صار ظاهرًا دائمًا بجانب خانة البحث، ويفتح نافذة عريضة ترى فيها الأجزاء وسورها والأحزاب في أعمدة."],
     ["البحث برقم", "اكتب رقمًا في البحث: تظهر الصفحة أولًا، ثم السورة، ثم الحزب، ثم الجزء."],
