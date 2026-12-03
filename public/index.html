@@ -3521,7 +3521,7 @@ async function paintDoc(d, pageH) {
     probe.font = "24px " + UI; const fl = [];
     foot.split(/\s+/).forEach((w) => { const t = fl.length ? fl[fl.length - 1] + " " + w : w; if (fl.length && probe.measureText(t).width <= inner) fl[fl.length - 1] = t; else fl.push(w); });
     probe.font = FONT; count += fl.length;
-    fl.forEach((t, i) => items.push({ h: i ? 36 : 62, draw: (g, y) => { g.fillStyle = "#6b7773"; g.font = "24px " + UI; g.fillText(t, W - P, y + (i ? 26 : 52)); } }));
+    fl.forEach((t, i) => items.push({ h: i ? 36 : 62, draw: (g, y) => { g.save(); g.fillStyle = "#6b7773"; g.font = "24px " + UI; if (d.range) g.textAlign = "center"; g.fillText(t, d.range ? W / 2 : W - P, y + (i ? 26 : 52)); g.restore(); } }));   // centred under ayat shared alone, as they are
   }
   items.push({ h: foot ? 60 : 84, draw: (g, y) => { g.save(); g.fillStyle = "#0f6b55"; g.font = "600 25px " + UI; g.textAlign = "center"; g.fillText("تطبيق مبين · mobin.app", W / 2, y + (foot ? 44 : 62)); g.restore(); } });
   const total = items.reduce((n, x) => n + x.h, 0), room = pageH ? pageH - 2 * P : total, pages = [[]];
@@ -3678,7 +3678,10 @@ async function reciteVideo(d, reciter, onTick) {
   const words = [], groups = [];
   for (let a = from; a <= to; a++) ((fine && fine.ayahs[a]) || []).forEach(([w, s0, e0]) => words.push({ s: s0, e: e0, key: `${su}:${a}:${w}` }));
   if (fine && words.length) fine.groups.filter((x) => x[3] >= from && x[2] <= to).forEach((x) => groups.push({ s: x[0], e: x[1], keys: new Set(wordsIn(fine, su, x[2], x[3], x[0], x[1])) }));
-  const r = await paintDoc(d, 0), src = r.canvases[0], W = src.width, H = src.height + (src.height % 2);
+  // the reciter and where the recitation comes from, in grey above the app's name (Ahmad)
+  const who = (await loadReciters().catch(() => [])).find((x) => x.id === String(reciter));
+  const foot = who ? `بصوت القارئ ${who.name.replace(/ · حفص عن عاصم/, "")} · رواية حفص عن عاصم · المصدر: فنار` : "المصدر: فنار";
+  const r = await paintDoc({ ...d, foot }, 0), src = r.canvases[0], W = src.width, H = src.height + (src.height % 2);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
   // The card's lines (boxes whose middles lie within half a box of each other), and one height for every band on every line,
   // so the colour neither rises nor falls from word to word or layer to layer (Ahmad)
