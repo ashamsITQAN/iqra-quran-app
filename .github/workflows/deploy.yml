@@ -21,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./scripts/fetch-pages.sh
+      - name: Tajweed rules on the text (quran.ws quran-tajweed, pinned in the script)
+        run: python3 scripts/tajweed.py public
       - name: Install Fanar assets with itqan-cli
         env:
           ITQAN_API_KEY: ${{ secrets.ITQAN_API_KEY }}
