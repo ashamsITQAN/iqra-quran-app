@@ -117,8 +117,6 @@ body.full .fs{display:grid}
 #full-exit{top:calc(8px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px))}
 @media (pointer:coarse){body.full #full-prev,body.full #full-next{display:none}}   /* touch screens turn pages by swiping */
 #full-prev{top:50%;right:6px;transform:translateY(-50%)}#full-next{top:50%;left:6px;transform:translateY(-50%)}
-#full-where{position:fixed;z-index:4;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:999px;padding:4px 14px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
-#full-where.on{opacity:.85}
 /* paper thickness on the outer side of each page: a few sheet edges, then a soft grey shadow */
 .page.rt{box-shadow:1px 0 0 var(--line),3px 0 0 var(--paper),4px 0 0 var(--line),6px 0 0 var(--paper),7px 0 0 var(--line),13px 3px 14px rgba(0,0,0,.22)}
 .page.lt{box-shadow:-1px 0 0 var(--line),-3px 0 0 var(--paper),-4px 0 0 var(--line),-6px 0 0 var(--paper),-7px 0 0 var(--line),-13px 3px 14px rgba(0,0,0,.22)}
@@ -762,7 +760,6 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 <button type="button" class="fs" id="full-exit" aria-label="الخروج من ملء الشاشة" title="الخروج من ملء الشاشة">×</button>
 <button type="button" class="fs" id="full-prev" aria-label="الصفحة السابقة">›</button>
 <button type="button" class="fs" id="full-next" aria-label="الصفحة التالية">‹</button>
-<div id="full-where" aria-hidden="true"></div>
 
 <div id="player" hidden>
   <div class="pl-info"><strong id="pl-step"></strong><div class="pl-sub"><span id="pl-phase"></span><span id="pl-rep"></span><span id="pl-left"></span></div></div>
@@ -1240,7 +1237,6 @@ async function render() {
   }
   if (render.last != null && render.last !== start) {   // a visible cue that the page has turned
     spread.classList.remove("turn-next", "turn-prev"); void spread.offsetWidth; spread.classList.add(start > render.last ? "turn-next" : "turn-prev");
-    const fw = $("#full-where"); fw.textContent = cols === 2 && start + 1 <= meta.last ? `${ar(start)}–${ar(start + 1)}` : ar(cur); fw.classList.add("on"); clearTimeout(render.fw); render.fw = setTimeout(() => fw.classList.remove("on"), 1300);
   }
   render.last = start;
   document.documentElement.style.setProperty("--frame", Math.max(600, Math.round(spread.getBoundingClientRect().width) + 28) + "px");
