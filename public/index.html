@@ -3659,38 +3659,41 @@ async function videoOf(d, onTick) {
   return { blob: new Blob(parts, { type: type.split(";")[0] }), ext: /mp4/.test(type) ? "mp4" : "webm" };
 }
 /* Ayat in a reciter's voice (Ahmad, Dec 2026): the card of the ayat shared alone as the picture, the recitation from the first
-   ayah to the last as the sound, and what is being recited coloured as it is heard: word by word where the recitation has word
-   timings (data/timings.json), else ayah by ayah. Made in real time, like the voice comment's video.
+   ayah to the last as the sound, and what is being recited coloured as it is heard, in three layers where the recitation has word
+   timings (data/timings.json): the ayah, the reciter's sentence in it, the word in that; else the ayah alone. Made in real time, like the voice comment's video.
    Waiting on Fanar: its audio storage (storage.cms.itqan.dev) sends no Access-Control-Allow-Origin, so a browser may play the
    recitation but not take its sound (the audio fails to load as crossOrigin, and a media source gives silence), and the licence
    of the recitations for sharing clips is not stated. So it is off (RECITE_VIDEO) until both are settled at the source; ?rv
    shows it for checks. It is not worked around here (HANDOFF: the app shows Fanar as it is). */
 const RECITE_VIDEO = false, rvOn = () => RECITE_VIDEO || new URLSearchParams(location.search).has("rv");
-const RV_TINT = "#cde8da";   // the colour of what is being recited, laid under the ink (multiplied, so the ink stays dark)
+const RV_TINT = ["#e9f4ee", "#d3ebdf", "#b5dcc8"];   // what is being recited: the ayah, the sentence in it, the word in that (deeper each)
 async function reciteVideo(d, reciter, onTick) {
   const { su, from, to } = d.range, tr = await loadTrack(reciter, su);
   if (!tr.at || !tr.at[from] || !tr.at[to]) throw Object.assign(new Error("untimed"), { say: "تلاوة هذا القارئ غير مزمّنة لهذه الآيات في فنار، فلا يمكن قصّها." });
   const fine = await loadFine(reciter, su).catch(() => null);
   // from the first ayah of a surah, the opening (and the basmala the card shows) comes too
   const st = from === 1 && su !== 1 && su !== 9 ? 0 : tr.at[from][0], en = tr.at[to][1];
-  const steps = [];
-  for (let a = from; a <= to; a++) {
-    const ws = fine && fine.ayahs[a];
-    if (ws && ws.length) ws.forEach(([w, s0, e0]) => steps.push({ s: s0, e: e0, key: `${su}:${a}:${w}` }));
-    else if (tr.at[a]) steps.push({ s: tr.at[a][0], e: tr.at[a][1], ayah: a });
-  }
+  // Three layers, as Ahmad asked: the ayah being recited, the reciter's sentence (breath group) within it, the word within that.
+  // Without word timings, the ayah alone.
+  const words = [], groups = [];
+  for (let a = from; a <= to; a++) ((fine && fine.ayahs[a]) || []).forEach(([w, s0, e0]) => words.push({ s: s0, e: e0, key: `${su}:${a}:${w}` }));
+  if (fine && words.length) fine.groups.filter((x) => x[3] >= from && x[2] <= to).forEach((x) => groups.push({ s: x[0], e: x[1], keys: new Set(wordsIn(fine, su, x[2], x[3], x[0], x[1])) }));
   const r = await paintDoc(d, 0), src = r.canvases[0], W = src.width, H = src.height + (src.height % 2);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  const band = (pick, tint) => {   // the chosen words as one band on each line they sit on
+    const rows = [];   // boxes whose middles lie within half a box of each other are on one line
+    r.boxes.filter(pick).forEach((b) => { const m = b.y + b.h / 2, u = rows.find((x) => Math.abs((x.y + x.b) / 2 - m) < b.h / 2);
+      if (u) Object.assign(u, { x: Math.min(u.x, b.x), y: Math.min(u.y, b.y), r: Math.max(u.r, b.x + b.w), b: Math.max(u.b, b.y + b.h) }); else rows.push({ x: b.x, y: b.y, r: b.x + b.w, b: b.y + b.h }); });
+    g.fillStyle = tint; rows.forEach((u) => { g.beginPath(); g.roundRect(u.x, u.y, u.r - u.x, u.b - u.y, 10); g.fill(); });
+  };
   const paint = (t) => {   // every tick, changed or not: a canvas gives the recorder a frame only when it is painted
-    const now = steps.find((x) => t >= x.s && t < x.e) || null;
     g.fillStyle = "#eef1ee"; g.fillRect(0, 0, W, H); g.drawImage(src, 0, 0);
-    if (!now) return;
-    g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = RV_TINT;
-    // a word alone, or an ayah as one band on each of its lines
-    const rows = new Map();
-    r.boxes.filter((b) => (now.key ? b.key === now.key : b.ayah === now.ayah)).forEach((b) => { const k = Math.round(b.y / 8), u = rows.get(k);
-      rows.set(k, u ? { x: Math.min(u.x, b.x), y: Math.min(u.y, b.y), r: Math.max(u.r, b.x + b.w), b: Math.max(u.b, b.y + b.h) } : { x: b.x, y: b.y, r: b.x + b.w, b: b.y + b.h }); });
-    rows.forEach((u) => { g.beginPath(); g.roundRect(u.x, u.y, u.r - u.x, u.b - u.y, 10); g.fill(); });
+    let ay = 0; for (let a = from; a <= to; a++) if (tr.at[a] && t >= tr.at[a][0] && t < tr.at[a][1]) ay = a;
+    const gr = groups.find((x) => t >= x.s && t < x.e), wd = words.find((x) => t >= x.s && t < x.e);
+    g.save(); g.globalCompositeOperation = "multiply";   // laid under the ink, which stays dark; each layer deepens the one beneath
+    if (ay) band((b) => b.ayah === ay, RV_TINT[0]);
+    if (gr) band((b) => gr.keys.has(b.key), RV_TINT[1]);
+    if (wd) band((b) => b.key === wd.key, RV_TINT[2]);
     g.restore();
   };
   paint(st);
