@@ -416,6 +416,22 @@ body.fit:not(.ts-on):not(:has(#player:not([hidden]))) #dock{bottom:calc(46px + e
   body.dock-on #dock{opacity:1;pointer-events:auto}
 }
 #veil{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.38)}
+/* the reciter pickers: the name, and under it in small grey where the recitation comes from (Ahmad, Dec 2026) */
+.rp-btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-width:0;text-align:start;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px;padding-inline-end:30px;color:var(--ink);cursor:pointer}
+.rp-btn::after{content:"▾";position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.rp-btn b,.rp-item b{font-weight:600;font-size:15px;line-height:1.4}
+.rp-btn small,.rp-item small{font-size:12.5px;color:var(--muted);line-height:1.35}
+.rp-btn small.rp-t,.rp-item small.rp-t{color:var(--mut)}   /* to what it is timed, in blue (Ahmad); the words say it too */
+.hz .rp-btn{max-width:260px}
+.pl-pick:has(.rp-btn){flex-wrap:wrap}.pl-pick .opt:first-child:has(> .rp-btn){flex:1 1 100%}.opt > .rp-btn{flex:1 1 auto;width:auto}   /* in the ayah window the reciter takes the whole row (the speed under it), so the name and source read on few lines */
+#recpick{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.38)}
+#recpick[hidden]{display:none}
+#recpick .rp-panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:min(84vh,84dvh,760px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+#rp-list{list-style:none;margin:0;padding:4px 12px 14px;overflow:auto;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+.rp-item{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:start;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px;padding-inline-end:36px;color:var(--ink);cursor:pointer}
+.rp-item:hover{background:var(--tint)}
+.rp-item[aria-pressed="true"]{border:2px solid var(--accent);background:var(--tint)}
+.rp-item[aria-pressed="true"]::after{content:"✓";position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);color:var(--accent);font-weight:700}   /* the chosen one: a mark as well as the colour */
 #veil[hidden]{display:none}
 .modal{position:fixed;z-index:5;top:50%;left:50%;transform:translate(-50%,-50%);width:min(720px,calc(100% - 24px));max-height:min(84%,780px);
   background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);display:none;flex-direction:column}
@@ -1076,6 +1092,10 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div class="sh-body" id="ac-body"></div>
 </section>
 
+<div id="recpick" hidden><div class="rp-panel" role="dialog" aria-modal="true" aria-labelledby="rp-title">
+  <div class="sh-top"><div class="sh-title"><p class="big plain" id="rp-title">اختر القارئ</p><p class="sub">وتحت كل قارئ مصدر التلاوة</p></div><button class="sh-close" id="rp-close" type="button" aria-label="إغلاق">×</button></div>
+  <ul id="rp-list"></ul>
+</div></div>
 <section id="share" class="modal" role="dialog" aria-label="مشاركة المحتوى" aria-hidden="true">
   <div class="sh-top">
     <div class="sh-title"><p class="big plain">مشاركة</p><p class="sub" id="shr-what"></p></div>
@@ -2474,6 +2494,65 @@ function loadReciters() {
   recitersP.catch(() => { recitersP = null; });
   return recitersP;
 }
+/* The reciter pickers (Ahmad, Dec 2026): each reciter with where the recitation comes from under the name, in small grey.
+   A native list cannot hold two lines, so each select stays (for its value and its events) behind a button that opens a list
+   of its own. Setting the select's value repaints the button. */
+const recPick = $("#recpick");
+function recPicker(sel, list, lab) {
+  sel._rpList = list;
+  if (!sel._rp) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "rp-btn"; b.setAttribute("aria-haspopup", "dialog");
+    b.addEventListener("click", () => openRecPick(sel));
+    sel.after(b); sel.hidden = true; sel._rp = b;
+    lab = lab || (sel.id && document.querySelector(`label[for="${sel.id}"]`));
+    if (lab && sel.id) { b.id = sel.id + "-btn"; lab.htmlFor = b.id; }
+    const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+    Object.defineProperty(sel, "value", { configurable: true, get() { return desc.get.call(this); }, set(v) { desc.set.call(this, v); rpPaint(sel); } });
+  }
+  rpPaint(sel);
+}
+// Under the name: the source in grey, then in blue down to what the recitation is timed (Ahmad's wording: «مزمّنة على مستوى
+// الكلمة - الجملة - الآية»). Ayah timings come with Fanar's recitation; word and sentence timings from data/timings.json.
+let rpFine = {};
+getJSON("data/timings.json").then((h) => { rpFine = h || {}; document.querySelectorAll("select").forEach((x) => x._rp && rpPaint(x)); }).catch(() => {});
+const rpName = (r) => r.name.replace(/ · حفص عن عاصم/, "");
+function rpTimed(r) {
+  if (!r.timed) return "غير مزمّنة";
+  const fine = rpFine[r.id] || [], part = r.part ? ` في ${ar(r.part)} سورة` : "";
+  if (!fine.length) return "مزمّنة على مستوى الآية" + part;
+  const where = fine.length === 1 ? `سورة ${meta.surahs[fine[0]].name}` : `${ar(fine.length)} سورة`;
+  return "مزمّنة على مستوى الكلمة - الجملة - الآية" + (fine.length < (r.tset ? r.tset.length : 114) ? ` (الكلمة والجملة في ${where} فقط${part ? "، والآية" + part : ""})` : part);
+}
+const rpLines = (r) => {
+  const n = document.createElement("b"), m = document.createElement("small"), t = document.createElement("small");
+  n.textContent = rpName(r); m.textContent = r.pub || ""; t.className = "rp-t"; t.textContent = rpTimed(r);
+  return r.pub ? [n, m, t] : [n, t];
+};
+function rpPaint(sel) {
+  const b = sel._rp; if (!b) return;
+  const r = (sel._rpList || []).find((x) => x.id === sel.value);
+  if (!r) { b.replaceChildren(Object.assign(document.createElement("b"), { textContent: "…" })); return; }
+  b.replaceChildren(...rpLines(r)); b.setAttribute("aria-label", "القارئ: " + rpName(r) + (r.pub ? "، مصدر التلاوة: " + r.pub : "") + "، " + rpTimed(r));
+}
+function openRecPick(sel) {
+  const ul = $("#rp-list");
+  ul.replaceChildren(...(sel._rpList || []).map((r) => {
+    const li = document.createElement("li"), bt = document.createElement("button");
+    bt.type = "button"; bt.className = "rp-item"; bt.setAttribute("aria-pressed", String(r.id === sel.value)); bt.append(...rpLines(r));
+    bt.addEventListener("click", () => {
+      closeRecPick();
+      if (sel.value !== r.id) { sel.value = r.id; sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); }
+    });
+    li.append(bt); return li;
+  }));
+  recPick.hidden = false; recPick._from = sel;
+  const cur = ul.querySelector('[aria-pressed="true"]') || ul.querySelector("button");
+  if (cur) { cur.focus({ preventScroll: true }); cur.scrollIntoView({ block: "center" }); }
+}
+function closeRecPick() { if (recPick.hidden) return; recPick.hidden = true; const s = recPick._from; if (s && s._rp) s._rp.focus(); }
+$("#rp-close").addEventListener("click", closeRecPick);
+recPick.addEventListener("click", (e) => { if (e.target === recPick) closeRecPick(); });   // outside the list: closes the list only
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !recPick.hidden) { e.stopImmediatePropagation(); e.preventDefault(); closeRecPick(); } }, true);
 const UNTIMED = "تلاوة هذه السورة غير مزمّنة في فنار لهذا القارئ: يتاح بها الاستماع إلى السورة كاملة فقط، ولا يتاح الحفظ ولا الاستماع إلى آية بعينها.";
 const trackCache = new Map();
 function loadTrack(reciter, surah) {
@@ -2626,7 +2705,7 @@ async function openHifz(preset) {
       const list = await loadReciters();
       sel.replaceChildren(...list.map((r) => { const o = document.createElement("option"); o.value = r.id; o.textContent = recLabel(r); return o; }));
       if (!list.some((r) => r.id === hz.reciter)) hz.reciter = list[0].id;
-      sel.value = hz.reciter; saveHz();
+      sel.value = hz.reciter; saveHz(); recPicker(sel, list);
     } catch (e) { F("est").textContent = "تعذّر الاتصال بفنار لجلب القرّاء. تحقق من الاتصال ثم أعد فتح النافذة."; return; }
   }
   estimate();
@@ -2898,7 +2977,7 @@ async function recitationCard(p) {
   sel.id = "card-reciter"; lab.htmlFor = sel.id; lab.textContent = "القارئ";
   list.forEach((r) => { const o = document.createElement("option"); o.value = r.id; o.textContent = recLabel(r); o.selected = r === rec; sel.append(o); });
   sel.addEventListener("change", () => { hz.reciter = sel.value; saveHz(); const opt = F("reciter").querySelector(`option[value="${sel.value}"]`); if (opt) F("reciter").value = sel.value; paintSheet(); });
-  pick.append(lab, sel);
+  pick.append(lab, sel); recPicker(sel, list, lab);
   const pace = document.createElement("div"), plab = document.createElement("label"), psel = document.createElement("select");
   pace.className = "opt"; psel.id = "card-speed"; plab.htmlFor = psel.id; plab.textContent = "السرعة"; psel.setAttribute("aria-label", "سرعة الاستماع");
   [["0.75", "٠٫٧٥×"], ["1", "١×"], ["1.25", "١٫٢٥×"], ["1.5", "١٫٥×"]].forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; o.selected = v === store.get("lspeed", "1"); psel.append(o); });
@@ -3734,6 +3813,7 @@ async function rvFill() {
   const sel = $("#shr-rv-reciter"), keep = sel.value || store.get("rvreciter", "");
   sel.replaceChildren(...list.map((x) => { const o = document.createElement("option"); o.value = x.id; o.textContent = recLabel(x); return o; }));
   if (list.some((x) => x.id === keep)) sel.value = keep;
+  recPicker(sel, list, sel.closest("label"));
   $("#shr-rv-row").hidden = $("#shr-rv").hidden = false;
 }
 // Drive: each voice comment once, as iqra-vn-<id>.<ext> in the app's folder; what a note of another device holds comes down.
@@ -4715,6 +4795,9 @@ if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || 
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 13, d: "٣ ديسمبر ٢٠٢٦", items: [
+    ["مصدر كل تلاوة", "عند اختيار القارئ يظهر تحت اسمه مصدر التلاوة، وبالأزرق مستوى تزمينها: الآية، أو الكلمة والجملة والآية."],
+  ] },
   { n: 12, d: "٣ ديسمبر ٢٠٢٦", items: [
     ["هامش علوي أوسع", "اسم السورة والجزء أعلى الصفحة صارا أكبر وأوضح، والهامش العلوي أوسع، فلا يغطي شريط الأزرار الآيات في ملء الشاشة على الحاسب."],
     ["الجهاز اللوحي", "على الشاشة العريضة القصيرة، كاللوحي بالعرض خارج ملء الشاشة، تظهر الصفحتان كاملتين، ولا تظهر صفحة واحدة مقطوعة."],
