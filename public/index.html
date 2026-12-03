@@ -186,6 +186,8 @@ body[data-tpi="3"]{--tpo:52%}
    drawn by ayahBands() under the writing; the words' own square bands stay clear for it. */
 .art svg g.ayah-fragment:is(.hov,.sel,.prs) g.word:not(.sel) .hit,.art svg g.ayah-mark:is(.hov,.sel,.prs) .hit{fill:transparent !important}
 .art svg .bands rect{fill:var(--tint);pointer-events:none}
+/* and when the reader works word by word: the word pointed at, pressed or open has round corners too (Ahmad) */
+body:not(.by-ayah) .art svg g.word:hover .hit,.art svg g.word:is(.sel,.prs) .hit,body:not(.by-ayah) .art svg g.ayah-mark:is(:hover,.prs,.sel) .hit{rx:5px;ry:5px}
 .art svg .banner.sel{fill:var(--tint-strong);stroke:var(--accent)}
 
 .btn{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;flex:none}
