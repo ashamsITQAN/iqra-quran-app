@@ -27,5 +27,3 @@ public/data/surah-site.json
 public/content/surah-*/
 public/tikrar/
 __pycache__/
-# أحكام التجويد من quran.ws تُبنى وقت النشر
-public/data/tajweed-rules.json

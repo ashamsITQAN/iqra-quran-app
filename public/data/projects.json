@@ -180,34 +180,6 @@
     "ord": 1
   },
   {
-    "id": "tajweed-mushaf",
-    "level": "ayah",
-    "group": "tajweed",
-    "groupName": "التجويد",
-    "short": "مصحف التجويد",
-    "name": "مصحف التجويد الملوّن",
-    "kind": "تفاعلي",
-    "source": "quran.ws",
-    "credit": "أحكام التجويد من مشروع quran-tajweed في quran.ws، راجعها مختصون (بترخيص CC BY 4.0)",
-    "file": "content/tajweed-mushaf/{page}.json",
-    "tj": true,
-    "ord": 0
-  },
-  {
-    "id": "tajweed-mushaf-word",
-    "level": "word",
-    "group": "tajweed",
-    "groupName": "التجويد",
-    "short": "مصحف التجويد",
-    "name": "مصحف التجويد الملوّن",
-    "kind": "تفاعلي",
-    "source": "quran.ws",
-    "credit": "أحكام التجويد من مشروع quran-tajweed في quran.ws، راجعها مختصون (بترخيص CC BY 4.0)",
-    "file": "content/tajweed-mushaf/{page}.json",
-    "tj": true,
-    "ord": 0
-  },
-  {
     "id": "tajweed",
     "level": "ayah",
     "groupName": "التجويد",
@@ -216,10 +188,7 @@
     "source": "فنار",
     "credit": "أحكام التجويد في كلمات العزيز الحميد، أحمد الطويل، دار القبلتين للنشر والتوزيع",
     "file": "content/tafsir-ahkam-tajweed-kalimat-aziz/{page}.json",
-    "asset": 189,
-    "group": "tajweed",
-    "short": "أحكام التجويد في كلمات العزيز الحميد",
-    "ord": 1
+    "asset": 189
   },
   {
     "id": "irab-nahj",
