@@ -2449,7 +2449,7 @@ function loadReciters() {
       const list = rows.map((x) => {
         const madd = /قصر/.test(x.title) ? "بقصر المنفصل" : /توسط/.test(x.title) ? "بالتوسط" : "";
         const part = x.timed.length && x.timed.length < x.surahs.length ? x.timed.length : 0;
-        return { id: x.id, name: x.reciter + " · " + x.riwayah + (madd ? " · " + madd : seen[x.reciter] > 1 && x.title ? " · " + x.title : ""), timed: x.timed.length > 0, part, tset: x.timed };
+        return { id: x.id, name: x.reciter + " · " + x.riwayah + (madd ? " · " + madd : seen[x.reciter] > 1 && x.title ? " · " + x.title : ""), timed: x.timed.length > 0, part, tset: x.timed, who: x.reciter, riw: x.riwayah, pub: x.publisher || "" };
       });
       list.sort((a, b) => b.timed - a.timed || !!a.part - !!b.part || a.name.localeCompare(b.name, "ar"));
       if (list.length) { store.set("reciters3", JSON.stringify({ t: Date.now(), list })); return list; }
@@ -2464,7 +2464,7 @@ function loadReciters() {
       try { const t = (await api(`/recitations/${x.id}/?page_size=1`)).results[0]; timed = !!(t && t.ayahs_timings && t.ayahs_timings.length); } catch (e) {}
       // Reciter, riwayah, and the madd of the separated kind where the recitation's title states it (Fanar has no field for it).
       const madd = /قصر/.test(x.name) ? "بقصر المنفصل" : /توسط/.test(x.name) ? "بالتوسط" : "";
-      return { id: String(x.id), name: x.reciter.name + " · " + x.riwayah.name + (madd ? " · " + madd : seen[x.reciter.name] > 1 && x.name ? " · " + x.name : ""), timed };
+      return { id: String(x.id), name: x.reciter.name + " · " + x.riwayah.name + (madd ? " · " + madd : seen[x.reciter.name] > 1 && x.name ? " · " + x.name : ""), timed, who: x.reciter.name, riw: x.riwayah.name, pub: (x.publisher && x.publisher.name) || "" };
     }));
     list.sort((a, b) => b.timed - a.timed || a.name.localeCompare(b.name, "ar"));
     if (!list.length) throw new Error("no recitations");
@@ -3678,9 +3678,9 @@ async function reciteVideo(d, reciter, onTick) {
   const words = [], groups = [];
   for (let a = from; a <= to; a++) ((fine && fine.ayahs[a]) || []).forEach(([w, s0, e0]) => words.push({ s: s0, e: e0, key: `${su}:${a}:${w}` }));
   if (fine && words.length) fine.groups.filter((x) => x[3] >= from && x[2] <= to).forEach((x) => groups.push({ s: x[0], e: x[1], keys: new Set(wordsIn(fine, su, x[2], x[3], x[0], x[1])) }));
-  // the reciter and where the recitation comes from, in grey above the app's name (Ahmad)
+  // the reciter, the riwayah and the publisher of the recitation as Fanar names them, in grey above the app's name (Ahmad's wording)
   const who = (await loadReciters().catch(() => [])).find((x) => x.id === String(reciter));
-  const foot = who ? `بصوت القارئ ${who.name.replace(/ · حفص عن عاصم/, "")} · رواية حفص عن عاصم · المصدر: فنار` : "المصدر: فنار";
+  const foot = who ? `القارئ ${who.who || who.name.split(" · ")[0]} برواية ${who.riw || "حفص عن عاصم"}` + (who.pub ? ` - ${who.pub}` : "") : "";
   const r = await paintDoc({ ...d, foot }, 0), src = r.canvases[0], W = src.width, H = src.height + (src.height % 2);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
   // The card's lines (boxes whose middles lie within half a box of each other), and one height for every band on every line,

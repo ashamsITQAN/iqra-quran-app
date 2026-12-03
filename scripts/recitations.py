@@ -4,7 +4,7 @@ python3 scripts/recitations.py public/data/recitations.json
 
 Fanar's public API (api.cms.itqan.dev) is read at build time, every day, so a recitation timed in Fanar is offered for
 memorising in the app the next morning, surah by surah, without each device asking Fanar about every recitation.
-Output: [{id, reciter, riwayah, title, surahs: [n, ...], timed: [n, ...]}], timed recitations first.
+Output: [{id, reciter, riwayah, title, publisher, surahs: [n, ...], timed: [n, ...]}], timed recitations first.
 If Fanar cannot be read the file is left as it was and the app asks Fanar itself, as it did before.
 """
 import json, sys, time, urllib.request
@@ -35,7 +35,7 @@ def one(x):
     have = sorted({t["surah_number"] for t in tracks if t.get("audio_url")})
     timed = sorted({t["surah_number"] for t in tracks if t.get("audio_url") and t.get("ayahs_timings")})
     row = {"id": str(x["id"]), "reciter": x["reciter"]["name"], "riwayah": x["riwayah"]["name"], "title": x.get("name") or "",
-           "surahs": have, "timed": timed}
+           "publisher": (x.get("publisher") or {}).get("name") or "", "surahs": have, "timed": timed}
     return row
 
 
