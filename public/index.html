@@ -1763,8 +1763,13 @@ spread.addEventListener("pointerdown", (e) => {
   if (!onInk(e.target) || !e.target.closest("g.word, g.ayah-mark, .banner, g.surah-name")) return;
   const target = e.target, x = e.clientX, y = e.clientY;
   const mark = setTimeout(() => pressMark(target), 300);   // only a finger that stays is shown what it will open; one that slides turns the page (0.3 s: a swipe begun slowly shades nothing, Ahmad)
-  press = { x, y, mark, t: setTimeout(() => { pressEnd(); try { navigator.vibrate && navigator.vibrate(12); } catch (err) {} down = null; ghostBlock(); tapAt(target); }, 450) };
+  press = { x, y, mark, t: setTimeout(() => { pressEnd(); try { navigator.vibrate && navigator.vibrate(12); } catch (err) {} down = null; ghostBlock(); tapAt(target); closeHint(); }, 450) };
 });
+// The first window a long press opens says how to leave it (Ahmad): once, after the finger has lifted.
+function closeHint() {
+  if (store.get("closehint", "0") === "1" || !+store.get("apptour", "0")) return;
+  setTimeout(() => { if (sheet.classList.contains("open") && $("#tour").hidden) tour("closehint", [["#sh-close", "لإغلاق النافذة: المس أي مكان خارجها، أو اضغط علامة ×."]]); }, 1100);
+}
 spread.addEventListener("pointermove", (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) pressEnd(); });
 ["pointerup", "pointercancel", "pointerleave"].forEach((n) => spread.addEventListener(n, pressEnd));
 spread.addEventListener("contextmenu", (e) => { if (Date.now() - lastTouch < 1500 && onInk(e.target)) e.preventDefault(); });
