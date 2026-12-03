@@ -100,8 +100,8 @@ body.ghosting .modal,body.ghosting #find{pointer-events:none}body.ghosting,body.
 body.full>.bar{display:none}
 /* A phone: a swipe up on the page enters full screen and a swipe down leaves it (Ahmad), so the index takes the full-screen
    button's place in the top bar; in full screen, when a tap brings the bar, that place holds the way out */
-.bar #bar-idx{display:none !important}
-@media (max-width:700px){.bar #bar-idx{display:inline-flex !important}}
+/* the index stands in the bar everywhere: on a phone in full screen's place, on a computer beside the search box, which gives up
+   one square for it (Ahmad, Dec 2026) */
 @media (max-width:700px){body.full .bar #bar-idx,body:not(.full) .bar #full-open{display:none !important}}   /* (above the one-size rule of the bar's tools) */
 html,body{overscroll-behavior:none}   /* (a swipe down is not the browser's pull-to-refresh)
 /* In full screen a tap (or, with a mouse, the pointer at the top edge) brings the top bar back over the page for a while,
@@ -403,7 +403,8 @@ body.ts-on #dock,body:has(#player:not([hidden])) #dock{bottom:calc(64px + env(sa
 .bar .dockb svg{width:30px;height:30px;flex:none}   /* larger symbols in the same buttons (Ahmad) */
 .bar :is(.btn.ico:not(.findp):not(#sync-chip),.dockb):not([hidden]){width:46px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}   /* one square size for every tool of the bar */
 @media (max-width:366px){.bar :is(.btn.ico:not(.findp):not(#sync-chip),.dockb):not([hidden]){width:40px;height:38px}}
-.bar .btn.findp{height:42px}   /* the search box stands as tall as the tools beside it */
+.bar .btn.findp{height:42px}
+@media (min-width:701px){.bar .btn.findp{flex:none;width:128px}}   /* a computer: the box gave one square and its gap to the index beside it (Ahmad, Dec 2026) */   /* the search box stands as tall as the tools beside it */
 .bar #sync-chip:not([hidden]){height:42px;padding:0 10px;flex:none}   /* the sync tool keeps its word beside the symbol on a wide screen */
 @media (max-width:620px){.bar #sync-chip:not([hidden]){width:46px;padding:0;justify-content:center}}@media (max-width:366px){.bar #sync-chip:not([hidden]){width:40px;height:38px}}   /* where the word is hidden, a square like the rest */
 @media (max-width:366px){.bar .dockb svg{width:26px;height:26px}}
@@ -643,6 +644,13 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #off-tip p{margin:0 0 6px;font-size:13.5px}
 #off-tip .acts{display:flex;gap:6px;flex-wrap:wrap}
 #index{width:min(520px,calc(100% - 24px));height:min(84%,780px)}
+@media (min-width:900px){
+  #index{width:min(1000px,calc(100% - 64px));height:min(88%,860px)}   /* a computer: a window of its own, wide enough for the list in columns (Ahmad) */
+  #index .idx-list:not(:has(.card,.empty)){display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;align-items:start}   /* the juz sit side by side, each with its surahs under it */
+  #index .jsec:has(>ol>li:nth-child(7)){grid-column:1/-1}   /* a juz of many short surahs takes the whole row… */
+  #index .jsec:has(>ol>li:nth-child(7))>ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}   /* …and spreads them in columns */
+  #index .idx-list:has(.card){max-width:640px;margin-inline:auto;width:100%}
+}
 .pagejump{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);flex:none}
 .pagejump input{width:64px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}
 .idx-list{list-style:none;margin:0;gap:4px}
@@ -1120,7 +1128,7 @@ function placeTools() {
   bar.insertBefore(document.getElementById("full-open"), document.getElementById("me-open"));   // full screen stands first, at the right end (Ahmad)
   bar.insertBefore(document.getElementById("bar-idx"), document.getElementById("full-open"));   // on a phone the index takes that place: full screen is a swipe there
   if (phoneTools.matches) { dock.append(find); find.className = "dockb"; }
-  else { bar.insertBefore(find, document.getElementById("theme-go")); find.className = "btn ico findp"; }
+  else { bar.insertBefore(find, document.getElementById("theme-go")); find.className = "btn ico findp"; bar.insertBefore(document.getElementById("bar-idx"), find); }
   dock.hidden = !phoneTools.matches;
 }
 phoneTools.addEventListener("change", placeTools);
@@ -4607,6 +4615,10 @@ if (firstVisit && store.get("welcome", "0") !== "1" && (!navigator.webdriver || 
    A first visit gets the app's round instead, and counts every entry as seen. With each update a reader would want to
    know of, add an entry at the top with the next number; never renumber old ones (the rule is in HANDOFF). */
 const NEWS = [
+  { n: 11, d: "٣ ديسمبر ٢٠٢٦", items: [
+    ["الفهرس على الحاسب", "زر الفهرس صار ظاهرًا دائمًا بجانب خانة البحث، ويفتح نافذة عريضة ترى فيها الأجزاء وسورها والأحزاب في أعمدة."],
+    ["البحث برقم", "اكتب رقمًا في البحث: تظهر الصفحة أولًا، ثم السورة، ثم الحزب، ثم الجزء."],
+  ] },
   { n: 10, d: "٢ ديسمبر ٢٠٢٦", items: [
     ["مشاركة الآيات وحدها", "في نافذة الآية أو السورة: «مشاركة» ثم «الآية فقط»، واختر من الآية كذا إلى الآية كذا. تخرج البطاقة بترويسة السورة وتحتها الآيات بسطور المصحف نفسها، والسطر الناقص في الوسط. الصورة تتسع لصفحة واحدة، وملف PDF للسورة كلها، والنص لأي مدى."],
   ] },
@@ -5175,9 +5187,10 @@ function searchPlaces(query) {
   const q = fold(query).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).trim(), out = [], m = /^(سوره|السوره|جز|الجز|حزب|الحزب|صفحه|الصفحه|ص)?\s*(\d{1,3})$/.exec(q), n = m ? +m[2] : 0, kind = m && m[1] ? m[1].replace(/^ال/, "") : "";   // (the fold drops the hamza of «جزء»)
   const sur = (k) => { const x = meta.surahs[k]; out.push([`سورة ${x.name}`, `${x.place} · ${ar(x.ayahs)} آية · الصفحة ${ar(x.page)}`, () => jump(x.page)]); };
   if (m) {
-    if ((!kind || kind === "سوره") && meta.surahs[n]) sur(n);
-    ["juz", "hizb"].forEach((t) => { const d = (!kind || kind === (t === "juz" ? "جز" : "حزب")) && meta[t].find((x) => x.n === n); if (d) out.push([(t === "juz" ? "الجزء " : "الحزب ") + ar(n), `الصفحة ${ar(d.page)}`, () => jump(d.page, d.ayah)]); });
+    // a bare number: the page first, then the surah, the hizb and the juz (Ahmad, Dec 2026)
     if ((!kind || kind === "صفحه" || kind === "ص") && n >= 1 && n <= 604) out.push([`الصفحة ${ar(n)}`, "", () => jump(n)]);
+    if ((!kind || kind === "سوره") && meta.surahs[n]) sur(n);
+    ["hizb", "juz"].forEach((t) => { const d = (!kind || kind === (t === "juz" ? "جز" : "حزب")) && meta[t].find((x) => x.n === n); if (d) out.push([(t === "juz" ? "الجزء " : "الحزب ") + ar(n), `الصفحة ${ar(d.page)}`, () => jump(d.page, d.ayah)]); });
   } else {
     const name = q.replace(/^(سوره|السوره)\s+/, ""), bare = (t) => fold(t).replace(/^ال/, "");
     if (name.length >= 2) Object.keys(meta.surahs).filter((k) => fold(meta.surahs[k].name).includes(name) || bare(meta.surahs[k].name).includes(name.replace(/^ال/, ""))).slice(0, 8).forEach(sur);
