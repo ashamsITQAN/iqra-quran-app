@@ -1555,7 +1555,16 @@ function decorate(svg) {
    which makes the writing bigger, and its lines, each kept exactly as printed, are set further apart to reach down the screen. */
 function fitPage(svg, art, room) {
   const inv = DOMMatrix.fromMatrix(svg.getScreenCTM()).inverse();
-  const box = (el) => { const r = el.getBoundingClientRect(), a = new DOMPoint(r.left, r.top).matrixTransform(inv), b = new DOMPoint(r.right, r.bottom).matrixTransform(inv); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, cy: (a.y + b.y) / 2, w: b.x - a.x, h: b.y - a.y }; };
+  // An element's box in the drawing's own units: its bounding box carried by its transforms up to the drawing. (It was taken
+  // from the screen, getBoundingClientRect, and mapped back with getScreenCTM; but on an iPhone, Safari leaves the page's
+  // CSS transforms out of one and not the other while a page is being drawn into place, so the lines were not spread and a
+  // gap stayed under the text (Ahmad's iPhone, Dec 2026). Both ends now come from the same matrices, so they cancel.)
+  const box = (el) => {
+    const bb = el.getBBox(), m = inv.multiply(DOMMatrix.fromMatrix(el.getScreenCTM()));
+    const ps = [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+    const xs = ps.map((q) => q.x), ys = ps.map((q) => q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    return { x0, y0, x1, y1, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+  };
   // A line is measured by its words alone: a sajdah or hizb mark drawn inside it reaches far above the writing and
   // would drag the line's middle up with it, and the middle is what says how far the line travels.
   const lineBox = (el) => {
