@@ -1084,10 +1084,12 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div class="sh-body">
     <div class="opt" id="shr-kind-row" hidden><h3>ما الذي تشاركه؟</h3><div class="seg" id="shr-kind" role="group" aria-label="ما الذي تشاركه"><button type="button" data-v="with" aria-pressed="true">الآية مع المحتوى</button><button type="button" data-v="bare" aria-pressed="false">الآية فقط</button></div></div>
     <div class="opt" id="shr-range-row" hidden><h3>الآيات</h3><div class="rng"><label>من الآية <select id="shr-from"></select></label><label>إلى الآية <select id="shr-to"></select></label></div></div>
+    <div class="opt" id="shr-rv-row" hidden><h3>فيديو بصوت قارئ</h3><div class="rng"><label>القارئ <select id="shr-rv-reciter"></select></label></div></div>
     <div class="opt" id="shr-count-row" hidden><h3>عدد الآيات المتتالية</h3><div class="seg" id="shr-count" role="group" aria-label="عدد الآيات المتتالية"><button type="button" data-v="1">١</button><button type="button" data-v="2">٢</button><button type="button" data-v="3">٣</button><button type="button" data-v="4">٤</button><button type="button" data-v="5">٥</button></div></div>
     <figure id="shr-preview" hidden><img alt="معاينة الصورة قبل حفظها"><figcaption class="note">معاينة الصورة</figcaption></figure>
     <div class="shr-opts">
       <button type="button" class="btn" id="shr-png"><strong>صورة PNG</strong><small>بطاقة مصمّمة، تناسب واتساب وفيسبوك</small></button>
+      <button type="button" class="btn" id="shr-rv" hidden><strong>فيديو بصوت القارئ</strong><small>بطاقة الآيات وتلاوتها، وما يُتلى يتلوّن أثناء التلاوة</small></button>
       <button type="button" class="btn" id="shr-video" hidden><strong>فيديو بتعليقك الصوتي</strong><small>بطاقة الآية خلفيةً وصوتك عليها، يُنشر أو يُحفظ</small></button>
       <button type="button" class="btn" id="shr-print"><strong>PDF نصي عالي الجودة</strong><small>آيات متجهية ونص حقيقي وهوامش فعّالة؛ يُحفظ من نافذة الطباعة</small></button>
       <button type="button" class="btn" id="shr-pdf"><strong>PDF سريع</strong><small>صفحات مصوَّرة، ينزل بضغطة واحدة</small></button>
@@ -3467,15 +3469,22 @@ async function paintDoc(d, pageH) {
     }); x += (ln.ltr ? 1 : -1) * (SP + extra); });
     g.direction = "rtl"; g.textAlign = "right";
   };
+  const boxes = [];   // a range's printed words on the card (filled as it is drawn)
   const items = d.range ? [] : [{ h: 64, draw: (g, y) => { g.fillStyle = "#1b2421"; g.font = "600 40px " + UI; g.fillText(d.title, W - P, y + 44); } }];
   if (d.range) {   // the surah's header in a gold frame, the range under it, then the printed lines, each centred
     const block = d.range.block, f = (inner - 80) / Math.max(1, block.clientWidth - 28);
     for (const sv of block.querySelectorAll("svg")) {
-      const x = await svgImage(sv, f, ""), kind = sv.dataset.kind;
+      const x = await svgImage(sv, f, ""), kind = sv.dataset.kind, sr = sv.getBoundingClientRect();
+      // each word's band (and each ayah's end mark), in the strip's own picture: for colouring what is recited in a video
+      const rel = kind === "hdr" || kind === "basm" ? [] : [...sv.querySelectorAll("g.word, g.ayah-mark")].map((w) => {
+        const m = (w.querySelector(".hit") || w).getBoundingClientRect(), k = w.dataset.wordKey || w.dataset.ayahKey || "";
+        const x0 = Math.max(0, (m.left - sr.left) * f), y0 = Math.max(0, (m.top - sr.top) * f), x1 = Math.min(x.w, (m.right - sr.left) * f), y1 = Math.min(x.h, (m.bottom - sr.top) * f);
+        return { key: w.dataset.wordKey || "", ayah: +k.split(":")[1], x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      }).filter((b) => b.w > 0 && b.h > 0);
       if (kind === "hdr") {
         items.push({ h: x.h + 40, draw: (g, y) => { g.fillStyle = "#f7f1e1"; g.strokeStyle = "#a67c2e"; g.lineWidth = 2.5; g.beginPath(); g.roundRect(P + 20, y + 6, inner - 40, x.h + 24, 16); g.fill(); g.stroke(); g.drawImage(x.im, (W - x.w) / 2, y + 18, x.w, x.h); } });
         items.push({ h: 22, draw: () => {} });
-      } else items.push({ h: x.h + (kind === "basm" ? 14 : 6), draw: (g, y) => g.drawImage(x.im, (W - x.w) / 2, y, x.w, x.h) });
+      } else items.push({ h: x.h + (kind === "basm" ? 14 : 6), draw: (g, y) => { g.drawImage(x.im, (W - x.w) / 2, y, x.w, x.h); rel.forEach((b) => boxes.push({ ...b, x: b.x + (W - x.w) / 2, y: b.y + y })); } });
     }
   }
   if (d.source) items.push({ h: 52, draw: (g, y) => { g.fillStyle = "#0f6e56"; g.font = "500 28px " + UI; g.fillText(d.source, W - P, y + 34); } });
@@ -3518,7 +3527,7 @@ async function paintDoc(d, pageH) {
   const total = items.reduce((n, x) => n + x.h, 0), room = pageH ? pageH - 2 * P : total, pages = [[]];
   let used = 0;
   items.forEach((it) => { if (used + it.h > room && used) { pages.push([]); used = 0; } pages[pages.length - 1].push(it); used += it.h; });
-  return { lines: lines.length, canvases: pages.map((pg, n) => {
+  return { lines: lines.length, boxes, canvases: pages.map((pg, n) => {
     const H = pageH || total + 2 * P, cv = document.createElement("canvas"), g = cv.getContext("2d");
     cv.width = W; cv.height = H;
     g.fillStyle = "#eef1ee"; g.fillRect(0, 0, W, H);
@@ -3648,6 +3657,72 @@ async function videoOf(d, onTick) {
   await new Promise((res) => { au.onended = res; });
   clearInterval(tick); rec.stop(); await done; ac.close().catch(() => {}); URL.revokeObjectURL(au.src);
   return { blob: new Blob(parts, { type: type.split(";")[0] }), ext: /mp4/.test(type) ? "mp4" : "webm" };
+}
+/* Ayat in a reciter's voice (Ahmad, Dec 2026): the card of the ayat shared alone as the picture, the recitation from the first
+   ayah to the last as the sound, and what is being recited coloured as it is heard: word by word where the recitation has word
+   timings (data/timings.json), else ayah by ayah. Made in real time, like the voice comment's video.
+   Waiting on Fanar: its audio storage (storage.cms.itqan.dev) sends no Access-Control-Allow-Origin, so a browser may play the
+   recitation but not take its sound (the audio fails to load as crossOrigin, and a media source gives silence), and the licence
+   of the recitations for sharing clips is not stated. So it is off (RECITE_VIDEO) until both are settled at the source; ?rv
+   shows it for checks. It is not worked around here (HANDOFF: the app shows Fanar as it is). */
+const RECITE_VIDEO = false, rvOn = () => RECITE_VIDEO || new URLSearchParams(location.search).has("rv");
+const RV_TINT = "#cde8da";   // the colour of what is being recited, laid under the ink (multiplied, so the ink stays dark)
+async function reciteVideo(d, reciter, onTick) {
+  const { su, from, to } = d.range, tr = await loadTrack(reciter, su);
+  if (!tr.at || !tr.at[from] || !tr.at[to]) throw Object.assign(new Error("untimed"), { say: "تلاوة هذا القارئ غير مزمّنة لهذه الآيات في فنار، فلا يمكن قصّها." });
+  const fine = await loadFine(reciter, su).catch(() => null);
+  // from the first ayah of a surah, the opening (and the basmala the card shows) comes too
+  const st = from === 1 && su !== 1 && su !== 9 ? 0 : tr.at[from][0], en = tr.at[to][1];
+  const steps = [];
+  for (let a = from; a <= to; a++) {
+    const ws = fine && fine.ayahs[a];
+    if (ws && ws.length) ws.forEach(([w, s0, e0]) => steps.push({ s: s0, e: e0, key: `${su}:${a}:${w}` }));
+    else if (tr.at[a]) steps.push({ s: tr.at[a][0], e: tr.at[a][1], ayah: a });
+  }
+  const r = await paintDoc(d, 0), src = r.canvases[0], W = src.width, H = src.height + (src.height % 2);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  const paint = (t) => {   // every tick, changed or not: a canvas gives the recorder a frame only when it is painted
+    const now = steps.find((x) => t >= x.s && t < x.e) || null;
+    g.fillStyle = "#eef1ee"; g.fillRect(0, 0, W, H); g.drawImage(src, 0, 0);
+    if (!now) return;
+    g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = RV_TINT;
+    // a word alone, or an ayah as one band on each of its lines
+    const rows = new Map();
+    r.boxes.filter((b) => (now.key ? b.key === now.key : b.ayah === now.ayah)).forEach((b) => { const k = Math.round(b.y / 8), u = rows.get(k);
+      rows.set(k, u ? { x: Math.min(u.x, b.x), y: Math.min(u.y, b.y), r: Math.max(u.r, b.x + b.w), b: Math.max(u.b, b.y + b.h) } : { x: b.x, y: b.y, r: b.x + b.w, b: b.y + b.h }); });
+    rows.forEach((u) => { g.beginPath(); g.roundRect(u.x, u.y, u.r - u.x, u.b - u.y, 10); g.fill(); });
+    g.restore();
+  };
+  paint(st);
+  const au = new Audio(); au.crossOrigin = "anonymous"; au.preload = "auto";
+  await new Promise((res, rej) => { au.onloadedmetadata = res; au.onerror = () => rej(Object.assign(new Error("audio"), { say: "تعذّر أخذ صوت التلاوة من فنار: خادم التلاوات لا يسمح بعد بذلك للتطبيقات." })); au.src = tr.url; });
+  await new Promise((res) => { au.onseeked = res; au.currentTime = st / 1000; });
+  const ac = new AudioContext(), dest = ac.createMediaStreamDestination(); ac.createMediaElementSource(au).connect(dest);
+  const stream = new MediaStream([...cv.captureStream(20).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const type = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/webm;codecs=vp9,opus", "video/webm"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) { ac.close().catch(() => {}); throw Object.assign(new Error("no recorder"), { say: "هذا المتصفح لا يصنع الفيديو." }); }
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 1500000, audioBitsPerSecond: 128000 }), parts = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) parts.push(e.data); };
+  const done = new Promise((res) => { rec.onstop = res; });
+  rec.start(1000); await au.play();
+  await new Promise((res) => {
+    const tick = setInterval(() => { const t = au.currentTime * 1000; paint(t); onTick && onTick(Math.max(0, t - st), en - st); if (t >= en || au.ended) { clearInterval(tick); res(); } }, 40);
+  });
+  au.pause(); paint(en); await new Promise((res) => setTimeout(res, 250));   // the last frame reaches the recorder before it stops
+  rec.stop(); await done; ac.close().catch(() => {});
+  return { blob: new Blob(parts, { type: type.split(";")[0] }), ext: /mp4/.test(type) ? "mp4" : "webm" };
+}
+// The reciters offered for it: those timed for the surah of the ayat.
+async function rvFill() {
+  const d = shareDoc, ok = rvOn() && d && d.range && d.range.lines <= RANGE_PNG_LINES;
+  $("#shr-rv-row").hidden = $("#shr-rv").hidden = true;
+  if (!ok) return;
+  const list = (await loadReciters().catch(() => [])).filter((x) => recTimed(x, d.range.su));
+  if (d !== shareDoc || !list.length) return;
+  const sel = $("#shr-rv-reciter"), keep = sel.value || store.get("rvreciter", "");
+  sel.replaceChildren(...list.map((x) => { const o = document.createElement("option"); o.value = x.id; o.textContent = recLabel(x); return o; }));
+  if (list.some((x) => x.id === keep)) sel.value = keep;
+  $("#shr-rv-row").hidden = $("#shr-rv").hidden = false;
 }
 // Drive: each voice comment once, as iqra-vn-<id>.<ext> in the app's folder; what a note of another device holds comes down.
 async function voiceSync() {
@@ -3806,7 +3881,7 @@ async function setShareCount(n) {
   shareDoc = d; $("#shr-video").hidden = !(shareDoc && shareDoc.voice);
   $("#shr-what").textContent = [shareDoc.source, shareDoc.title].filter(Boolean).join(" · ");
   if (d.range && d.range.lines > RANGE_PNG_LINES) { $("#shr-png").disabled = true; $("#shr-msg").textContent = `الآيات المختارة ${ar(d.range.lines)} سطرًا في المصحف: تُشارَك PDF أو نصًّا. والصورة تتسع لصفحة واحدة (${ar(RANGE_PNG_LINES)} سطرًا).`; }
-  updatePreview();
+  updatePreview(); rvFill();
 }
 // The range offered for ayahs shared alone: the open ayah (from and to), or the whole surah from its window.
 const shareRange = { su: 0 };
@@ -3840,7 +3915,7 @@ const PNG_MAX = 60;   // lines of text beyond which a single picture is too tall
 function openShare(d, offerBare) {   // offerBare: the ayah of the open window may also be shared alone
   const bareOk = offerBare && canBare();
   if (!d && !bareOk) return toast("لا يوجد محتوى للمشاركة هنا.");
-  shareWith = d; shareBare = !d; shareCount = 1; shareDoc = null; updatePreview();
+  shareWith = d; shareBare = !d; shareCount = 1; shareDoc = null; updatePreview(); rvFill();
   $("#shr-kind-row").hidden = !(bareOk && d); $("#shr-range-row").hidden = true;
   if (bareOk) fillRange();
   show(shareBox, true);
@@ -3861,6 +3936,11 @@ async function shareAs(kind) {
     if (kind === "txt") return done(await deliver(new Blob([await docText(d)], { type: "text/plain;charset=utf-8" }), d.name + ".txt", "text/plain"), "الملف النصي");
     if (kind === "print") { msg.textContent = "في نافذة الطباعة اختر الوجهة «حفظ بتنسيق PDF» ثم اضغط «حفظ»."; await printDoc(d); return; }
     msg.textContent = "جارٍ التجهيز…";
+    if (kind === "rv") {   // made in real time too: the recitation plays once, silently, into the recorder
+      const rc = $("#shr-rv-reciter").value; store.set("rvreciter", rc);
+      const v = await reciteVideo(d, rc, (t, all) => { msg.textContent = `جارٍ صنع الفيديو: ${clockMs(t)} من ${clockMs(all)}… لا تغلق النافذة.`; });
+      return done(await deliver(v.blob, `${d.name}-r${rc}.${v.ext}`, v.blob.type), "الفيديو");
+    }
     if (kind === "video") {   // made in real time: the voice plays once, silently, into the recorder
       const v = await videoOf(d, (t, all) => { msg.textContent = `جارٍ صنع الفيديو: ${clockMs(t)} من ${clockMs(all)}… لا تغلق النافذة.`; });
       return done(await deliver(v.blob, d.name + "." + v.ext, v.blob.type), "الفيديو");
@@ -3875,9 +3955,9 @@ async function shareAs(kind) {
     }
     const r = await paintDoc(d, 1528);
     return done(await deliver(pdfOf(r.canvases), d.name + ".pdf", "application/pdf"), `ملف PDF (${ar(r.canvases.length)} صفحة)`);
-  } catch (e) { msg.textContent = "تعذّر تجهيز الملف."; }
+  } catch (e) { msg.textContent = (e && e.say) || "تعذّر تجهيز الملف."; }
 }
-[["png", "png"], ["video", "video"], ["print", "print"], ["pdf", "pdf"], ["txt", "txt"], ["copy", "copy"]].forEach(([id, kind]) => $("#shr-" + id).addEventListener("click", () => shareAs(kind)));
+[["png", "png"], ["rv", "rv"], ["video", "video"], ["print", "print"], ["pdf", "pdf"], ["txt", "txt"], ["copy", "copy"]].forEach(([id, kind]) => $("#shr-" + id).addEventListener("click", () => shareAs(kind)));
 $("#shr-close").addEventListener("click", () => show(shareBox, false));
 $("#sh-share").addEventListener("click", () => openShare(shown && shown.player ? null : docShown(), true));
 
