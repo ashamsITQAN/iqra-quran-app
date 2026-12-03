@@ -124,6 +124,7 @@ body.full .fs{display:grid}
 .head button,.foot button{background:none;border:0;padding:4px 8px;border-radius:6px;color:inherit}
 .head button:hover,.foot button:hover{background:var(--tint)}
 .art{position:relative;border-block:1px solid var(--mark);margin-inline:6px}
+.art.opens{border-top-color:transparent}   /* a page that opens with a surah's banner: no gold line above it */
 .art svg{display:block;width:100%;height:100%;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .art svg g.prs .hit,.art svg g.ayah-fragment.prs g.word .hit{fill:var(--tint)}.art svg .banner.prs{fill:var(--tint)}
 .art .wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
@@ -1484,6 +1485,9 @@ function decorate(svg) {
     r.setAttribute("rx", 2.5); r.dataset.sid = g.dataset.sid;
     frame.insertBefore(r, g);
   });
+  // A page that opens with a surah's banner drops the gold line above its text: the banner is the frame there (Ahmad, Dec 2026).
+  const art = svg.closest(".art");
+  if (art) { let first = null, top = Infinity; svg.querySelectorAll("g.line").forEach((l) => { const y = l.getBoundingClientRect().top; if (y < top) { top = y; first = l; } }); art.classList.toggle("opens", !!(first && first.querySelector("g.surah-name"))); }
   // Word targets double as the highlight. Printed lines sit at an even pitch, so a straight line is fitted
   // through the lines' ink centres and every word gets a band of one pitch around its line's fitted centre,
   // reaching halfway to its neighbours: colour then moves along one even channel per line, however tall or
