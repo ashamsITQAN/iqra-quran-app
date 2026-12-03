@@ -3680,11 +3680,17 @@ async function reciteVideo(d, reciter, onTick) {
   if (fine && words.length) fine.groups.filter((x) => x[3] >= from && x[2] <= to).forEach((x) => groups.push({ s: x[0], e: x[1], keys: new Set(wordsIn(fine, su, x[2], x[3], x[0], x[1])) }));
   const r = await paintDoc(d, 0), src = r.canvases[0], W = src.width, H = src.height + (src.height % 2);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  // The card's lines (boxes whose middles lie within half a box of each other), and one height for every band on every line,
+  // so the colour neither rises nor falls from word to word or layer to layer (Ahmad)
+  const lines = [];
+  r.boxes.forEach((b) => { const m = b.y + b.h / 2, u = lines.find((x) => Math.abs(x.m - m) < b.h / 2);
+    if (u) { u.t = Math.min(u.t, b.y); u.b = Math.max(u.b, b.y + b.h); u.m = (u.t + u.b) / 2; } else lines.push({ t: b.y, b: b.y + b.h, m }); });
+  r.boxes.forEach((b) => { b.line = lines.find((x) => Math.abs(x.m - (b.y + b.h / 2)) < b.h / 2) || lines[0]; });
+  const hs = lines.map((x) => x.b - x.t).sort((p, q) => p - q), bh = hs.length ? hs[hs.length >> 1] : 0;
   const band = (pick, tint) => {   // the chosen words as one band on each line they sit on
-    const rows = [];   // boxes whose middles lie within half a box of each other are on one line
-    r.boxes.filter(pick).forEach((b) => { const m = b.y + b.h / 2, u = rows.find((x) => Math.abs((x.y + x.b) / 2 - m) < b.h / 2);
-      if (u) Object.assign(u, { x: Math.min(u.x, b.x), y: Math.min(u.y, b.y), r: Math.max(u.r, b.x + b.w), b: Math.max(u.b, b.y + b.h) }); else rows.push({ x: b.x, y: b.y, r: b.x + b.w, b: b.y + b.h }); });
-    g.fillStyle = tint; rows.forEach((u) => { g.beginPath(); g.roundRect(u.x, u.y, u.r - u.x, u.b - u.y, 10); g.fill(); });
+    const rows = new Map();
+    r.boxes.filter(pick).forEach((b) => { const u = rows.get(b.line); rows.set(b.line, u ? { x: Math.min(u.x, b.x), r: Math.max(u.r, b.x + b.w) } : { x: b.x, r: b.x + b.w }); });
+    g.fillStyle = tint; rows.forEach((u, ln) => { g.beginPath(); g.roundRect(u.x, ln.m - bh / 2, u.r - u.x, bh, 10); g.fill(); });
   };
   const paint = (t) => {   // every tick, changed or not: a canvas gives the recorder a frame only when it is painted
     g.fillStyle = "#eef1ee"; g.fillRect(0, 0, W, H); g.drawImage(src, 0, 0);
