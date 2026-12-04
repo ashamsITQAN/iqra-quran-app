@@ -5,6 +5,8 @@
 const CACHE = "iqra-__BUILD__", KEPT = "iqra-offline";
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "manifest.webmanifest", "icon-192.png"]).catch(() => {}))); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== KEPT).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+// a kept copy as the page stored it: some are stored compressed to spare the device
+const unkept = (kept) => (!kept || kept.headers.get("x-iqra-enc") !== "gzip" ? kept : new Response(kept.body.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": kept.headers.get("Content-Type") || "application/octet-stream" } }));
 const fonts = (u) => u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com";
 self.addEventListener("fetch", (e) => {
   const r = e.request, u = new URL(r.url);
@@ -17,6 +19,10 @@ self.addEventListener("fetch", (e) => {
   if (u.searchParams.has("h")) return;   // a file being fetched for keeping: always from the network
   if (r.mode === "navigate" || u.pathname.endsWith("version.json") || u.pathname.endsWith("data/offline.json")) {
     e.respondWith(fetch(r).then((res) => { if (res.ok && r.mode === "navigate") caches.open(CACHE).then((c) => c.put("./", res.clone())); return res; }).catch(() => caches.match(r.mode === "navigate" ? "./" : r, { ignoreSearch: r.mode !== "navigate" })));
+    return;
+  }
+  if (u.pathname.includes("/data/") && u.pathname.endsWith(".json")) {   // the app's small lists (reciters, timings, index): from the network first, so a new build never meets an older kept copy; kept or cached copies when offline
+    e.respondWith(caches.open(CACHE).then((c) => fetch(r).then((res) => { if (res.ok) c.put(r, res.clone()); return res; }).catch(async () => (await c.match(r)) || unkept(await caches.open(KEPT).then((k) => k.match(r, { ignoreSearch: true }))) || Response.error())));
     return;
   }
   e.respondWith(caches.open(CACHE).then((c) => c.match(r).then(async (hit) => {
