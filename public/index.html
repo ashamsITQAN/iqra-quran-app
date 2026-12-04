@@ -186,6 +186,8 @@ body[data-tpi="3"]{--tpo:52%}
    drawn by ayahBands() under the writing; the words' own square bands stay clear for it. */
 .art svg g.ayah-fragment:is(.hov,.sel,.prs) g.word:not(.sel) .hit,.art svg g.ayah-mark:is(.hov,.sel,.prs) .hit{fill:transparent !important}
 .art svg .bands rect{fill:var(--tint);pointer-events:none}
+.art svg .bands rect.ph{fill:var(--tint-strong)}.art svg .bands rect.wd{fill:var(--accent)}
+.art svg g.ayah-fragment.now g.word .hit,.art svg g.ayah-fragment g.word:is(.ph,.wd) .hit{fill:transparent !important}   /* recited: drawn round by ayahBands */
 /* and when the reader works word by word: the word pointed at, pressed or open has round corners too (Ahmad) */
 body:not(.by-ayah) .art svg g.word:hover .hit,.art svg g.word:is(.sel,.prs) .hit,body:not(.by-ayah) .art svg g.ayah-mark:is(:hover,.prs,.sel) .hit{rx:5px;ry:5px}
 .art svg .banner.sel{fill:var(--tint-strong);stroke:var(--accent)}
@@ -1917,28 +1919,37 @@ function dockSheet() {
    or open, each line one band from its first word to its last (and its number), with round ends, under the writing. Kept
    up to date by watching the classes on the pages, so whatever shades an ayah gets the band. Measured in the drawing's own
    units (getBBox and getScreenCTM only), as fitPage is. */
-const BAND_ON = ["hov", "sel", "prs"];
+const BAND_ON = ["hov", "sel", "prs", "now"];   // (now: the ayah being recited)
+// Three layers, each one band per line: the ayah (pointed at, pressed, open or being recited), the reciter's sentence in it
+// (words .ph), the word being said (.wd). The square bands of those words stay clear for them (Ahmad: round ends throughout).
 function ayahBands(svg) {
   const content = svg.querySelector("#content"); if (!content) return;
   const host = content.parentNode; let layer = host.querySelector(":scope > g.bands");
-  const on = [...svg.querySelectorAll("g.ayah-fragment, g.ayah-mark")].filter((g) => BAND_ON.some((c) => g.classList.contains(c)));
-  if (!on.length) { if (layer) layer.replaceChildren(); return; }
+  const hits = (sel) => [...svg.querySelectorAll(sel)];
+  const ayah = hits("g.ayah-fragment, g.ayah-mark").filter((g) => BAND_ON.some((c) => g.classList.contains(c))).flatMap((g) => [...g.querySelectorAll(g.matches("g.ayah-mark") ? ":scope > .hit" : "g.word > .hit")]);
+  const sets = [["", ayah], ["ph", hits("g.word.ph > .hit")], ["wd", hits("g.word.wd > .hit")]];
+  if (!sets.some(([, h]) => h.length)) { if (layer) layer.replaceChildren(); return; }
   if (!layer) { layer = document.createElementNS("http://www.w3.org/2000/svg", "g"); layer.setAttribute("class", "bands"); host.insertBefore(layer, content); }
-  const inv = DOMMatrix.fromMatrix(host.getScreenCTM()).inverse(), rows = [];
-  on.forEach((g) => g.querySelectorAll(g.matches("g.ayah-mark") ? ":scope > .hit" : "g.word > .hit").forEach((h) => {
-    const bb = h.getBBox(), m = inv.multiply(DOMMatrix.fromMatrix(h.getScreenCTM()));
-    const ps = [[bb.x, bb.y], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
-    const x0 = Math.min(ps[0].x, ps[1].x), x1 = Math.max(ps[0].x, ps[1].x), y0 = Math.min(ps[0].y, ps[1].y), y1 = Math.max(ps[0].y, ps[1].y), mid = (y0 + y1) / 2;
-    const u = rows.find((r) => Math.abs((r.y0 + r.y1) / 2 - mid) < (y1 - y0) / 2);
-    if (u) Object.assign(u, { x0: Math.min(u.x0, x0), x1: Math.max(u.x1, x1), y0: Math.min(u.y0, y0), y1: Math.max(u.y1, y1) }); else rows.push({ x0, x1, y0, y1 });
-  }));
-  layer.replaceChildren(...rows.map((u) => { const r = document.createElementNS("http://www.w3.org/2000/svg", "rect"), rad = Math.min(6, (u.y1 - u.y0) / 3);
-    Object.entries({ x: u.x0, y: u.y0, width: u.x1 - u.x0, height: u.y1 - u.y0, rx: rad, ry: rad }).forEach(([k, v]) => r.setAttribute(k, +(+v).toFixed(3))); return r; }));
+  const inv = DOMMatrix.fromMatrix(host.getScreenCTM()).inverse(), out = [];
+  sets.forEach(([cls, list]) => {
+    const rows = [];
+    list.forEach((h) => {
+      const bb = h.getBBox(), m = inv.multiply(DOMMatrix.fromMatrix(h.getScreenCTM()));
+      const ps = [[bb.x, bb.y], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+      const x0 = Math.min(ps[0].x, ps[1].x), x1 = Math.max(ps[0].x, ps[1].x), y0 = Math.min(ps[0].y, ps[1].y), y1 = Math.max(ps[0].y, ps[1].y), mid = (y0 + y1) / 2;
+      const u = rows.find((r) => Math.abs((r.y0 + r.y1) / 2 - mid) < (y1 - y0) / 2);
+      if (u) Object.assign(u, { x0: Math.min(u.x0, x0), x1: Math.max(u.x1, x1), y0: Math.min(u.y0, y0), y1: Math.max(u.y1, y1) }); else rows.push({ x0, x1, y0, y1 });
+    });
+    rows.forEach((u) => { const r = document.createElementNS("http://www.w3.org/2000/svg", "rect"), rad = Math.min(6, (u.y1 - u.y0) / 3);
+      Object.entries({ x: u.x0, y: u.y0, width: u.x1 - u.x0, height: u.y1 - u.y0, rx: rad, ry: rad }).forEach(([k, v]) => r.setAttribute(k, +(+v).toFixed(3)));
+      if (cls) r.setAttribute("class", cls); out.push(r); });
+  });
+  layer.replaceChildren(...out);
 }
 { const due = new Set(); let raf = 0;
   const later = (svg) => { if (!svg) return; due.add(svg); if (!raf) raf = requestAnimationFrame(() => { raf = 0; due.forEach((x) => { if (x.isConnected) try { ayahBands(x); } catch (e) {} }); due.clear(); }); };
   new MutationObserver((ms) => ms.forEach((m) => {
-    if (m.type === "attributes") { if (m.target.matches && m.target.matches("g.ayah-fragment, g.ayah-mark")) later(m.target.ownerSVGElement); }
+    if (m.type === "attributes") { if (m.target.matches && m.target.matches("g.ayah-fragment, g.ayah-mark, g.word")) later(m.target.ownerSVGElement); }
     else m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; if (n.matches("svg")) later(n); else n.querySelectorAll && n.querySelectorAll(".art svg").forEach(later); });
   })).observe(spread, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "transform"] }); }
 // In ayah mode, pointing at any word lights the whole ayah: every line of it, and its number.
