@@ -7,7 +7,7 @@ memorising in the app the next morning, surah by surah, without each device aski
 Output: [{id, reciter, riwayah, title, publisher, surahs: [n, ...], timed: [n, ...]}], timed recitations first.
 If Fanar cannot be read the file is left as it was and the app asks Fanar itself, as it did before.
 """
-import json, sys, time, urllib.request
+import json, os, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 API = "https://api.cms.itqan.dev"
@@ -41,6 +41,15 @@ def one(x):
 
 with ThreadPoolExecutor(6) as ex:
     rows = [r for r in ex.map(one, recs) if r["surahs"]]
+# Timings kept in the app itself (public/timings, listed in data/timings.json; Munajjam's work, as for al-Minshawi, which
+# Fanar has untimed) count as timed too: they carry each ayah's bounds as well as its words and sentences.
+try:
+    local = json.load(open(os.path.join(os.path.dirname(out), "timings.json"), encoding="utf8"))
+    for r in rows:
+        mine = [n for n in local.get(r["id"], []) if os.path.exists(os.path.join(os.path.dirname(out), "..", "timings", r["id"], f"{n:03d}.json"))]
+        r["timed"] = sorted(set(r["timed"]) | (set(mine) & set(r["surahs"])))
+except FileNotFoundError:
+    pass
 rows.sort(key=lambda r: (-len(r["timed"]), r["reciter"]))
 json.dump(rows, open(out, "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
 print("recitations:", len(rows), "fully timed:", sum(len(r["timed"]) == len(r["surahs"]) for r in rows),
