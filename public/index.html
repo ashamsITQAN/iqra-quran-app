@@ -1112,12 +1112,12 @@ input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div class="sh-body">
     <div class="opt" id="shr-kind-row" hidden><h3>ما الذي تشاركه؟</h3><div class="seg" id="shr-kind" role="group" aria-label="ما الذي تشاركه"><button type="button" data-v="with" aria-pressed="true">الآية مع المحتوى</button><button type="button" data-v="bare" aria-pressed="false">الآية فقط</button></div></div>
     <div class="opt" id="shr-range-row" hidden><h3>الآيات</h3><div class="rng"><label>من الآية <select id="shr-from"></select></label><label>إلى الآية <select id="shr-to"></select></label></div></div>
-    <div class="opt" id="shr-rv-row" hidden><h3>فيديو بصوت قارئ</h3><div class="rng"><label>القارئ <select id="shr-rv-reciter"></select></label></div></div>
+    <div class="opt" id="shr-rv-row" hidden><h3>فيديو بصوت قارئ</h3><div class="rng" id="shr-rv-pick"><label>القارئ <select id="shr-rv-reciter"></select></label></div><p class="note" id="shr-rv-note" hidden>غير متاح بعد: خادم التلاوات في فنار لا يسمح للتطبيقات بعدُ بأخذ صوت التلاوة. يظهر الزر هنا وحده حين يسمح.</p></div>
     <div class="opt" id="shr-count-row" hidden><h3>عدد الآيات المتتالية</h3><div class="seg" id="shr-count" role="group" aria-label="عدد الآيات المتتالية"><button type="button" data-v="1">١</button><button type="button" data-v="2">٢</button><button type="button" data-v="3">٣</button><button type="button" data-v="4">٤</button><button type="button" data-v="5">٥</button></div></div>
     <figure id="shr-preview" hidden><img alt="معاينة الصورة قبل حفظها"><figcaption class="note">معاينة الصورة</figcaption></figure>
     <div class="shr-opts">
       <button type="button" class="btn" id="shr-png"><strong>صورة PNG</strong><small>بطاقة مصمّمة، تناسب واتساب وفيسبوك</small></button>
-      <button type="button" class="btn" id="shr-rv" hidden><strong>فيديو بصوت القارئ</strong><small>بطاقة الآيات وتلاوتها، وما يُتلى يتلوّن أثناء التلاوة</small></button>
+      <button type="button" class="btn" id="shr-rv" hidden><strong>فيديو بصوت القارئ</strong><small>ملف MP4 يناسب واتساب وبقية التطبيقات: بطاقة الآيات وتلاوتها، وما يُتلى يتلوّن</small></button>
       <button type="button" class="btn" id="shr-video" hidden><strong>فيديو بتعليقك الصوتي</strong><small>بطاقة الآية خلفيةً وصوتك عليها، يُنشر أو يُحفظ</small></button>
       <button type="button" class="btn" id="shr-print"><strong>PDF نصي عالي الجودة</strong><small>آيات متجهية ونص حقيقي وهوامش فعّالة؛ يُحفظ من نافذة الطباعة</small></button>
       <button type="button" class="btn" id="shr-pdf"><strong>PDF سريع</strong><small>صفحات مصوَّرة، ينزل بضغطة واحدة</small></button>
@@ -3801,12 +3801,29 @@ async function videoOf(d, onTick) {
 }
 /* Ayat in a reciter's voice (Ahmad, Dec 2026): the card of the ayat shared alone as the picture, the recitation from the first
    ayah to the last as the sound, and what is being recited coloured as it is heard, in three layers where the recitation has word
-   timings (data/timings.json): the ayah, the reciter's sentence in it, the word in that; else the ayah alone. Made in real time, like the voice comment's video.
-   Waiting on Fanar: its audio storage (storage.cms.itqan.dev) sends no Access-Control-Allow-Origin, so a browser may play the
-   recitation but not take its sound (the audio fails to load as crossOrigin, and a media source gives silence), and the licence
-   of the recitations for sharing clips is not stated. So it is off (RECITE_VIDEO) until both are settled at the source; ?rv
-   shows it for checks. It is not worked around here (HANDOFF: the app shows Fanar as it is). */
-const RECITE_VIDEO = false, rvOn = () => RECITE_VIDEO || new URLSearchParams(location.search).has("rv");
+   timings (data/timings.json): the ayah, the reciter's sentence in it, the word in that; else the ayah alone.
+   The file is an ordinary MP4 (H.264 picture, AAC sound, its index at the front) that WhatsApp and the other apps take (Ahmad,
+   Dec 2026): the sound is heard once in real time and kept, then the pictures are drawn at their exact times and both are
+   encoded with WebCodecs and put together by mp4-muxer (vendor/, MIT). A browser without an AAC encoder gets what its recorder
+   writes, as before. Turned on by Ahmad (4 Dec 2026). It needs Fanar's audio storage to let the app take the sound (CORS): until
+   it does, the window says so and offers no button; ?rv shows the button anyway, for checks. Not worked around here. */
+const RECITE_VIDEO = true, rvOn = () => RECITE_VIDEO || new URLSearchParams(location.search).has("rv");
+// Whether Fanar's audio storage lets the app take the sound (CORS), asked once: a request that the browser refuses throws
+let rvCorsP = null;
+const rvCors = (url) => rvCorsP || (rvCorsP = fetch(url, { method: "HEAD", cache: "no-store" }).then((r) => r.ok || r.status === 206).catch(() => false));
+let muxerP = null;
+const loadMuxer = () => muxerP || (muxerP = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "vendor/mp4-muxer-5.1.3.min.js"; sc.onload = () => res(window.Mp4Muxer); sc.onerror = () => { muxerP = null; rej(new Error("muxer")); }; document.head.append(sc); }));
+// The encoders for a WhatsApp-ready MP4 here, or null: H.264 for the picture, AAC for the sound (?rvopus: Opus, for checks only)
+async function mp4Plan(W, H) {
+  if (!window.VideoEncoder || !window.AudioEncoder || !window.AudioWorkletNode) return null;
+  const fps = 15, vbr = 2500000;
+  let vc = null;
+  for (const c of ["avc1.640028", "avc1.4d0028", "avc1.42e028", "avc1.42001f"]) { try { if ((await VideoEncoder.isConfigSupported({ codec: c, width: W, height: H, bitrate: vbr, framerate: fps })).supported) { vc = c; break; } } catch (e) {} }
+  if (!vc) return null;
+  const opus = new URLSearchParams(location.search).has("rvopus");
+  for (const sr of [48000, 44100]) { try { const ok = (await AudioEncoder.isConfigSupported({ codec: opus ? "opus" : "mp4a.40.2", sampleRate: sr, numberOfChannels: 2, bitrate: 128000 })).supported; if (ok) return { vc, ac: opus ? "opus" : "mp4a.40.2", mux: opus ? "opus" : "aac", sr, fps, vbr }; } catch (e) {} }
+  return null;
+}
 const RV_TINT = ["#e9f4ee", "#d3ebdf", "#b5dcc8"];   // what is being recited: the ayah, the sentence in it, the word in that (deeper each)
 async function reciteVideo(d, reciter, onTick) {
   const { su, from, to } = d.range, tr = await loadTrack(reciter, su);
@@ -3847,9 +3864,11 @@ async function reciteVideo(d, reciter, onTick) {
     g.restore();
   };
   paint(st);
+  const plan = await mp4Plan(W, H);
   const au = new Audio(); au.crossOrigin = "anonymous"; au.preload = "auto";
   await new Promise((res, rej) => { au.onloadedmetadata = res; au.onerror = () => rej(Object.assign(new Error("audio"), { say: "تعذّر أخذ صوت التلاوة من فنار: خادم التلاوات لا يسمح بعد بذلك للتطبيقات." })); au.src = tr.url; });
   await new Promise((res) => { au.onseeked = res; au.currentTime = st / 1000; });
+  if (plan) return await mp4Video({ au, st, en, paint, cv, W, H, plan, onTick });
   const ac = new AudioContext(), dest = ac.createMediaStreamDestination(); ac.createMediaElementSource(au).connect(dest);
   const stream = new MediaStream([...cv.captureStream(20).getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const type = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/webm;codecs=vp9,opus", "video/webm"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
@@ -3865,13 +3884,56 @@ async function reciteVideo(d, reciter, onTick) {
   rec.stop(); await done; ac.close().catch(() => {});
   return { blob: new Blob(parts, { type: type.split(";")[0] }), ext: /mp4/.test(type) ? "mp4" : "webm" };
 }
-// The reciters offered for it: those timed for the surah of the ayat.
+// The sound heard once in real time, kept as it plays; then the pictures at their exact times; both encoded and put in one MP4.
+async function mp4Video({ au, st, en, paint, cv, W, H, plan, onTick }) {
+  const Mp4Muxer = await loadMuxer();
+  const ac = new AudioContext({ sampleRate: plan.sr }), node = ac.createMediaElementSource(au), sr = ac.sampleRate;
+  const code = 'registerProcessor("keep",class extends AudioWorkletProcessor{process(i){const x=i[0];if(x&&x.length)this.port.postMessage(x.map((c)=>c.slice(0)));return true}});';
+  await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "application/javascript" })));
+  const keep = new AudioWorkletNode(ac, "keep"), mute = ac.createGain(), bits = [];
+  mute.gain.value = 0; node.connect(keep); keep.connect(mute); mute.connect(ac.destination);   // silent while it is made, as the voice video is
+  let on = false; keep.port.onmessage = (e) => { if (on) bits.push(e.data); };
+  on = true; await au.play();
+  await new Promise((res) => { const tick = setInterval(() => { const t = au.currentTime * 1000; onTick && onTick(Math.max(0, t - st), en - st); if (t >= en || au.ended) { clearInterval(tick); res(); } }, 100); });
+  on = false; au.pause(); await ac.close().catch(() => {});
+  // the sound, cut at the last ayah's end, as two channels
+  const n = Math.min(bits.reduce((k, b) => k + b[0].length, 0), Math.round(((en - st) / 1000) * sr));
+  const L = new Float32Array(n), R = new Float32Array(n); let at = 0;
+  for (const b of bits) { const m = Math.min(b[0].length, n - at); if (m <= 0) break; L.set(b[0].subarray(0, m), at); R.set((b[1] || b[0]).subarray(0, m), at); at += m; }
+  const dur = n / sr;
+  const target = new Mp4Muxer.ArrayBufferTarget();
+  const mux = new Mp4Muxer.Muxer({ target, video: { codec: "avc", width: W, height: H }, audio: { codec: plan.mux, numberOfChannels: 2, sampleRate: sr }, fastStart: "in-memory", firstTimestampBehavior: "offset" });
+  let fail = null;
+  const ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: (e) => { fail = e; } });
+  ae.configure({ codec: plan.ac, sampleRate: sr, numberOfChannels: 2, bitrate: 128000 });
+  for (let i = 0; i < n; i += 1024) { const k = Math.min(1024, n - i), buf = new Float32Array(k * 2); buf.set(L.subarray(i, i + k), 0); buf.set(R.subarray(i, i + k), k);
+    const ad = new AudioData({ format: "f32-planar", sampleRate: sr, numberOfFrames: k, numberOfChannels: 2, timestamp: Math.round((i / sr) * 1e6), data: buf }); ae.encode(ad); ad.close(); }
+  const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: (e) => { fail = e; } });
+  ve.configure({ codec: plan.vc, width: W, height: H, bitrate: plan.vbr, framerate: plan.fps, avc: { format: "avc" } });
+  const frames = Math.max(1, Math.ceil(dur * plan.fps));
+  for (let k = 0; k < frames; k++) {
+    paint(st + (k * 1000) / plan.fps);
+    const f = new VideoFrame(cv, { timestamp: Math.round((k * 1e6) / plan.fps), duration: Math.round(1e6 / plan.fps) });
+    ve.encode(f, { keyFrame: k % (plan.fps * 2) === 0 }); f.close();
+    if (ve.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 0));
+    if (k % 15 === 0) onTick && onTick(-1, k / frames);   // (the second pass: drawing the pictures)
+  }
+  await Promise.all([ve.flush(), ae.flush()]); ve.close(); ae.close();
+  if (fail) throw fail;
+  mux.finalize();
+  return { blob: new Blob([target.buffer], { type: "video/mp4" }), ext: "mp4" };
+}
+// The reciters offered for it: those timed for the surah of the ayat; and the button only while Fanar lets the app take the sound.
 async function rvFill() {
   const d = shareDoc, ok = rvOn() && d && d.range && d.range.lines <= RANGE_PNG_LINES;
-  $("#shr-rv-row").hidden = $("#shr-rv").hidden = true;
+  $("#shr-rv-row").hidden = $("#shr-rv").hidden = true; $("#shr-rv-note").hidden = true;
   if (!ok) return;
   const list = (await loadReciters().catch(() => [])).filter((x) => recTimed(x, d.range.su));
   if (d !== shareDoc || !list.length) return;
+  const probe = await loadTrack(list[0].id, d.range.su).then((t) => rvCors(t.url)).catch(() => false);
+  if (d !== shareDoc) return;
+  if (!probe && !new URLSearchParams(location.search).has("rv")) { $("#shr-rv-row").hidden = false; $("#shr-rv-pick").hidden = true; $("#shr-rv-note").hidden = false; return; }
+  $("#shr-rv-pick").hidden = false;
   const sel = $("#shr-rv-reciter"), keep = sel.value || store.get("rvreciter", "");
   sel.replaceChildren(...list.map((x) => { const o = document.createElement("option"); o.value = x.id; o.textContent = recLabel(x); return o; }));
   if (list.some((x) => x.id === keep)) sel.value = keep;
@@ -4092,7 +4154,7 @@ async function shareAs(kind) {
     msg.textContent = "جارٍ التجهيز…";
     if (kind === "rv") {   // made in real time too: the recitation plays once, silently, into the recorder
       const rc = $("#shr-rv-reciter").value; store.set("rvreciter", rc);
-      const v = await reciteVideo(d, rc, (t, all) => { msg.textContent = `جارٍ صنع الفيديو: ${clockMs(t)} من ${clockMs(all)}… لا تغلق النافذة.`; });
+      const v = await reciteVideo(d, rc, (t, all) => { msg.textContent = t < 0 ? `جارٍ إعداد الملف: ${ar(Math.round(all * 100))}٪… لا تغلق النافذة.` : `جارٍ تسجيل التلاوة: ${clockMs(t)} من ${clockMs(all)}… لا تغلق النافذة.`; });
       return done(await deliver(v.blob, `${d.name}-r${rc}.${v.ext}`, v.blob.type), "الفيديو");
     }
     if (kind === "video") {   // made in real time: the voice plays once, silently, into the recorder
