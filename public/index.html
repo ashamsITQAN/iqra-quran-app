@@ -1926,12 +1926,16 @@ function ayahBands(svg) {
   const content = svg.querySelector("#content"); if (!content) return;
   const host = content.parentNode; let layer = host.querySelector(":scope > g.bands");
   const hits = (sel) => [...svg.querySelectorAll(sel)];
-  const ayah = hits("g.ayah-fragment, g.ayah-mark").filter((g) => BAND_ON.some((c) => g.classList.contains(c))).flatMap((g) => [...g.querySelectorAll(g.matches("g.ayah-mark") ? ":scope > .hit" : "g.word > .hit")]);
-  const sets = [["", ayah], ["ph", hits("g.word.ph > .hit")], ["wd", hits("g.word.wd > .hit")]];
+  const own = (g) => [...g.querySelectorAll(g.matches("g.ayah-mark") ? ":scope > .hit" : "g.word > .hit")];
+  const lit = hits("g.ayah-fragment, g.ayah-mark").filter((g) => ["hov", "sel", "prs"].some((c) => g.classList.contains(c)));
+  const now = hits("g.ayah-fragment.now, g.ayah-mark.now").filter((g) => !lit.includes(g));
+  // [class, hits, gentle]: the touch selection keeps its corners (Ahmad likes them); what a playing recitation shades has a
+  // gentler curve (Ahmad: "neither very round nor sharp")
+  const sets = [["", lit.flatMap(own), false], ["", now.flatMap(own), true], ["ph", hits("g.word.ph > .hit"), true], ["wd", hits("g.word.wd > .hit"), true]];
   if (!sets.some(([, h]) => h.length)) { if (layer) layer.replaceChildren(); return; }
   if (!layer) { layer = document.createElementNS("http://www.w3.org/2000/svg", "g"); layer.setAttribute("class", "bands"); host.insertBefore(layer, content); }
   const inv = DOMMatrix.fromMatrix(host.getScreenCTM()).inverse(), out = [];
-  sets.forEach(([cls, list]) => {
+  sets.forEach(([cls, list, gentle]) => {
     const rows = [];
     list.forEach((h) => {
       const bb = h.getBBox(), m = inv.multiply(DOMMatrix.fromMatrix(h.getScreenCTM()));
@@ -1940,7 +1944,7 @@ function ayahBands(svg) {
       const u = rows.find((r) => Math.abs((r.y0 + r.y1) / 2 - mid) < (y1 - y0) / 2);
       if (u) Object.assign(u, { x0: Math.min(u.x0, x0), x1: Math.max(u.x1, x1), y0: Math.min(u.y0, y0), y1: Math.max(u.y1, y1) }); else rows.push({ x0, x1, y0, y1 });
     });
-    rows.forEach((u) => { const r = document.createElementNS("http://www.w3.org/2000/svg", "rect"), rad = Math.min(6, (u.y1 - u.y0) / 3);
+    rows.forEach((u) => { const r = document.createElementNS("http://www.w3.org/2000/svg", "rect"), rad = Math.min(gentle ? 3.5 : 6, (u.y1 - u.y0) / (gentle ? 6 : 3));
       Object.entries({ x: u.x0, y: u.y0, width: u.x1 - u.x0, height: u.y1 - u.y0, rx: rad, ry: rad }).forEach(([k, v]) => r.setAttribute(k, +(+v).toFixed(3)));
       if (cls) r.setAttribute("class", cls); out.push(r); });
   });
