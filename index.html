@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مبين – القرآن الكريم: العنوان الجديد</title>
+<script>
+// «مبين» moved from /iqra-quran-app/ to /mobin.app/ (Dec 2026). The same page, its search and its #hash are kept.
+(function () {
+  var to = location.pathname.replace(/^\/iqra-quran-app(\/|$)/, "/mobin.app/") + location.search + location.hash;
+  if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { if (r.scope.indexOf("/iqra-quran-app/") >= 0) r.unregister(); }); }).catch(function () {});
+  location.replace(to);
+})();
+</script>
+<style>body{font-family:system-ui,sans-serif;text-align:center;padding:3em 1em;line-height:1.8}</style>
+</head>
+<body>
+<p>انتقل «مبين – القرآن الكريم» إلى عنوان جديد:</p>
+<p><a href="https://ashamsitqan.github.io/mobin.app/">ashamsitqan.github.io/mobin.app</a></p>
+</body>
+</html>
