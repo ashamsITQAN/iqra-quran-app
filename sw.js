@@ -7,5 +7,5 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
     for (const req of await c.keys()) if (new URL(req.url).pathname.startsWith("/iqra-quran-app/")) await c.delete(req);
   }
   await self.registration.unregister();
-  for (const w of await self.clients.matchAll({ type: "window" })) w.navigate(w.url.replace("/iqra-quran-app/", "/mobin.app/")).catch(() => {});
+  for (const w of await self.clients.matchAll({ type: "window" })) if (!w.url.includes("/move.html")) w.navigate(w.url.replace("/iqra-quran-app/", "/mobin.app/")).catch(() => {});
 })()));

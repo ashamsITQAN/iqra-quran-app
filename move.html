@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>نقل بياناتك إلى mobin.app</title>
+<style>body{font-family:system-ui,sans-serif;text-align:center;padding:3em 1em;line-height:1.8}</style>
+</head>
+<body>
+<p id="msg">جارٍ نقل بياناتك إلى العنوان الجديد…</p>
+<script>
+// «مبين» moved from ashamsitqan.github.io to mobin.app. A browser keeps what a site saved under that site's address, so
+// the reader's marks, notes, activity and settings are still here, on this old address, on their own device. mobin.app
+// sends the reader to this page; it reads them here and goes back with them in the address's #fragment, which is never
+// sent to any server. Nothing else leaves the device. Only the app's own addresses may receive them.
+(async function () {
+  var ALLOWED = ["https://mobin.app", "https://www.mobin.app"];
+  var msg = document.getElementById("msg");
+  var to = new URLSearchParams(location.hash.slice(1)).get("to") || "";
+  var back;
+  try { back = new URL(to); } catch (e) { back = null; }
+  if (!back || ALLOWED.indexOf(back.origin) < 0) { msg.textContent = "هذه الصفحة تنقل بيانات «مبين» إلى عنوانه الجديد، وتُفتح منه. افتح https://mobin.app"; return; }
+  var SKIP = /^iqra-(drive.*|gcid|fanar-token|api|surah-api|reciters\d*|recbk-sig|moved|sized)$/;
+  var ls = {}, n = 0;
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("iqra-") === 0 && !SKIP.test(k)) { ls[k] = localStorage.getItem(k); n++; } } } catch (e) {}
+  // voice notes and recordings are sound files, too big for an address: they are counted, so the app can say where they still are
+  var count = function (db, store) { return new Promise(function (res) {
+    try { var r = indexedDB.open(db); r.onupgradeneeded = function () { r.transaction.abort(); res(0); }; r.onerror = function () { res(0); };
+      r.onsuccess = function () { var d = r.result; if (!d.objectStoreNames.contains(store)) { d.close(); return res(0); } var q = d.transaction(store).objectStore(store).count(); q.onsuccess = function () { d.close(); res(q.result); }; q.onerror = function () { d.close(); res(0); }; };
+    } catch (e) { res(0); } }); };
+  var payload = { v: 1, ls: ls, voice: await count("iqra-voice", "v"), rec: await count("iqra-recordings", "rec") };
+  if (!n && !payload.voice && !payload.rec) { location.replace(back.origin + back.pathname + back.search + "#move=none"); return; }
+  var text = JSON.stringify(payload), data;
+  try {
+    var gz = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer(), bytes = new Uint8Array(gz), s = "";
+    for (var j = 0; j < bytes.length; j += 8192) s += String.fromCharCode.apply(null, bytes.subarray(j, j + 8192));
+    data = "z" + btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  } catch (e) { data = "j" + encodeURIComponent(text); }
+  location.replace(back.origin + back.pathname + back.search + "#move=" + data);
+})();
+</script>
+</body>
+</html>
